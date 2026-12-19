@@ -38,6 +38,9 @@ export function SiteFooter() {
           <a href="https://deadlymind.com/loadout" className="hover:text-foreground">
             More free tools
           </a>
+          <a href="https://github.com/Deadlymind/tabsplit" className="hover:text-foreground">
+            Source on GitHub
+          </a>
         </nav>
       </div>
     </footer>
