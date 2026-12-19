@@ -310,7 +310,7 @@ export function ManageTab({
   const exportButton = "h-12 justify-start gap-2.5 px-3 text-left";
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card title="Group">
         <div className="flex items-center gap-3">
           <GroupBadge group={group} />
