@@ -1,0 +1,281 @@
+import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
+import type { Entry, Group, ItemLine, Member, Payer, Split } from "./types";
+
+export const FILE_APP = "tabsplit";
+export const FILE_VERSION = 1;
+
+/** Longer links than this are often cut off by chat and mail apps. */
+export const SHARE_WARN_LENGTH = 2000;
+/** Hard limit for the length of a share link; bigger groups have to travel as a file. */
+export const SHARE_MAX_LENGTH = 30000;
+export const SHARE_PARAM = "g";
+
+const MAX_MEMBERS = 100;
+const MAX_ENTRIES = 5000;
+const MAX_ITEMS = 200;
+
+export class ImportError extends Error {}
+
+function fail(message: string): never {
+  throw new ImportError(message);
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+function text(v: unknown, max: number, fallback = ""): string {
+  return typeof v === "string" ? v.slice(0, max) : fallback;
+}
+
+function amount(v: unknown): number {
+  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 1e13 ? v : fail("An amount in this file is not a whole number of cents.");
+}
+
+function time(v: unknown, fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback;
+}
+
+function id(v: unknown): string {
+  return typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : fail("This file contains an id that is not valid.");
+}
+
+function amountMap(v: unknown, known: Set<string>): Record<string, number> {
+  if (!isObject(v)) fail("A split in this file is not valid.");
+  const out: Record<string, number> = {};
+  for (const [k, raw] of Object.entries(v as Record<string, unknown>)) {
+    if (!known.has(k)) fail("An entry mentions someone who is not in the group.");
+    const n = amount(raw);
+    if (n > 0) out[k] = n;
+  }
+  return out;
+}
+
+function memberList(v: unknown, known: Set<string>): string[] {
+  if (!Array.isArray(v)) fail("A split in this file is not valid.");
+  const out: string[] = [];
+  for (const raw of v as unknown[]) {
+    if (typeof raw !== "string" || !known.has(raw)) fail("An entry mentions someone who is not in the group.");
+    if (!out.includes(raw)) out.push(raw);
+  }
+  return out;
+}
+
+function sanitizeSplit(v: unknown, known: Set<string>): Split {
+  if (!isObject(v)) fail("A split in this file is not valid.");
+  switch (v.type) {
+    case "equal":
+      return { type: "equal", members: memberList(v.members, known) };
+    case "exact":
+      return { type: "exact", amounts: amountMap(v.amounts, known) };
+    case "percent":
+      return { type: "percent", percents: amountMap(v.percents, known) };
+    case "shares":
+      return { type: "shares", shares: amountMap(v.shares, known) };
+    case "itemized": {
+      if (!Array.isArray(v.items) || v.items.length > MAX_ITEMS) fail("A receipt in this file is not valid.");
+      const items: ItemLine[] = (v.items as unknown[]).map((raw) => {
+        if (!isObject(raw)) fail("A receipt in this file is not valid.");
+        return { id: id(raw.id), name: text(raw.name, 120), amount: amount(raw.amount), members: memberList(raw.members, known) };
+      });
+      return { type: "itemized", items, tax: amount(v.tax ?? 0), tip: amount(v.tip ?? 0) };
+    }
+    default:
+      return fail("This file uses a kind of split that this version does not know.");
+  }
+}
+
+function sanitizeEntry(v: unknown, known: Set<string>, now: number): Entry {
+  if (!isObject(v)) fail("An entry in this file is not valid.");
+  const kind = v.kind === "income" || v.kind === "transfer" ? v.kind : v.kind === "expense" ? "expense" : fail("An entry has an unknown type.");
+  if (!Array.isArray(v.payers)) fail("An entry in this file is not valid.");
+  const payers: Payer[] = (v.payers as unknown[]).map((raw) => {
+    if (!isObject(raw) || typeof raw.memberId !== "string" || !known.has(raw.memberId)) fail("An entry mentions someone who is not in the group.");
+    return { memberId: raw.memberId as string, amount: amount(raw.amount) };
+  });
+  const date = typeof v.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : fail("An entry has a date that is not valid.");
+  const rate = typeof v.rate === "number" && Number.isFinite(v.rate) && v.rate > 0 ? v.rate : 1;
+  const currency = typeof v.currency === "string" && /^[A-Z]{3}$/.test(v.currency) ? v.currency : fail("An entry has a currency that is not valid.");
+  const createdAt = time(v.createdAt, now);
+  const entry: Entry = {
+    id: id(v.id),
+    kind,
+    description: text(v.description, 200),
+    amount: amount(v.amount),
+    currency,
+    rate,
+    date,
+    category: text(v.category, 40, "other") || "other",
+    payers,
+    split: sanitizeSplit(v.split, known),
+    createdAt,
+    updatedAt: time(v.updatedAt, createdAt),
+  };
+  const note = text(v.note, 500);
+  if (note) entry.note = note;
+  return entry;
+}
+
+/** Checks untrusted data (a file or a link) and returns a clean group, or throws an ImportError. */
+export function sanitizeGroup(v: unknown, now: number = Date.now()): Group {
+  if (!isObject(v)) fail("This does not look like a TabSplit group.");
+  if (!Array.isArray(v.members) || !Array.isArray(v.entries)) fail("This does not look like a TabSplit group.");
+  if (v.members.length > MAX_MEMBERS) fail(`A group can have at most ${MAX_MEMBERS} members.`);
+  if (v.entries.length > MAX_ENTRIES) fail(`A group can have at most ${MAX_ENTRIES} entries.`);
+  const members: Member[] = [];
+  const known = new Set<string>();
+  for (const raw of v.members as unknown[]) {
+    if (!isObject(raw)) fail("A member in this file is not valid.");
+    const memberId = id(raw.id);
+    if (known.has(memberId)) fail("Two members in this file share an id.");
+    known.add(memberId);
+    members.push({ id: memberId, name: text(raw.name, 60).trim() || "Someone" });
+  }
+  const seen = new Set<string>();
+  const entries = (v.entries as unknown[]).map((raw) => {
+    const e = sanitizeEntry(raw, known, now);
+    if (seen.has(e.id)) fail("Two entries in this file share an id.");
+    seen.add(e.id);
+    return e;
+  });
+  const deleted: Record<string, number> = {};
+  if (isObject(v.deleted)) {
+    for (const [k, t] of Object.entries(v.deleted)) {
+      if (/^[A-Za-z0-9_-]{1,40}$/.test(k) && typeof t === "number" && Number.isFinite(t)) deleted[k] = t;
+    }
+  }
+  const createdAt = time(v.createdAt, now);
+  return {
+    id: id(v.id),
+    name: text(v.name, 80).trim() || "Untitled group",
+    currency: typeof v.currency === "string" && /^[A-Z]{3}$/.test(v.currency) ? v.currency : fail("The group currency is not valid."),
+    emoji: text(v.emoji, 16) || "🧾",
+    color: typeof v.color === "string" && /^[a-z0-9-]{1,20}$/.test(v.color) ? v.color : "lime",
+    members,
+    entries,
+    deleted,
+    createdAt,
+    updatedAt: time(v.updatedAt, createdAt),
+  };
+}
+
+/** The JSON file written by "Export group". */
+export function serializeGroup(group: Group, now: number = Date.now()): string {
+  return JSON.stringify({ app: FILE_APP, version: FILE_VERSION, exportedAt: new Date(now).toISOString(), group }, null, 2);
+}
+
+/** Reads a file made by {@link serializeGroup}. Throws an ImportError with a message fit for a toast. */
+export function parseGroupFile(content: string): Group {
+  let data: unknown;
+  try {
+    data = JSON.parse(content);
+  } catch {
+    fail("This file is not valid JSON.");
+  }
+  if (!isObject(data)) fail("This does not look like a TabSplit group.");
+  if (data.app === FILE_APP) {
+    if (typeof data.version === "number" && data.version > FILE_VERSION) fail("This file was made by a newer version of TabSplit.");
+    return sanitizeGroup(data.group);
+  }
+  return sanitizeGroup(data);
+}
+
+function toBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(value: string): Uint8Array {
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+/** Compressed snapshot of a group for the part of a share link after `#g=`. */
+export function encodeShare(group: Group): string {
+  return toBase64Url(deflateSync(strToU8(JSON.stringify(group)), { level: 9 }));
+}
+
+export function decodeShare(payload: string): Group {
+  let data: unknown;
+  try {
+    data = JSON.parse(strFromU8(inflateSync(fromBase64Url(payload))));
+  } catch {
+    fail("This share link is incomplete or damaged. Ask for it again, or for the group as a file.");
+  }
+  return sanitizeGroup(data);
+}
+
+/** Reads the snapshot from a URL hash such as "#g=…". Returns null when there is none. */
+export function shareFromHash(hash: string): string | null {
+  const match = /(?:^#|&)g=([A-Za-z0-9_-]+)/.exec(hash);
+  return match ? match[1] : null;
+}
+
+export type ShareLink = { url: string; length: number; tooLong: boolean; warn: boolean };
+
+export function buildShareLink(group: Group, base: string): ShareLink {
+  const url = `${base}#${SHARE_PARAM}=${encodeShare(group)}`;
+  return { url, length: url.length, tooLong: url.length > SHARE_MAX_LENGTH, warn: url.length > SHARE_WARN_LENGTH };
+}
+
+/**
+ * Combines two copies of the same group. Entries and members are matched by id; where both
+ * sides have an entry the one edited last wins, and an entry deleted on either side after
+ * its last edit stays deleted. Group details come from whichever copy changed last.
+ */
+export function mergeGroups(local: Group, incoming: Group, now: number = Date.now()): Group {
+  const newer = incoming.updatedAt > local.updatedAt ? incoming : local;
+  const older = newer === local ? incoming : local;
+  const members: Member[] = newer.members.map((m) => ({ ...m }));
+  for (const m of older.members) if (!members.some((x) => x.id === m.id)) members.push({ ...m });
+
+  const deleted: Record<string, number> = { ...local.deleted };
+  for (const [k, t] of Object.entries(incoming.deleted)) deleted[k] = Math.max(deleted[k] ?? 0, t);
+
+  const byId = new Map<string, Entry>();
+  for (const e of local.entries) byId.set(e.id, e);
+  for (const e of incoming.entries) {
+    const mine = byId.get(e.id);
+    if (!mine || e.updatedAt > mine.updatedAt) byId.set(e.id, e);
+  }
+  const entries: Entry[] = [];
+  for (const e of byId.values()) {
+    if (deleted[e.id] !== undefined && deleted[e.id] >= e.updatedAt) continue;
+    delete deleted[e.id];
+    entries.push(e);
+  }
+  entries.sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+  return {
+    id: local.id,
+    name: newer.name,
+    currency: local.currency,
+    emoji: newer.emoji,
+    color: newer.color,
+    members,
+    entries,
+    deleted,
+    createdAt: Math.min(local.createdAt, incoming.createdAt),
+    updatedAt: now,
+  };
+}
+
+export type MergePreview = { added: number; updated: number; removed: number; newMembers: number };
+
+/** What a merge would change in the local copy, for the import dialog. */
+export function previewMerge(local: Group, incoming: Group): MergePreview {
+  const merged = mergeGroups(local, incoming, 0);
+  const before = new Map(local.entries.map((e) => [e.id, e]));
+  let added = 0;
+  let updated = 0;
+  for (const e of merged.entries) {
+    const old = before.get(e.id);
+    if (!old) added += 1;
+    else if (old.updatedAt !== e.updatedAt) updated += 1;
+  }
+  const kept = new Set(merged.entries.map((e) => e.id));
+  const removed = local.entries.filter((e) => !kept.has(e.id)).length;
+  const newMembers = merged.members.length - local.members.length;
+  return { added, updated, removed, newMembers };
+}

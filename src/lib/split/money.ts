@@ -1,0 +1,220 @@
+/**
+ * Money helpers. Every amount in TabSplit is an integer number of minor units
+ * (cents for USD, whole yen for JPY, fils for KWD), so sums never drift.
+ */
+
+export type CurrencyInfo = { code: string; name: string; decimals: number };
+
+export const CURRENCIES: CurrencyInfo[] = [
+  { code: "USD", name: "US dollar", decimals: 2 },
+  { code: "EUR", name: "Euro", decimals: 2 },
+  { code: "GBP", name: "British pound", decimals: 2 },
+  { code: "AED", name: "UAE dirham", decimals: 2 },
+  { code: "ARS", name: "Argentine peso", decimals: 2 },
+  { code: "AUD", name: "Australian dollar", decimals: 2 },
+  { code: "BDT", name: "Bangladeshi taka", decimals: 2 },
+  { code: "BHD", name: "Bahraini dinar", decimals: 3 },
+  { code: "BRL", name: "Brazilian real", decimals: 2 },
+  { code: "CAD", name: "Canadian dollar", decimals: 2 },
+  { code: "CHF", name: "Swiss franc", decimals: 2 },
+  { code: "CLP", name: "Chilean peso", decimals: 0 },
+  { code: "CNY", name: "Chinese yuan", decimals: 2 },
+  { code: "COP", name: "Colombian peso", decimals: 2 },
+  { code: "CZK", name: "Czech koruna", decimals: 2 },
+  { code: "DKK", name: "Danish krone", decimals: 2 },
+  { code: "DZD", name: "Algerian dinar", decimals: 2 },
+  { code: "EGP", name: "Egyptian pound", decimals: 2 },
+  { code: "HKD", name: "Hong Kong dollar", decimals: 2 },
+  { code: "HUF", name: "Hungarian forint", decimals: 2 },
+  { code: "IDR", name: "Indonesian rupiah", decimals: 2 },
+  { code: "ILS", name: "Israeli shekel", decimals: 2 },
+  { code: "INR", name: "Indian rupee", decimals: 2 },
+  { code: "ISK", name: "Icelandic króna", decimals: 0 },
+  { code: "JOD", name: "Jordanian dinar", decimals: 3 },
+  { code: "JPY", name: "Japanese yen", decimals: 0 },
+  { code: "KES", name: "Kenyan shilling", decimals: 2 },
+  { code: "KRW", name: "South Korean won", decimals: 0 },
+  { code: "KWD", name: "Kuwaiti dinar", decimals: 3 },
+  { code: "MAD", name: "Moroccan dirham", decimals: 2 },
+  { code: "MXN", name: "Mexican peso", decimals: 2 },
+  { code: "MYR", name: "Malaysian ringgit", decimals: 2 },
+  { code: "NGN", name: "Nigerian naira", decimals: 2 },
+  { code: "NOK", name: "Norwegian krone", decimals: 2 },
+  { code: "NZD", name: "New Zealand dollar", decimals: 2 },
+  { code: "OMR", name: "Omani rial", decimals: 3 },
+  { code: "PEN", name: "Peruvian sol", decimals: 2 },
+  { code: "PHP", name: "Philippine peso", decimals: 2 },
+  { code: "PKR", name: "Pakistani rupee", decimals: 2 },
+  { code: "PLN", name: "Polish złoty", decimals: 2 },
+  { code: "QAR", name: "Qatari riyal", decimals: 2 },
+  { code: "RON", name: "Romanian leu", decimals: 2 },
+  { code: "SAR", name: "Saudi riyal", decimals: 2 },
+  { code: "SEK", name: "Swedish krona", decimals: 2 },
+  { code: "SGD", name: "Singapore dollar", decimals: 2 },
+  { code: "THB", name: "Thai baht", decimals: 2 },
+  { code: "TND", name: "Tunisian dinar", decimals: 3 },
+  { code: "TRY", name: "Turkish lira", decimals: 2 },
+  { code: "TWD", name: "New Taiwan dollar", decimals: 2 },
+  { code: "UAH", name: "Ukrainian hryvnia", decimals: 2 },
+  { code: "VND", name: "Vietnamese dong", decimals: 0 },
+  { code: "ZAR", name: "South African rand", decimals: 2 },
+];
+
+const DECIMALS = new Map(CURRENCIES.map((c) => [c.code, c.decimals]));
+
+export function isKnownCurrency(code: string): boolean {
+  return DECIMALS.has(code);
+}
+
+/** Number of minor-unit digits for a currency code (2 when unknown). */
+export function currencyDecimals(code: string): number {
+  return DECIMALS.get(code) ?? 2;
+}
+
+/**
+ * Reads what a person typed ("12.50", "12,5", "1,234.56", "1.234,56", "€ 40")
+ * into minor units. Returns null when it is not a non-negative number.
+ * Extra decimal places are rounded half up.
+ */
+export function parseAmount(input: string, decimals: number): number | null {
+  let s = input.replace(/[^\d.,-]/g, "");
+  if (s === "" || s.includes("-")) return null;
+  const lastDot = s.lastIndexOf(".");
+  const lastComma = s.lastIndexOf(",");
+  let decimalAt = -1;
+  if (lastDot >= 0 && lastComma >= 0) {
+    decimalAt = Math.max(lastDot, lastComma);
+  } else if (lastDot >= 0) {
+    // A single dot is a decimal point; several dots are thousands separators.
+    if (s.indexOf(".") === lastDot) decimalAt = lastDot;
+  } else if (lastComma >= 0) {
+    // "1,234" is read as one thousand two hundred and thirty-four, "12,5" as twelve and a half.
+    const after = s.length - lastComma - 1;
+    const single = s.indexOf(",") === lastComma;
+    if (single && !(after === 3 && decimals !== 3 && lastComma > 0)) decimalAt = lastComma;
+  }
+  let whole = decimalAt >= 0 ? s.slice(0, decimalAt) : s;
+  let frac = decimalAt >= 0 ? s.slice(decimalAt + 1) : "";
+  whole = whole.replace(/[.,]/g, "");
+  frac = frac.replace(/[.,]/g, "");
+  s = whole + frac;
+  if (s === "" || !/^\d+$/.test(s)) return null;
+  if (whole.length > 13) return null;
+  const kept = (frac + "0".repeat(decimals)).slice(0, decimals);
+  let minor = Number((whole || "0") + kept);
+  if (frac.length > decimals && frac.charCodeAt(decimals) >= 53 /* "5" */) minor += 1;
+  return Number.isSafeInteger(minor) ? minor : null;
+}
+
+/** Plain decimal string for a minor-unit amount: 1250 → "12.50". Used in inputs and exports. */
+export function toDecimalString(minor: number, decimals: number): string {
+  const sign = minor < 0 ? "-" : "";
+  const digits = String(Math.abs(Math.round(minor))).padStart(decimals + 1, "0");
+  if (decimals === 0) return sign + digits;
+  return `${sign}${digits.slice(0, -decimals)}.${digits.slice(-decimals)}`;
+}
+
+/** Minor units as a floating point number of major units, for spreadsheets and charts. */
+export function toMajor(minor: number, decimals: number): number {
+  return Number(toDecimalString(minor, decimals));
+}
+
+const formatters = new Map<string, Intl.NumberFormat>();
+
+/** Localised currency string: 1250, "EUR" → "€12.50". */
+export function formatMoney(minor: number, currency: string, locale?: string): string {
+  const decimals = currencyDecimals(currency);
+  const key = `${locale ?? ""}|${currency}`;
+  let f = formatters.get(key);
+  if (!f) {
+    try {
+      f = new Intl.NumberFormat(locale, {
+        style: "currency",
+        currency,
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      });
+    } catch {
+      f = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    }
+    formatters.set(key, f);
+  }
+  return f.format(toMajor(minor, decimals));
+}
+
+/**
+ * Splits `total` minor units in proportion to `weights` so that the parts always
+ * add up to exactly `total`.
+ *
+ * The rule (largest remainder, with a rotating tie-break):
+ *  1. Everyone's exact share is rounded down to a whole minor unit.
+ *  2. The units left over are handed out one each, first to whoever lost the
+ *     largest fraction to rounding.
+ *  3. When fractions are tied (always the case in an equal split) the extra units
+ *     go round the table starting at position `rotate`. Callers derive `rotate`
+ *     from the expense, so the same person is not the one paying the odd cent
+ *     every time, yet recalculating always gives the same answer.
+ *
+ * Weights must be non-negative; entries with weight 0 get nothing. If every
+ * weight is 0 the total is split equally.
+ */
+export function allocate(total: number, weights: number[], rotate = 0): number[] {
+  const n = weights.length;
+  if (n === 0) return [];
+  if (!Number.isSafeInteger(total)) throw new Error("allocate: total must be an integer");
+  const sign = total < 0 ? -1 : 1;
+  const abs = Math.abs(total);
+  let w = weights.map((x) => (Number.isFinite(x) && x > 0 ? BigInt(Math.round(x)) : BigInt(0)));
+  let sum = w.reduce((a, b) => a + b, BigInt(0));
+  if (sum === BigInt(0)) {
+    w = w.map(() => BigInt(1));
+    sum = BigInt(n);
+  }
+  const T = BigInt(abs);
+  const base: number[] = [];
+  const rem: bigint[] = [];
+  let given = 0;
+  for (let i = 0; i < n; i++) {
+    const exact = T * w[i];
+    const q = Number(exact / sum);
+    base.push(q);
+    rem.push(exact % sum);
+    given += q;
+  }
+  const left = abs - given;
+  if (left > 0) {
+    const start = ((rotate % n) + n) % n;
+    const order = [...Array(n).keys()]
+      .filter((i) => rem[i] > BigInt(0))
+      .sort((a, b) => {
+        if (rem[a] !== rem[b]) return rem[a] > rem[b] ? -1 : 1;
+        return ((a - start + n) % n) - ((b - start + n) % n);
+      });
+    for (let k = 0; k < left; k++) base[order[k]] += 1;
+  }
+  return sign === 1 ? base : base.map((x) => (x === 0 ? 0 : -x));
+}
+
+/** Stable small integer from an id, used to rotate who receives leftover cents. */
+export function seedFromId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) % 9973;
+}
+
+const RATE_SCALE = 100_000_000; // exchange rates are honoured to 8 decimal places
+
+/**
+ * Converts an amount to another currency at `rate` (1 unit of the source currency =
+ * `rate` units of the target), rounding half up to a whole target minor unit.
+ */
+export function convertMinor(amount: number, rate: number, fromDecimals: number, toDecimals: number): number {
+  if (!Number.isFinite(rate) || rate <= 0) return 0;
+  const scaled = BigInt(Math.round(rate * RATE_SCALE));
+  const num = BigInt(amount) * scaled * BigInt(10) ** BigInt(toDecimals);
+  const den = BigInt(RATE_SCALE) * BigInt(10) ** BigInt(fromDecimals);
+  return Number((num * BigInt(2) + den) / (den * BigInt(2)));
+}
