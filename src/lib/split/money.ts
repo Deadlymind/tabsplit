@@ -77,7 +77,13 @@ export function currencyDecimals(code: string): number {
  * Extra decimal places are rounded half up.
  */
 export function parseAmount(input: string, decimals: number): number | null {
-  let s = input.replace(/[^\d.,-]/g, "");
+  // Arabic-Indic and Persian digits and separators are read like their Latin twins.
+  let s = input
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660))
+    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+    .replace(/\u066b/g, ".")
+    .replace(/\u066c/g, ",")
+    .replace(/[^0-9.,-]/g, "");
   if (s === "" || s.includes("-")) return null;
   const lastDot = s.lastIndexOf(".");
   const lastComma = s.lastIndexOf(",");
@@ -86,7 +92,9 @@ export function parseAmount(input: string, decimals: number): number | null {
     decimalAt = Math.max(lastDot, lastComma);
   } else if (lastDot >= 0) {
     // A single dot is a decimal point; several dots are thousands separators.
-    if (s.indexOf(".") === lastDot) decimalAt = lastDot;
+    // In a currency without decimals, "150.000" can only be one hundred and fifty thousand.
+    const after = s.length - lastDot - 1;
+    if (s.indexOf(".") === lastDot && !(after === 3 && decimals === 0 && lastDot > 0)) decimalAt = lastDot;
   } else if (lastComma >= 0) {
     // "1,234" is read as one thousand two hundred and thirty-four, "12,5" as twelve and a half.
     const after = s.length - lastComma - 1;
@@ -99,7 +107,9 @@ export function parseAmount(input: string, decimals: number): number | null {
   frac = frac.replace(/[.,]/g, "");
   s = whole + frac;
   if (s === "" || !/^\d+$/.test(s)) return null;
-  if (whole.length > 13) return null;
+  // Thirteen digits in all, decimals included: a larger amount is saved but refused when the group is loaded
+  // again, and the whole group then disappears.
+  if (whole.length + decimals > 13) return null;
   const kept = (frac + "0".repeat(decimals)).slice(0, decimals);
   let minor = Number((whole || "0") + kept);
   if (frac.length > decimals && frac.charCodeAt(decimals) >= 53 /* "5" */) minor += 1;

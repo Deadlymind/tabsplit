@@ -174,7 +174,8 @@ export function entryFromDraft(d: Draft, group: Group, now: number = Date.now())
     amount,
     currency: d.currency,
     rate: Number.isFinite(rate) ? rate : 0,
-    date: d.date || today(),
+    // A date the browser let through with a five-digit year is refused on load and takes the group with it.
+    date: /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : today(),
     category: d.kind === "transfer" ? "other" : d.category,
     payers,
     split,

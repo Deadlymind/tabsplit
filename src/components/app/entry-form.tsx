@@ -272,7 +272,25 @@ function EntryForm({
               <label htmlFor={`${formId}-cur`} className="sr-only">
                 Currency
               </label>
-              <NativeSelect id={`${formId}-cur`} className="h-14" value={d.currency} onChange={(e) => set({ currency: e.target.value })}>
+              <NativeSelect id={`${formId}-cur`} className="h-14" value={d.currency}
+                onChange={(e) => {
+                  // Amounts are held in the smallest unit of the currency. Keep the figure that was typed: 1500 in
+                  // dollars is 150000 cents, and left alone it became 150,000 yen.
+                  const currency = e.target.value;
+                  const shift = currencyDecimals(currency) - decimals;
+                  const conv = (v: number) => (shift >= 0 ? v * 10 ** shift : Math.round(v / 10 ** -shift));
+                  const each = (o: Record<string, number>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, conv(v)]));
+                  set({
+                    currency,
+                    amount: conv(d.amount),
+                    tax: conv(d.tax),
+                    tip: conv(d.tip),
+                    payerAmounts: each(d.payerAmounts),
+                    exact: each(d.exact),
+                    items: d.items.map((i) => ({ ...i, amount: conv(i.amount) })),
+                  });
+                }}
+              >
                 {!CURRENCIES.some((c) => c.code === d.currency) && <option value={d.currency}>{d.currency}</option>}
                 {CURRENCIES.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -317,7 +335,7 @@ function EntryForm({
               <label htmlFor={`${formId}-date`} className="mb-1 block text-xs text-muted-foreground">
                 Date
               </label>
-              <input id={`${formId}-date`} type="date" className={fieldClass} value={d.date} onChange={(e) => set({ date: e.target.value })} required />
+              <input id={`${formId}-date`} type="date" className={fieldClass} max="9999-12-31" value={d.date} onChange={(e) => set({ date: e.target.value })} required />
             </div>
             {!isTransfer && (
               <div>

@@ -100,6 +100,9 @@ export function computeEntry(entry: Entry, group: Pick<Group, "currency" | "memb
   let shares = splitShares(entry.split, amount, order, seed);
   // Nobody to charge: leave the money with whoever paid, so the entry changes no balance.
   if (Object.keys(shares).length === 0) shares = { ...paid };
+  // Nobody paid (only possible in an imported file): charging the shares with nobody credited leaves balances
+  // that do not sum to zero, and settling them throws on every visit.
+  if (Object.keys(paid).length === 0) shares = {};
 
   const totalGroup =
     entry.currency === group.currency

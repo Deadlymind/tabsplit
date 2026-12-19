@@ -137,7 +137,13 @@ export function MoneyInput({
   const show = (v: number) => (v > 0 ? toDecimalString(v, decimals) : "");
   const [text, setText] = useState(() => show(value));
   const [known, setKnown] = useState(value);
-  if (value !== known) {
+  const [shownDecimals, setShownDecimals] = useState(decimals);
+  if (decimals !== shownDecimals) {
+    // The currency changed: write the figure again with the new number of decimals.
+    setShownDecimals(decimals);
+    setKnown(value);
+    setText(show(value));
+  } else if (value !== known) {
     // Changed from outside (a fix button, a different entry): show the new figure.
     setKnown(value);
     if ((parseAmount(text, decimals) ?? 0) !== value) setText(show(value));
