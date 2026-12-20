@@ -211,8 +211,11 @@ export function validateEntry(entry: Entry, group: Pick<Group, "currency" | "mem
   const known = new Set(group.members.map((m) => m.id));
   if (!Number.isSafeInteger(entry.amount) || entry.amount <= 0) {
     issues.push({ code: "amount", message: "Enter an amount greater than zero." });
+  } else if (entry.amount > 1e13) {
+    // The same limit the saved data is checked against on the next visit.
+    issues.push({ code: "amount", message: "This amount is too large to save." });
   }
-  if (entry.currency !== group.currency && !(Number.isFinite(entry.rate) && entry.rate > 0)) {
+  if (entry.currency !== group.currency && !(Number.isFinite(entry.rate) && entry.rate > 0 && entry.rate <= 1e9)) {
     issues.push({ code: "rate", message: "Enter the exchange rate to the group currency." });
   }
   const payers = entry.payers.filter((p) => p.amount > 0);

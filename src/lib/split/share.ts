@@ -35,7 +35,7 @@ function time(v: unknown, fallback: number): number {
 }
 
 function id(v: unknown): string {
-  return typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : fail("This file contains an id that is not valid.");
+  return typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v) && !(v in Object.prototype) ? v : fail("This file contains an id that is not valid.");
 }
 
 function amountMap(v: unknown, known: Set<string>): Record<string, number> {
@@ -115,11 +115,12 @@ function sanitizeEntry(v: unknown, known: Set<string>, now: number): Entry {
 }
 
 /** Checks untrusted data (a file or a link) and returns a clean group, or throws an ImportError. */
-export function sanitizeGroup(v: unknown, now: number = Date.now()): Group {
+/** `ownData` is this device's own storage: the size caps guard imports, and must not hide a group the app itself let grow. */
+export function sanitizeGroup(v: unknown, now: number = Date.now(), ownData = false): Group {
   if (!isObject(v)) fail("This does not look like a TabSplit group.");
   if (!Array.isArray(v.members) || !Array.isArray(v.entries)) fail("This does not look like a TabSplit group.");
-  if (v.members.length > MAX_MEMBERS) fail(`A group can have at most ${MAX_MEMBERS} members.`);
-  if (v.entries.length > MAX_ENTRIES) fail(`A group can have at most ${MAX_ENTRIES} entries.`);
+  if (!ownData && v.members.length > MAX_MEMBERS) fail(`A group can have at most ${MAX_MEMBERS} members.`);
+  if (!ownData && v.entries.length > MAX_ENTRIES) fail(`A group can have at most ${MAX_ENTRIES} entries.`);
   const members: Member[] = [];
   const known = new Set<string>();
   for (const raw of v.members as unknown[]) {

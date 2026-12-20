@@ -49,7 +49,7 @@ function read(): State {
   const fresh: string[] = [];
   for (const g of Array.isArray(data.groups) ? data.groups : []) {
     try {
-      groups.push(sanitizeGroup(g));
+      groups.push(sanitizeGroup(g, undefined, true));
     } catch {
       // A group that cannot be read is left out rather than breaking the others, and kept as it is.
       fresh.push(String(JSON.stringify(g)));
@@ -60,7 +60,7 @@ function read(): State {
     if (typeof text !== "string") continue;
     try {
       // A later version may be able to read what an earlier one could not: then the group comes back.
-      const group = sanitizeGroup(JSON.parse(text));
+      const group = sanitizeGroup(JSON.parse(text), undefined, true);
       if (!groups.some((g) => g.id === group.id)) {
         groups.push(group);
         continue;

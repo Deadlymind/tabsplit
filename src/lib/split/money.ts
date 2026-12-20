@@ -82,7 +82,13 @@ export function parseAmount(input: string, decimals: number): number | null {
     .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660))
     .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
     .replace(/\u066b/g, ".")
-    .replace(/\u066c/g, ",")
+    .replace(/\u066c/g, ",");
+  // "20+15" or "1e3" is not one number: refuse it rather than glue the digits together.
+  if (/\d[^\d.,\s'\u2019]+\d/.test(s)) return null;
+  s = s
+    // The dot of an abbreviation ("Rs. 500", "12.50 kr.") is not a decimal point.
+    .replace(/(\p{L})[.,]+/gu, "$1")
+    .replace(/(^|[^\d.,])[.,]+(?!\d)/g, "$1")
     .replace(/[^0-9.,-]/g, "");
   if (s === "" || s.includes("-")) return null;
   const lastDot = s.lastIndexOf(".");
@@ -222,9 +228,11 @@ const RATE_SCALE = 100_000_000; // exchange rates are honoured to 8 decimal plac
  * `rate` units of the target), rounding half up to a whole target minor unit.
  */
 export function convertMinor(amount: number, rate: number, fromDecimals: number, toDecimals: number): number {
-  if (!Number.isFinite(rate) || rate <= 0) return 0;
+  // A rate this large is a typing slip, and its product would not be a safe integer.
+  if (!Number.isFinite(rate) || rate <= 0 || rate > 1e9) return 0;
   const scaled = BigInt(Math.round(rate * RATE_SCALE));
   const num = BigInt(amount) * scaled * BigInt(10) ** BigInt(toDecimals);
   const den = BigInt(RATE_SCALE) * BigInt(10) ** BigInt(fromDecimals);
-  return Number((num * BigInt(2) + den) / (den * BigInt(2)));
+  const out = Number((num * BigInt(2) + den) / (den * BigInt(2)));
+  return Number.isSafeInteger(out) ? out : 0;
 }

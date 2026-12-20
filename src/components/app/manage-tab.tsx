@@ -99,7 +99,11 @@ function MemberRow({
   function commit() {
     const value = name.trim();
     if (!value) setName(member.name);
-    else if (value !== member.name) {
+    else if (group.members.some((m) => m.id !== memberId && m.name.toLowerCase() === value.toLowerCase())) {
+      // Two people with one name cannot be told apart in the payer buttons or the settle-up list.
+      toast.error(`There is already a ${value} in this group.`);
+      setName(member.name);
+    } else if (value !== member.name) {
       renameMember(group.id, memberId, value);
       toast.success(`Renamed to ${value}`);
     }

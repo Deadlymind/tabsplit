@@ -133,7 +133,7 @@ function sheetXml(rows: Cell[][]): string {
           widths[i] = Math.min(50, Math.max(widths[i] ?? 8, String(c).length + 2));
           if (typeof c === "number") return Number.isFinite(c) ? `<c r="${ref}"${style}><v>${c}</v></c>` : "";
           if (c === "") return "";
-          return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${xml(safeText(c))}</t></is></c>`;
+          return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${xml(c)}</t></is></c>`;
         })
         .join("");
       return `<row r="${r + 1}">${cells}</row>`;

@@ -315,7 +315,16 @@ function EntryForm({
                   placeholder="0.00"
                   value={d.rate}
                   aria-invalid={attempted && !!issue("rate")}
-                  onChange={(e) => set({ rate: e.target.value.replace(/[^\d.,]/g, "") })}
+                  onChange={(e) =>
+                    set({
+                      // Arabic-Indic and Persian digits are read like their Latin twins, as in the amount box.
+                      rate: e.target.value
+                        .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660))
+                        .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+                        .replace(/\u066b/g, ".")
+                        .replace(/[^\d.,]/g, ""),
+                    })
+                  }
                 />
                 <span className="num shrink-0">{group.currency}</span>
               </div>
