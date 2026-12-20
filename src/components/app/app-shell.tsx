@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { SAMPLE_GROUP_ID, sampleGroup } from "@/lib/split/sample";
 import { ImportError, decodeShare, shareFromHash } from "@/lib/split/share";
-import { importGroup, onSaveFailed, useGroups, useHydrated } from "@/lib/store";
+import { importGroup, onLoadProblem, onSaveFailed, useGroups, useHydrated } from "@/lib/store";
 import { setQuery, useQuery } from "@/lib/use-url";
 import { GroupDialog } from "./group-dialog";
 import { GroupList } from "./group-list";
@@ -48,6 +48,12 @@ export function AppShell() {
 
   useEffect(() => {
     onSaveFailed((message) => toast.error(message, { duration: 10000 }));
+    onLoadProblem((count) =>
+      toast.error(
+        `${count === 1 ? "1 group" : `${count} groups`} on this device could not be read and ${count === 1 ? "is" : "are"} not shown. The data is kept: open My groups to download it.`,
+        { duration: 15000 },
+      ),
+    );
     // A share link opened while the app is already on screen.
     clearSharedHash();
     if (initial.error) toast.error(initial.error, { duration: 10000 });

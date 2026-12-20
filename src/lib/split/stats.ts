@@ -85,6 +85,28 @@ export function involves(entry: Entry, memberId: string): boolean {
   }
 }
 
+/**
+ * True when the entry names the member anywhere, also with an amount of zero. An entry may only name people
+ * who are in the group, so this is the test for "can this member leave".
+ */
+export function mentions(entry: Entry, memberId: string): boolean {
+  if (entry.payers.some((p) => p.memberId === memberId)) return true;
+  const has = (values: Record<string, number>) => Object.prototype.hasOwnProperty.call(values, memberId);
+  const s = entry.split;
+  switch (s.type) {
+    case "equal":
+      return s.members.includes(memberId);
+    case "exact":
+      return has(s.amounts);
+    case "percent":
+      return has(s.percents);
+    case "shares":
+      return has(s.shares);
+    case "itemized":
+      return s.items.some((i) => i.members.includes(memberId));
+  }
+}
+
 export function filterEntries(group: Group, filter: EntryFilter): Entry[] {
   const q = filter.query?.trim().toLowerCase() ?? "";
   const names = new Map(group.members.map((m) => [m.id, m.name.toLowerCase()]));

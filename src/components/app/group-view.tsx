@@ -9,7 +9,7 @@ import { computeBalances, totalOutstanding } from "@/lib/split/compute";
 import { newId, today } from "@/lib/split/ids";
 import { computeStats } from "@/lib/split/stats";
 import type { Entry, EntryKind, Group } from "@/lib/split/types";
-import { removeEntry, removeGroup, restoreGroup, saveEntry } from "@/lib/store";
+import { removeEntry, removeGroup, restoreEntry, restoreGroup } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { ActivityTab } from "./activity-tab";
 import { BalancesTab } from "./balances-tab";
@@ -63,10 +63,11 @@ export function GroupView({
   const duplicate = (entry: Entry) => setDraft({ ...draftFromEntry(entry, group), id: newId(), isNew: true, date: today(), createdAt: Date.now() });
 
   function deleteEntry(entry: Entry) {
+    const membersThen = group.members;
     const removed = removeEntry(group.id, entry.id);
     if (!removed) return;
     setDraft(null);
-    toast(`Deleted “${removed.description}”`, { duration: 8000, action: { label: "Undo", onClick: () => saveEntry(group.id, removed) } });
+    toast(`Deleted “${removed.description}”`, { duration: 8000, action: { label: "Undo", onClick: () => restoreEntry(group.id, removed, membersThen) } });
   }
 
   function deleteGroup() {

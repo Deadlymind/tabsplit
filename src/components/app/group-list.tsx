@@ -1,13 +1,57 @@
 "use client";
 
 import { useRef } from "react";
-import { ChevronRight, FileUp, FlaskConical, Plus, ShieldCheck } from "lucide-react";
+import { ChevronRight, Download, FileUp, FlaskConical, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { computeBalances, totalOutstanding } from "@/lib/split/compute";
 import { computeStats } from "@/lib/split/stats";
 import type { Group } from "@/lib/split/types";
 import { readGroupFile, type PendingImport } from "./import-dialog";
-import { GroupBadge, Money } from "./shared";
+import { discardUnreadable, useUnreadable } from "@/lib/store";
+import { GroupBadge, Money, download } from "./shared";
+
+/** Shown while the browser holds a group that this version cannot read: the data is kept, and can be taken out. */
+function UnreadableNotice() {
+  const kept = useUnreadable();
+  if (kept.length === 0) return null;
+  const one = kept.length === 1;
+  const file = () =>
+    JSON.stringify(
+      kept.map((text) => {
+        try {
+          return JSON.parse(text) as unknown;
+        } catch {
+          return text;
+        }
+      }),
+      null,
+      2,
+    );
+  return (
+    <div role="status" className="mt-5 rounded-2xl border border-destructive/40 bg-destructive/5 p-3.5 text-left text-sm">
+      <p className="font-medium">
+        {one ? "1 group" : `${kept.length} groups`} on this device could not be read and {one ? "is" : "are"} not shown.
+      </p>
+      <p className="mt-1 text-muted-foreground">
+        The data is still kept in this browser and nothing was deleted. Download it to keep a copy.
+      </p>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        <Button variant="outline" size="sm" onClick={() => download("tabsplit-unreadable-groups.json", file(), "application/json")}>
+          <Download /> Download the data
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            if (window.confirm("Remove this kept data from this device? This cannot be undone.")) discardUnreadable();
+          }}
+        >
+          Discard it
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 function GroupCard({ group, onOpen }: { group: Group; onOpen: () => void }) {
   const total = computeStats(group).total;
@@ -96,6 +140,7 @@ export function GroupList({
             <FileUp /> Import a file
           </Button>
         </div>
+        <UnreadableNotice />
         <p className="mt-8 flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
           <ShieldCheck className="size-4 shrink-0 text-brand-ink" /> No account. Everything stays in this browser.
         </p>
@@ -117,6 +162,7 @@ export function GroupList({
           </Button>
         </div>
       </div>
+      <UnreadableNotice />
       <ul className="mt-5 space-y-2.5">
         {groups.map((g) => (
           <GroupCard key={g.id} group={g} onOpen={() => onOpen(g.id)} />

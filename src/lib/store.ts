@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { newId } from "@/lib/split/ids";
 import { sanitizeGroup, mergeGroups } from "@/lib/split/share";
-import { involves } from "@/lib/split/stats";
+import { mentions } from "@/lib/split/stats";
 import type { Entry, Group, Member } from "@/lib/split/types";
 
 /**
@@ -12,31 +12,81 @@ import type { Entry, Group, Member } from "@/lib/split/types";
  */
 const STORAGE_KEY = "tabsplit:v1";
 
-type State = { groups: Group[] };
+/**
+ * `unreadable` holds, as text, every group that was found in storage but could not be read. They are written
+ * back with each save, so a group the app cannot show is never erased by the next change.
+ */
+type State = { groups: Group[]; unreadable: string[] };
 
-const EMPTY: State = { groups: [] };
+const EMPTY: State = { groups: [], unreadable: [] };
+const MAX_UNREADABLE = 20;
 let state: State = EMPTY;
 let loaded = false;
 let saveFailed: ((message: string) => void) | null = null;
+let loadProblem: ((count: number) => void) | null = null;
+/** Unreadable groups found before the UI was ready to say so. */
+let unreported = 0;
 const listeners = new Set<() => void>();
 
 function read(): State {
+  let raw: string | null;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return EMPTY;
-    const data = JSON.parse(raw) as { groups?: unknown[] };
-    const groups: Group[] = [];
-    for (const g of Array.isArray(data.groups) ? data.groups : []) {
-      try {
-        groups.push(sanitizeGroup(g));
-      } catch {
-        // A group that cannot be read is left out rather than breaking the others.
-      }
-    }
-    return { groups };
+    raw = window.localStorage.getItem(STORAGE_KEY);
   } catch {
     return EMPTY;
   }
+  if (!raw) return EMPTY;
+  let data: { groups?: unknown; unreadable?: unknown };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("not an object");
+    data = parsed as { groups?: unknown; unreadable?: unknown };
+  } catch {
+    // Not readable at all: the text itself is kept.
+    return setAside({ groups: [], unreadable: [] }, [raw]);
+  }
+  const groups: Group[] = [];
+  const fresh: string[] = [];
+  for (const g of Array.isArray(data.groups) ? data.groups : []) {
+    try {
+      groups.push(sanitizeGroup(g));
+    } catch {
+      // A group that cannot be read is left out rather than breaking the others, and kept as it is.
+      fresh.push(String(JSON.stringify(g)));
+    }
+  }
+  const unreadable: string[] = [];
+  for (const text of Array.isArray(data.unreadable) ? data.unreadable : []) {
+    if (typeof text !== "string") continue;
+    try {
+      // A later version may be able to read what an earlier one could not: then the group comes back.
+      const group = sanitizeGroup(JSON.parse(text));
+      if (!groups.some((g) => g.id === group.id)) {
+        groups.push(group);
+        continue;
+      }
+    } catch {
+      // Still unreadable.
+    }
+    unreadable.push(text);
+  }
+  return fresh.length > 0 ? setAside({ groups, unreadable }, fresh) : { groups, unreadable };
+}
+
+/** Moves newly found unreadable groups out of the list, saves that at once and tells the user. */
+function setAside(found: State, fresh: string[]): State {
+  const added = fresh.filter((text, i) => !found.unreadable.includes(text) && fresh.indexOf(text) === i);
+  const next: State = { groups: found.groups, unreadable: [...found.unreadable, ...added].slice(-MAX_UNREADABLE) };
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    // Storage is full or blocked. What is stored stays as it was and is found again on the next visit.
+  }
+  if (added.length > 0) {
+    if (loadProblem) loadProblem(added.length);
+    else unreported += added.length;
+  }
+  return next;
 }
 
 function ensureLoaded() {
@@ -51,7 +101,7 @@ function ensureLoaded() {
 }
 
 function commit(groups: Group[]) {
-  state = { groups };
+  state = { groups, unreadable: state.unreadable };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -76,6 +126,27 @@ function getSnapshot(): State {
 /** Lets the UI show a message when the browser refuses to store data. */
 export function onSaveFailed(handler: (message: string) => void) {
   saveFailed = handler;
+}
+
+/** Lets the UI say that a group stored on this device could not be read. Called with how many. */
+export function onLoadProblem(handler: (count: number) => void) {
+  loadProblem = handler;
+  if (unreported > 0) {
+    const count = unreported;
+    unreported = 0;
+    handler(count);
+  }
+}
+
+/** The groups that could not be read, as the text that was found in storage. */
+export function useUnreadable(): string[] {
+  return useSyncExternalStore(subscribe, getSnapshot, () => EMPTY).unreadable;
+}
+
+/** Removes the kept data of unreadable groups for good. */
+export function discardUnreadable() {
+  state = { groups: state.groups, unreadable: [] };
+  commit(state.groups);
 }
 
 export function useGroups(): Group[] {
@@ -153,9 +224,12 @@ export function renameMember(groupId: string, memberId: string, name: string) {
   patchGroup(groupId, (g) => ({ ...g, members: g.members.map((m) => (m.id === memberId ? { ...m, name: name.trim() } : m)) }));
 }
 
-/** A member can only leave while no entry mentions them; otherwise past balances would change. */
+/**
+ * A member can only leave while no entry mentions them; otherwise past balances would change. A mention with
+ * an amount of zero counts too: an entry that names someone outside the group cannot be read back.
+ */
 export function memberInUse(group: Group, memberId: string): boolean {
-  return group.entries.some((e) => involves(e, memberId));
+  return group.entries.some((e) => mentions(e, memberId));
 }
 
 export function removeMember(groupId: string, memberId: string): { member: Member; index: number } | null {
@@ -183,6 +257,22 @@ export function saveEntry(groupId: string, entry: Entry) {
     const deleted = { ...g.deleted };
     delete deleted[entry.id];
     return { ...g, deleted, entries: exists ? g.entries.map((e) => (e.id === entry.id ? entry : e)) : [...g.entries, entry] };
+  });
+}
+
+/**
+ * Puts a deleted entry back. Anyone it mentions who was removed from the group in the meantime comes back with
+ * it, at their old place: without them the entry would name a stranger and the group could not be read again.
+ */
+export function restoreEntry(groupId: string, entry: Entry, membersThen: Member[]) {
+  patchGroup(groupId, (g) => {
+    const members = [...g.members];
+    membersThen.forEach((member, index) => {
+      if (mentions(entry, member.id) && !members.some((m) => m.id === member.id)) members.splice(Math.min(index, members.length), 0, member);
+    });
+    const deleted = { ...g.deleted };
+    delete deleted[entry.id];
+    return { ...g, members, deleted, entries: [...g.entries.filter((e) => e.id !== entry.id), entry] };
   });
 }
 
