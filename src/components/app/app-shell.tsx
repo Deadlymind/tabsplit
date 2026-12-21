@@ -1,5 +1,9 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { unreadableCount } from "@/lib/split/presentation";
+
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,6 +17,11 @@ import { GroupView } from "./group-view";
 import { ImportDialog, type PendingImport } from "./import-dialog";
 
 type Shared = { pending: PendingImport | null; error: string | null };
+
+function UnreadableMessage({ count }: { count: number }) {
+  useLocale();
+  return <span translate="no">{unreadableCount(count)} {t("The data is kept: open My groups to download it.")}</span>;
+}
 
 /** Reads a shared group from the address bar (`#g=…`). Does not change anything. */
 function readShared(): Shared {
@@ -50,7 +59,7 @@ export function AppShell() {
     onSaveFailed((message) => toast.error(message, { duration: 10000 }));
     onLoadProblem((count) =>
       toast.error(
-        `${count === 1 ? "1 group" : `${count} groups`} on this device could not be read and ${count === 1 ? "is" : "are"} not shown. The data is kept: open My groups to download it.`,
+        <UnreadableMessage count={count} />,
         { duration: 15000 },
       ),
     );

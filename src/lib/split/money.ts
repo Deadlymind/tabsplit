@@ -1,3 +1,5 @@
+import { locale as selectedLocale } from "../../i18n";
+
 /**
  * Money helpers. Every amount in TabSplit is an integer number of minor units
  * (cents for USD, whole yen for JPY, fils for KWD), so sums never drift.
@@ -71,18 +73,25 @@ export function currencyDecimals(code: string): number {
   return DECIMALS.get(code) ?? 2;
 }
 
+/** Convert localized digits at the input boundary. Stored amounts are still integers. */
+export function normalizeNumberInput(input: string): string {
+  return input
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660))
+    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
+    .replace(/[\u0966-\u096f]/g, (c) => String(c.charCodeAt(0) - 0x966))
+    .replace(/[\u09e6-\u09ef]/g, (c) => String(c.charCodeAt(0) - 0x9e6))
+    .replace(/[\uff10-\uff19]/g, (c) => String(c.charCodeAt(0) - 0xff10))
+    .replace(/[\u066b\uff0e]/g, ".")
+    .replace(/[\u066c\uff0c]/g, ",");
+}
+
 /**
  * Reads what a person typed ("12.50", "12,5", "1,234.56", "1.234,56", "€ 40")
  * into minor units. Returns null when it is not a non-negative number.
  * Extra decimal places are rounded half up.
  */
 export function parseAmount(input: string, decimals: number): number | null {
-  // Arabic-Indic and Persian digits and separators are read like their Latin twins.
-  let s = input
-    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660))
-    .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
-    .replace(/\u066b/g, ".")
-    .replace(/\u066c/g, ",");
+  let s = normalizeNumberInput(input);
   // "20+15" or "1e3" is not one number: refuse it rather than glue the digits together.
   if (/\d[^\d.,\s'\u2019]+\d/.test(s)) return null;
   s = s
@@ -138,7 +147,7 @@ export function toMajor(minor: number, decimals: number): number {
 const formatters = new Map<string, Intl.NumberFormat>();
 
 /** Localised currency string: 1250, "EUR" → "€12.50". */
-export function formatMoney(minor: number, currency: string, locale?: string): string {
+export function formatMoney(minor: number, currency: string, locale = selectedLocale()): string {
   const decimals = currencyDecimals(currency);
   const key = `${locale ?? ""}|${currency}`;
   let f = formatters.get(key);

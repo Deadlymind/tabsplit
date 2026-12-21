@@ -1,5 +1,9 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { groupName } from "@/lib/split/presentation";
+
 import { useId, useState } from "react";
 import { Plus, X } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +13,7 @@ import { CURRENCIES } from "@/lib/split/money";
 import type { Group } from "@/lib/split/types";
 import { createGroup, updateGroup } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { Avatar, GROUP_COLORS, GroupBadge, NativeSelect, fieldClass } from "./shared";
+import { Avatar, LiveMessage, GROUP_COLORS, GroupBadge, NativeSelect, fieldClass } from "./shared";
 
 const EMOJI = ["🧾", "🏖️", "✈️", "🏠", "🍕", "🍻", "🎿", "🏕️", "🚗", "🎉", "💡", "🛒", "🎁", "⚽", "🐶", "🌍"];
 
@@ -54,6 +58,7 @@ export function GroupDialog({
 
 function GroupForm({ group, onClose, onCreated }: { group?: Group; onClose: () => void; onCreated?: (group: Group) => void }) {
   const id = useId();
+  useLocale();
   const [name, setName] = useState(group?.name ?? "");
   const [currency, setCurrency] = useState(() => group?.currency ?? defaultCurrency());
   const [emoji, setEmoji] = useState(group?.emoji ?? "🧾");
@@ -66,7 +71,7 @@ function GroupForm({ group, onClose, onCreated }: { group?: Group; onClose: () =
     const value = memberName.trim();
     if (!value) return;
     if (members.some((m) => m.toLowerCase() === value.toLowerCase())) {
-      toast.error(`${value} is already in the list.`);
+      toast.error(<LiveMessage render={() => t("{name} is already in the list.", { name: value })} />);
       return;
     }
     setMembers([...members, value]);
@@ -87,7 +92,7 @@ function GroupForm({ group, onClose, onCreated }: { group?: Group; onClose: () =
       return;
     }
     const created = createGroup({ name, currency, emoji, color, members: all });
-    toast.success(`${created.name} created`);
+    toast.success(<LiveMessage render={() => t("{name} created", { name: created.name })} />);
     onCreated?.(created);
   }
 
@@ -110,7 +115,7 @@ function GroupForm({ group, onClose, onCreated }: { group?: Group; onClose: () =
           <label htmlFor={`${id}-name`} className="mb-1 block text-xs text-muted-foreground">
             Name
           </label>
-          <input id={`${id}-name`} className={fieldClass} placeholder="e.g. Lisbon trip" value={name} maxLength={80} autoFocus onChange={(e) => setName(e.target.value)} />
+          <input id={`${id}-name`} className={fieldClass} placeholder="e.g. Lisbon trip" value={group ? groupName({ id: group.id, name }) : name} maxLength={80} autoFocus onChange={(e) => setName(e.target.value)} />
         </div>
       </div>
 
@@ -163,7 +168,7 @@ function GroupForm({ group, onClose, onCreated }: { group?: Group; onClose: () =
             {!CURRENCIES.some((c) => c.code === currency) && <option value={currency}>{currency}</option>}
             {CURRENCIES.map((c) => (
               <option translate="no" key={c.code} value={c.code}>
-                {c.code} · {c.name}
+                {c.code} · {t(c.name)}
               </option>
             ))}
           </NativeSelect>
@@ -181,8 +186,8 @@ function GroupForm({ group, onClose, onCreated }: { group?: Group; onClose: () =
               {members.map((m, i) => (
                 <li key={m} className="flex h-9 items-center gap-1.5 rounded-full border pr-1 pl-1 text-sm">
                   <Avatar name={m} index={i} className="size-7 text-[11px]" />
-                  {m}
-                  <button type="button" className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" aria-label={`Remove ${m}`} onClick={() => setMembers(members.filter((x) => x !== m))}>
+                  <bdi translate="no">{m}</bdi>
+                  <button type="button" className="flex size-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted" aria-label={t("Remove {name}", { name: m })} onClick={() => setMembers(members.filter((x) => x !== m))}>
                     <X className="size-3.5" />
                   </button>
                 </li>

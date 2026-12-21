@@ -22,7 +22,7 @@ import {
   Waypoints,
   Weight,
 } from "lucide-react";
-import { QuickSplitter } from "@/components/landing/quick-splitter";
+import { QuickSplitter, ReceiptAmount } from "@/components/landing/quick-splitter";
 import { Button } from "@/components/ui/button";
 import { faqs } from "@/lib/faq";
 import { APP_PATH, siteConfig } from "@/lib/site";
@@ -109,7 +109,7 @@ export default function HomePage() {
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button asChild className={brandButton}>
                 <Link href={APP_PATH}>
-                  Start a group <ArrowRight />
+                  Start a group <ArrowRight className="rtl:rotate-180" />
                 </Link>
               </Button>
               <Button asChild variant="outline" className="h-12 bg-background px-5 text-base">
@@ -141,7 +141,7 @@ export default function HomePage() {
                       <div className="flex items-baseline gap-2">
                         <span className="font-medium">{l.label}</span>
                         <span className="leader" />
-                        <span className="num">{l.amount}</span>
+                        <span className="num"><ReceiptAmount value={l.amount} /></span>
                       </div>
                       <div className="text-xs text-muted-foreground">{l.who}</div>
                     </div>
@@ -153,7 +153,7 @@ export default function HomePage() {
                       <span>{b.name}</span>
                       <span className="text-xs text-muted-foreground">{b.positive ? "is owed" : "owes"}</span>
                       <span className="leader" />
-                      <span className={`num font-medium ${b.positive ? "text-pos" : "text-neg"}`}>{b.amount}</span>
+                      <span className={`num font-medium ${b.positive ? "text-pos" : "text-neg"}`}><ReceiptAmount value={b.amount} /></span>
                     </div>
                   ))}
                 </div>
@@ -255,7 +255,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-3 md:items-end">
             <Button asChild className={brandButton}>
               <Link href={APP_PATH}>
-                Start a group <ArrowRight />
+                Start a group <ArrowRight className="rtl:rotate-180" />
               </Link>
             </Button>
             <Link href="/privacy/" className="text-sm underline underline-offset-4 opacity-80 hover:opacity-100">
@@ -279,7 +279,7 @@ export default function HomePage() {
         <div className="mt-6 text-center">
           <Button asChild variant="outline" className="h-11 px-5">
             <Link href="/faq/">
-              All questions <ArrowRight />
+              All questions <ArrowRight className="rtl:rotate-180" />
             </Link>
           </Button>
         </div>

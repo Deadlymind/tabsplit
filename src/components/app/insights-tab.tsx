@@ -1,5 +1,8 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useMemo } from "react";
 import { categoryOf, memberColor } from "@/lib/split/categories";
 import { computeStats, type Stats } from "@/lib/split/stats";
@@ -20,7 +23,7 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
   return (
     <div className="rounded-xl border bg-card p-3 sm:p-4">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 text-lg font-medium sm:text-xl">{children}</div>
+      <div className="mt-1 text-lg font-medium [overflow-wrap:anywhere] sm:text-xl">{children}</div>
     </div>
   );
 }
@@ -37,7 +40,7 @@ function Donut({ stats, currency }: { stats: Stats; currency: string }) {
   }, []);
   return (
     <div className="relative mx-auto size-44 shrink-0">
-      <svg viewBox="0 0 100 100" className="size-full -rotate-90" role="img" aria-label="Spending by category">
+      <svg viewBox="0 0 100 100" className="size-full -rotate-90" role="img" aria-label={t("Spending by category")}>
         <circle cx="50" cy="50" r={R} fill="none" strokeWidth="13" className="stroke-muted" />
         {arcs.map((a) => (
           <circle
@@ -62,6 +65,7 @@ function Donut({ stats, currency }: { stats: Stats; currency: string }) {
 }
 
 export function InsightsTab({ group }: { group: Group }) {
+  const lang = useLocale();
   const stats = useMemo(() => computeStats(group), [group]);
   const c = group.currency;
   if (stats.count === 0) {
@@ -82,7 +86,7 @@ export function InsightsTab({ group }: { group: Group }) {
           <Money value={perPerson} currency={c} />
         </Stat>
         <Stat label="Expenses and refunds">
-          <span className="num">{stats.count}</span>
+          <span className="num">{stats.count.toLocaleString(lang)}</span>
         </Stat>
         <Stat label="Biggest category">{stats.byCategory[0] ? categoryOf(stats.byCategory[0].category).label : "–"}</Stat>
       </div>
@@ -98,8 +102,8 @@ export function InsightsTab({ group }: { group: Group }) {
                   <li key={x.category}>
                     <div className="flex items-center gap-2 text-sm">
                       <Glyph name={x.category} className="size-4 shrink-0" style={{ color: cat.color }} />
-                      <span className="min-w-0 flex-1 truncate">{cat.label}</span>
-                      <span className="text-xs text-muted-foreground">{stats.total > 0 ? `${Math.round((x.total / stats.total) * 100)}%` : ""}</span>
+                      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{cat.label}</span>
+                      <span className="text-xs text-muted-foreground">{stats.total > 0 ? (x.total / stats.total).toLocaleString(lang, { style: "percent" }) : ""}</span>
                       <Money value={x.total} currency={c} className="font-medium" />
                     </div>
                     <div className="mt-1 h-1.5 rounded-full bg-muted">
@@ -151,7 +155,7 @@ export function InsightsTab({ group }: { group: Group }) {
                   .filter(([, v]) => v > 0)
                   .sort((a, b) => b[1] - a[1])
                   .map(([cat, v]) => (
-                    <div key={cat} style={{ flexGrow: v, backgroundColor: categoryOf(cat).color }} title={categoryOf(cat).label} />
+                    <div key={cat} style={{ flexGrow: v, backgroundColor: categoryOf(cat).color }} title={t(categoryOf(cat).label)} />
                   ))}
               </div>
               <span className="text-[11px] whitespace-nowrap text-muted-foreground">{formatMonth(m.month, true)}</span>
@@ -161,7 +165,7 @@ export function InsightsTab({ group }: { group: Group }) {
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-96 text-sm">
             <thead>
-              <tr className="border-b text-left text-xs text-muted-foreground">
+              <tr className="border-b text-start text-xs text-muted-foreground">
                 <th className="py-2 pr-3 font-medium">Month</th>
                 <th className="py-2 pr-3 text-right font-medium">Entries</th>
                 <th className="py-2 pr-3 font-medium">Top category</th>
@@ -174,7 +178,7 @@ export function InsightsTab({ group }: { group: Group }) {
                 return (
                   <tr key={m.month} className="border-b last:border-0">
                     <td className="py-2 pr-3">{formatMonth(m.month)}</td>
-                    <td className="num py-2 pr-3 text-right">{m.count}</td>
+                    <td className="num py-2 pr-3 text-right">{m.count.toLocaleString(lang)}</td>
                     <td className="py-2 pr-3">{top ? categoryOf(top[0]).label : "–"}</td>
                     <td className="py-2 text-right">
                       <Money value={m.total} currency={c} className="font-medium" />
@@ -186,7 +190,7 @@ export function InsightsTab({ group }: { group: Group }) {
             <tfoot>
               <tr className="border-t-2 font-semibold">
                 <td className="py-2 pr-3">Total</td>
-                <td className="num py-2 pr-3 text-right">{stats.count}</td>
+                <td className="num py-2 pr-3 text-right">{stats.count.toLocaleString(lang)}</td>
                 <td />
                 <td className="py-2 text-right">
                   <Money value={stats.total} currency={c} />

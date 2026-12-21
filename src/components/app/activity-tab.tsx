@@ -1,10 +1,14 @@
 "use client";
 
+import { t } from "@/i18n";
+import { entryCount, peopleCount } from "@/lib/split/presentation";
+
 import { useMemo, useState } from "react";
 import { Copy, ListFilter, MoreVertical, Pencil, Search, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { CATEGORIES, categoryOf } from "@/lib/split/categories";
+import { formatMoney } from "@/lib/split/money";
 import { computeEntry } from "@/lib/split/compute";
 import { computeStats, filterEntries, sortEntries, type EntryFilter } from "@/lib/split/stats";
 import type { Entry, Group } from "@/lib/split/types";
@@ -24,12 +28,14 @@ export function entrySubtitle(entry: Entry, group: Group): string {
   const who = memberLookup(group);
   const r = computeEntry(entry, group);
   const payers = joinNames(Object.keys(r.paid).map(who.name));
-  if (entry.kind === "transfer") return `${payers} paid ${joinNames(Object.keys(r.shares).map(who.name))}`;
+  if (entry.kind === "transfer") return t("{from} paid {to}", { from: payers, to: joinNames(Object.keys(r.shares).map(who.name)) });
   const count = Object.keys(r.shares).length;
   const forWhom =
-    count === group.members.length && count > 1 ? "everyone" : count === 1 ? who.name(Object.keys(r.shares)[0]) : `${count} people`;
-  if (entry.kind === "income") return `${payers} received it · for ${forWhom}`;
-  return `${payers} paid · ${entry.split.type === "equal" ? `for ${forWhom}` : `${SPLIT_WORDS[entry.split.type]}, ${forWhom}`}`;
+    count === group.members.length && count > 1 ? t("everyone") : count === 1 ? who.name(Object.keys(r.shares)[0]) : peopleCount(count);
+  if (entry.kind === "income") return t("{payers} received it · for {who}", { payers, who: forWhom });
+  return entry.split.type === "equal"
+    ? t("{payers} paid · for {who}", { payers, who: forWhom })
+    : t("{payers} paid · {split}, {who}", { payers, split: t(SPLIT_WORDS[entry.split.type]), who: forWhom });
 }
 
 export function ActivityTab({
@@ -142,9 +148,8 @@ export function ActivityTab({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground" role="status">
-        <span>
-          {entries.length} {entries.length === 1 ? "entry" : "entries"}
-          {filtering ? ` of ${group.entries.length}` : ""} · <Money value={stats.total} currency={group.currency} className="font-medium text-foreground" /> spent
+        <span translate="no">
+          {filtering ? t("{entries} of {total}", { entries: entryCount(entries.length), total: group.entries.length }) : entryCount(entries.length)} · {t("{amount} spent", { amount: formatMoney(stats.total, group.currency) })}
         </span>
         {filtering && (
           <Button variant="ghost" size="sm" onClick={() => setFilter({})}>
@@ -193,17 +198,17 @@ function EntryRow({
       <button
         type="button"
         onClick={() => onEdit(entry)}
-        className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/70"
+        className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-start outline-none hover:bg-muted/50 focus-visible:bg-muted/70"
       >
         <EntryIcon entry={entry} />
         <span className="min-w-0 flex-1">
           <span translate="no" className="block truncate font-medium">{entry.description}</span>
           <span className="block truncate text-xs text-muted-foreground">
-            {entrySubtitle(entry, group)}
+            <span translate="no">{entrySubtitle(entry, group)}</span>
             {entry.kind === "expense" && <span className="max-sm:hidden"> · {categoryOf(entry.category).label}</span>}
           </span>
         </span>
-        <span className="shrink-0 text-right">
+        <span className="shrink-0 text-end">
           <Money
             value={entry.kind === "income" ? -entry.amount : entry.amount}
             currency={entry.currency}
@@ -214,7 +219,7 @@ function EntryRow({
       </button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-lg" className="mr-1 size-11 shrink-0 text-muted-foreground" aria-label={`Actions for ${entry.description}`}>
+          <Button variant="ghost" size="icon-lg" className="mr-1 size-11 shrink-0 text-muted-foreground" aria-label={t("Actions for {name}", { name: entry.description })}>
             <MoreVertical />
           </Button>
         </DropdownMenuTrigger>

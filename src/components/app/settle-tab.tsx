@@ -1,5 +1,8 @@
 "use client";
 
+import { t as tr, plural } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { useMemo } from "react";
 import { ArrowRight, Check, PartyPopper } from "lucide-react";
 import { toast } from "sonner";
@@ -11,7 +14,7 @@ import { formatMoney } from "@/lib/split/money";
 import { EXACT_LIMIT, settle } from "@/lib/split/settle";
 import type { Entry, Group, Transfer } from "@/lib/split/types";
 import { removeEntry, saveEntry } from "@/lib/store";
-import { Avatar, Money, memberLookup } from "./shared";
+import { Avatar, LiveMessage, Money, memberLookup } from "./shared";
 
 /**
  * Debtors on the left, creditors on the right, one band per suggested payment.
@@ -68,10 +71,10 @@ function SettleDiagram({ group, transfers }: { group: Group; transfers: Transfer
   }, [transfers, who]);
 
   const { W, H, NODE, leftX, rightX, left, right, bands, offset } = layout;
-  const label = transfers.map((t) => `${who.name(t.from)} pays ${who.name(t.to)} ${formatMoney(t.amount, group.currency)}`).join("; ");
+  const label = transfers.map((t) => `${tr("{from} pays {to}", { from: who.name(t.from), to: who.name(t.to) })} ${formatMoney(t.amount, group.currency)}`).join("; ");
   const clip = (s: string) => (s.length > 13 ? `${s.slice(0, 12)}…` : s);
   return (
-    <svg viewBox={`-2 -8 ${W + 4} ${H + 16}`} className="mx-auto block w-full max-w-lg" role="img" aria-label={`Diagram of suggested payments. ${label}`}>
+    <svg direction="ltr" viewBox={`-2 -8 ${W + 4} ${H + 16}`} className="mx-auto block w-full max-w-lg" role="img" aria-label={`${tr("Diagram of suggested payments.")} ${label}`}>
       {bands.map((b) => (
         <path key={b.key} d={b.d} fill={b.color} opacity="0.32" />
       ))}
@@ -123,7 +126,7 @@ function settlementEntry(group: Group, t: Transfer, description: string): Entry 
     category: "other",
     payers: [{ memberId: t.from, amount: t.amount }],
     split: { type: "exact", amounts: { [t.to]: t.amount } },
-    note: "Settle up",
+    note: tr("Settle up"),
     createdAt: now,
     updatedAt: now,
   };
@@ -131,6 +134,7 @@ function settlementEntry(group: Group, t: Transfer, description: string): Entry 
 
 export function SettleTab({ group }: { group: Group }) {
   const who = useMemo(() => memberLookup(group), [group]);
+  useLocale();
   const balances = useMemo(() => computeBalances(group), [group]);
   const transfers = useMemo(
     () =>
@@ -143,9 +147,10 @@ export function SettleTab({ group }: { group: Group }) {
   const open = Object.values(balances).filter((v) => v !== 0).length;
 
   function markPaid(t: Transfer) {
-    const entry = settlementEntry(group, t, `${who.name(t.from)} paid ${who.name(t.to)}`);
+    const description = () => tr("{from} paid {to}", { from: who.name(t.from), to: who.name(t.to) });
+    const entry = settlementEntry(group, t, description());
     saveEntry(group.id, entry);
-    toast.success(`Recorded: ${entry.description} ${formatMoney(t.amount, group.currency)}`, {
+    toast.success(<LiveMessage render={() => `${tr("Recorded:")} ${description()} ${formatMoney(t.amount, group.currency)}`} />, {
       duration: 8000,
       action: { label: "Undo", onClick: () => removeEntry(group.id, entry.id) },
     });
@@ -166,9 +171,9 @@ export function SettleTab({ group }: { group: Group }) {
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
-        {transfers.length === 1 ? "One payment settles" : `${transfers.length} payments settle`} everything
-        {open <= EXACT_LIMIT ? `. That is the fewest possible for ${open === 2 ? "these two" : `the ${open} people with an open balance`}.` : ", kept to a small number."} Pay each other
-        however you like, then mark the payment as paid here.
+        {transfers.length === 1 ? tr("One payment settles everything") : plural(transfers.length, "{count} payment settles everything", "{count} payments settle everything")}
+        {tr(open <= EXACT_LIMIT ? `. That is the fewest possible for ${open === 2 ? "these two" : `the ${open} people with an open balance`}.` : ", kept to a small number.")}{" "}
+        {tr("Pay each other however you like, then mark the payment as paid here.")}
       </p>
 
       <ul className="space-y-2">
@@ -176,16 +181,16 @@ export function SettleTab({ group }: { group: Group }) {
           <li key={`${t.from}-${t.to}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-card p-3">
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <Avatar name={who.name(t.from)} index={who.index(t.from)} />
-              <span className="min-w-0 truncate font-medium">{who.name(t.from)}</span>
-              <ArrowRight className="size-4 shrink-0 text-muted-foreground" aria-label="pays" />
+              <span translate="no" className="min-w-0 truncate font-medium">{who.name(t.from)}</span>
+              <ArrowRight className="rtl:rotate-180 size-4 shrink-0 text-muted-foreground" aria-label="pays" />
               <Avatar name={who.name(t.to)} index={who.index(t.to)} />
-              <span className="min-w-0 truncate font-medium">{who.name(t.to)}</span>
+              <span translate="no" className="min-w-0 truncate font-medium">{who.name(t.to)}</span>
             </span>
             <Money value={t.amount} currency={group.currency} className="text-lg font-medium" />
             <Button
               variant="outline"
               className="h-11 max-sm:w-full"
-              aria-label={`Mark ${who.name(t.from)} paying ${who.name(t.to)} as paid`}
+              aria-label={tr("Mark {from} paying {to} as paid", { from: who.name(t.from), to: who.name(t.to) })}
               onClick={() => markPaid(t)}
             >
               <Check /> Mark as paid

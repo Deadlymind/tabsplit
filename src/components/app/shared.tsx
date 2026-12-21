@@ -1,5 +1,8 @@
 "use client";
 
+import { locale, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+
 import { createElement, useState } from "react";
 import {
   ArrowLeftRight,
@@ -70,7 +73,7 @@ export function Avatar({ name, index, className }: { name: string; index: number
       style={{ backgroundColor: `color-mix(in oklch, ${color} 22%, transparent)`, color: `color-mix(in oklch, ${color} 70%, var(--foreground))` }}
       aria-hidden="true"
     >
-      {initials(name)}
+      <bdi translate="no">{initials(name)}</bdi>
     </span>
   );
 }
@@ -79,15 +82,22 @@ export function Avatar({ name, index, className }: { name: string; index: number
 export function memberLookup(group: Group) {
   const byId = new Map(group.members.map((m, index) => [m.id, { ...m, index }]));
   return {
-    name: (id: string) => byId.get(id)?.name ?? "Someone",
+    name: (id: string) => byId.get(id)?.name ?? t("Someone"),
     index: (id: string) => byId.get(id)?.index ?? 0,
   };
 }
 
 export function joinNames(names: string[]): string {
   if (names.length <= 1) return names[0] ?? "";
+  if (locale() !== "en") return new Intl.ListFormat(locale(), { type: "conjunction" }).format(names);
   if (names.length === 2) return `${names[0]} and ${names[1]}`;
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** Toast content lives outside the owner's render tree and may outlast a language change. */
+export function LiveMessage({ render }: { render: () => string }) {
+  useLocale();
+  return <span translate="no">{render()}</span>;
 }
 
 export function Money({
@@ -105,10 +115,11 @@ export function Money({
   signed?: boolean;
   className?: string;
 }) {
-  const text = formatMoney(Math.abs(value), currency);
+  const lang = useLocale();
+  const text = formatMoney(Math.abs(value), currency, lang);
   const sign = value < 0 ? "−" : signed && value > 0 ? "+" : "";
   return (
-    <span className={cn("num whitespace-nowrap", tone && value > 0 && "text-pos", tone && value < 0 && "text-neg", className)}>
+    <span dir="ltr" translate="no" className={cn("num whitespace-nowrap", tone && value > 0 && "text-pos", tone && value < 0 && "text-neg", className)}>
       {sign}
       {text}
     </span>
@@ -152,6 +163,7 @@ export function MoneyInput({
     <input
       {...props}
       type="text"
+      dir="ltr"
       inputMode={decimals === 0 ? "numeric" : "decimal"}
       autoComplete="off"
       enterKeyHint="done"
@@ -193,6 +205,7 @@ export function HundredthsInput({
     <input
       {...props}
       type="text"
+      dir="ltr"
       inputMode="decimal"
       autoComplete="off"
       placeholder="0"
@@ -256,24 +269,34 @@ export function GroupBadge({ group, className }: { group: Pick<Group, "emoji" | 
   );
 }
 
-const DATE_FORMAT = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
-const MONTH_FORMAT = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" });
-const MONTH_SHORT = new Intl.DateTimeFormat(undefined, { month: "short" });
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+function dateFormat(kind: "day" | "month" | "short") {
+  const lang = locale();
+  const key = lang + kind;
+  let format = dateFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(lang, kind === "day"
+      ? { weekday: "short", day: "numeric", month: "short", year: "numeric" }
+      : { month: kind === "short" ? "short" : "long", year: kind === "short" ? "2-digit" : "numeric" });
+    dateFormats.set(key, format);
+  }
+  return format;
+}
 
 function localDate(date: string): Date {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(y, (m || 1) - 1, d || 1);
 }
 
-/** "2026-10-09" → "Fri, 9 Oct 2026" in the device's language. */
+/** "2026-10-09" → "Fri, 9 Oct 2026" in the selected language. */
 export function formatDate(date: string): string {
-  return DATE_FORMAT.format(localDate(date));
+  return dateFormat("day").format(localDate(date));
 }
 
 /** "2026-10" → "October 2026". */
 export function formatMonth(month: string, short = false): string {
   const d = localDate(`${month}-01`);
-  return short ? `${MONTH_SHORT.format(d)} ${String(d.getFullYear()).slice(2)}` : MONTH_FORMAT.format(d);
+  return dateFormat(short ? "short" : "month").format(d);
 }
 
 /** Starts a download of generated content. Nothing is sent anywhere. */

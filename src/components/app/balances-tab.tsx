@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+
 import { useMemo } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
@@ -31,7 +33,7 @@ function BreakdownView({ b, group, name, onEdit }: { b: Breakdown; group: Group;
       <div className="rounded-xl bg-muted/50 p-3 text-sm">
         <div className="mb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">How this balance adds up</div>
         <Line label="Paid for the group" value={b.paid} currency={c} />
-        <Line label={`${name}'s share of expenses`} value={-b.share} currency={c} />
+        <Line label={t("{name}'s share of expenses", { name })} value={-b.share} currency={c} />
         {(b.sent > 0 || b.received > 0) && (
           <>
             <Line label="Repayments sent" value={b.sent} currency={c} />
@@ -54,10 +56,10 @@ function BreakdownView({ b, group, name, onEdit }: { b: Breakdown; group: Group;
         <ul className="divide-y rounded-xl border">
           {lines.map((l) => (
             <li key={l.entry.id}>
-              <button type="button" onClick={() => onEdit(l.entry)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-muted/50 focus-visible:bg-muted/70">
+              <button type="button" onClick={() => onEdit(l.entry)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-start outline-none hover:bg-muted/50 focus-visible:bg-muted/70">
                 <EntryIcon entry={l.entry} className="size-8" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">{l.entry.description}</span>
+                  <span translate="no" className="block truncate text-sm font-medium">{l.entry.description}</span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {formatDate(l.entry.date)}
                     {l.entry.kind === "transfer" && (l.paid > 0 ? " · sent" : " · received")}

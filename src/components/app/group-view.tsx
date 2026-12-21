@@ -1,11 +1,16 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { displayEntry, displayGroup, groupName, peopleCount } from "@/lib/split/presentation";
+
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowLeftRight, ChartPie, ChevronDown, HandCoins, List, Plus, Scale, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { computeBalances, totalOutstanding } from "@/lib/split/compute";
+import { formatMoney } from "@/lib/split/money";
 import { newId, today } from "@/lib/split/ids";
 import { computeStats } from "@/lib/split/stats";
 import type { Entry, EntryKind, Group } from "@/lib/split/types";
@@ -21,7 +26,7 @@ import { InsightsTab } from "./insights-tab";
 import { ManageTab } from "./manage-tab";
 import { PrintSummary } from "./print-summary";
 import { SettleTab } from "./settle-tab";
-import { GroupBadge, Money } from "./shared";
+import { GroupBadge, LiveMessage } from "./shared";
 
 export const TABS: { id: string; label: string; icon: LucideIcon }[] = [
   { id: "activity", label: "Activity", icon: List },
@@ -44,6 +49,8 @@ export function GroupView({
   onBack: () => void;
   onImport: (pending: PendingImport) => void;
 }) {
+  const lang = useLocale();
+  const view = useMemo(() => displayGroup(group, lang), [group, lang]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [editingDetails, setEditingDetails] = useState(false);
   const current = TABS.some((t) => t.id === tab) ? tab : "activity";
@@ -59,7 +66,7 @@ export function GroupView({
     }
     setDraft(newDraft(group, kind));
   }
-  const edit = (entry: Entry) => setDraft(draftFromEntry(entry, group));
+  const edit = (entry: Entry) => setDraft(draftFromEntry(group.entries.find((e) => e.id === entry.id) ?? entry, group));
   const duplicate = (entry: Entry) => setDraft({ ...draftFromEntry(entry, group), id: newId(), isNew: true, date: today(), createdAt: Date.now() });
 
   function deleteEntry(entry: Entry) {
@@ -67,14 +74,14 @@ export function GroupView({
     const removed = removeEntry(group.id, entry.id);
     if (!removed) return;
     setDraft(null);
-    toast(`Deleted “${removed.description}”`, { duration: 8000, action: { label: "Undo", onClick: () => restoreEntry(group.id, removed, membersThen) } });
+    toast(<LiveMessage render={() => t("Deleted “{name}”", { name: displayEntry(group.id, removed).description })} />, { duration: 8000, action: { label: "Undo", onClick: () => restoreEntry(group.id, removed, membersThen) } });
   }
 
   function deleteGroup() {
     const removed = removeGroup(group.id);
     if (!removed) return;
     onBack();
-    toast(`Deleted “${removed.group.name}”`, { duration: 10000, action: { label: "Undo", onClick: () => restoreGroup(removed.group, removed.index) } });
+    toast(<LiveMessage render={() => t("Deleted “{name}”", { name: groupName(removed.group) })} />, { duration: 10000, action: { label: "Undo", onClick: () => restoreGroup(removed.group, removed.index) } });
   }
 
   // Press N anywhere outside a field to start a new expense.
@@ -107,16 +114,16 @@ export function GroupView({
     <>
       <div className="print:hidden">
         <button type="button" onClick={onBack} className="-ml-1 flex h-9 items-center gap-1 rounded-md px-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="size-4" /> All groups
+          <ArrowLeft className="size-4 rtl:rotate-180" /> All groups
         </button>
 
         <header className="mt-2 flex flex-wrap items-center gap-3">
           <GroupBadge group={group} className="size-14 text-3xl" />
           <div className="min-w-0 flex-1">
-            <h1 translate="no" className="truncate text-2xl font-extrabold tracking-tight">{group.name}</h1>
-            <p className="text-sm text-muted-foreground">
-              {group.members.length} {group.members.length === 1 ? "person" : "people"} · <Money value={stats.total} currency={group.currency} className="text-foreground" /> spent ·{" "}
-              {outstanding === 0 ? "settled up" : <><Money value={outstanding} currency={group.currency} className="text-foreground" /> to settle</>}
+            <h1 translate="no" className="truncate text-2xl font-extrabold tracking-tight">{view.name}</h1>
+            <p translate="no" className="text-sm text-muted-foreground">
+              {peopleCount(group.members.length)} · {t("{amount} spent", { amount: formatMoney(stats.total, group.currency) })} ·{" "}
+              {outstanding === 0 ? t("settled up") : t("{amount} to settle", { amount: formatMoney(outstanding, group.currency) })}
             </p>
           </div>
           <div className="hidden items-center sm:flex">
@@ -137,7 +144,7 @@ export function GroupView({
 
         {/* Tabs: a bar under the header on wide screens, a thumb-reach bar at the bottom on phones. */}
         <nav aria-label="Group sections" className="mt-5 hidden border-b sm:block">
-          <ul className="-mb-px flex gap-1">
+          <ul className="-mb-px flex flex-wrap gap-1">
             {TABS.map((t) => (
               <li key={t.id}>
                 <button
@@ -157,10 +164,10 @@ export function GroupView({
         </nav>
 
         <div className="mt-5 max-sm:pb-40">
-          {current === "activity" && <ActivityTab group={group} onEdit={edit} onDuplicate={duplicate} onDelete={deleteEntry} onAdd={() => add("expense")} />}
-          {current === "balances" && <BalancesTab group={group} onEdit={edit} />}
+          {current === "activity" && <ActivityTab group={view} onEdit={edit} onDuplicate={duplicate} onDelete={deleteEntry} onAdd={() => add("expense")} />}
+          {current === "balances" && <BalancesTab group={view} onEdit={edit} />}
           {current === "settle" && <SettleTab group={group} />}
-          {current === "insights" && <InsightsTab group={group} />}
+          {current === "insights" && <InsightsTab group={view} />}
           {current === "group" && <ManageTab group={group} onEditDetails={() => setEditingDetails(true)} onImport={onImport} onDeleteGroup={deleteGroup} />}
         </div>
 
@@ -189,7 +196,7 @@ export function GroupView({
                   type="button"
                   aria-current={current === t.id ? "page" : undefined}
                   onClick={() => onTab(t.id)}
-                  className={cn("flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground outline-none focus-visible:bg-muted", current === t.id && "text-foreground")}
+                  className={cn("flex min-h-16 w-full flex-col px-0.5 leading-tight [overflow-wrap:anywhere] items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground outline-none focus-visible:bg-muted", current === t.id && "text-foreground")}
                 >
                   <span className={cn("flex h-7 w-12 items-center justify-center rounded-full", current === t.id && "bg-brand text-brand-foreground")}>
                     <t.icon className="size-5" />
@@ -202,7 +209,7 @@ export function GroupView({
         </nav>
       </div>
 
-      <PrintSummary group={group} />
+      <PrintSummary group={view} />
       <EntryDialog group={group} initial={draft} onClose={() => setDraft(null)} onAnother={setDraft} onDelete={(id) => {
         const entry = group.entries.find((e) => e.id === id);
         if (entry) deleteEntry(entry);

@@ -5,18 +5,30 @@ import { Minus, Plus } from "lucide-react";
 import { HundredthsInput, MoneyInput } from "@/components/app/shared";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { toDecimalString } from "@/lib/split/money";
+import { useLocale } from "@/use-locale";
+import { t } from "@/i18n";
 import { quickSplit } from "@/lib/split/quick";
 import { cn } from "@/lib/utils";
 
 const TIPS = [0, 10, 15, 18, 20];
 const MAX_PEOPLE = 30;
-const fmt = (minor: number) => toDecimalString(minor, 2).replace(/\B(?=(\d{3})+\.)/g, ",");
+
+const countPay = (n: number) => t(`${n} ${n === 1 ? "pays" : "pay"}`);
+
+/** The homepage receipt uses plain decimals and signed balances, without a currency symbol. */
+export function ReceiptAmount({ value }: { value: string }) {
+  const lang = useLocale();
+  const sign = /^[+−]/.test(value) ? value[0] : "";
+  const amount = Number(value.slice(sign.length));
+  return <bdi dir="ltr" translate="no">{sign}{amount.toLocaleString(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>;
+}
 
 /** One-off bill split: nothing is saved, nothing leaves the page. */
-const countPay = (n: number) => `${n} ${n === 1 ? "pays" : "pay"}`;
-
 export function QuickSplitter() {
+  const lang = useLocale();
+  const numbers = new Intl.NumberFormat(lang, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmt = (minor: number) => numbers.format(minor / 100);
+  const percent = (value: number) => (value / 100).toLocaleString(lang, { style: "percent", maximumFractionDigits: 2 });
   const id = useId();
   const [total, setTotal] = useState(8640);
   const [people, setPeople] = useState(4);
@@ -55,7 +67,7 @@ export function QuickSplitter() {
               <Minus />
             </Button>
             <output className="num w-10 text-center text-2xl font-medium" aria-live="polite">
-              {people}
+              {people.toLocaleString(lang)}
             </output>
             <Button type="button" variant="outline" className={stepper} onClick={() => setPeople(Math.min(MAX_PEOPLE, people + 1))} disabled={people >= MAX_PEOPLE} aria-label="One person more">
               <Plus />
@@ -79,7 +91,7 @@ export function QuickSplitter() {
                   tip === t * 100 ? "border-foreground bg-foreground text-background" : "border-input hover:bg-muted",
                 )}
               >
-                {t}%
+                {percent(t)}
               </button>
             ))}
             <div className="relative w-24">
@@ -102,7 +114,7 @@ export function QuickSplitter() {
               {shares.map((w, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <label htmlFor={`${id}-w-${i}`} className="min-w-0 flex-1 truncate text-sm">
-                    Person {i + 1}
+                    {t("Person {number}", { number: i + 1 })}
                   </label>
                   <Button type="button" variant="outline" className="size-10 shrink-0 rounded-full" onClick={() => setWeight(i, Math.max(0, w - 50))} disabled={w === 0} aria-label={`Half a share less for person ${i + 1}`}>
                     <Minus />
@@ -130,7 +142,7 @@ export function QuickSplitter() {
                 <span className="num">{fmt(total)}</span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span>Tip {tip / 100}%</span>
+                <span>Tip {percent(tip / 100)}</span>
                 <span className="leader" />
                 <span className="num">{fmt(result.tip)}</span>
               </div>
@@ -146,8 +158,13 @@ export function QuickSplitter() {
                 <div className="text-xs tracking-wider text-muted-foreground uppercase">{people === 1 ? "You pay" : "Each person pays"}</div>
                 <div className="num mt-1 text-5xl font-medium tracking-tight">{fmt(high)}</div>
                 {low !== high && (
-                  <p className="mx-auto mt-2 max-w-64 text-xs text-muted-foreground">
-                    It does not divide evenly: {countPay(result.perPerson.filter((p) => p === high).length)} {fmt(high)} and {countPay(result.perPerson.filter((p) => p === low).length)} {fmt(low)}, so the total is exact.
+                  <p translate="no" className="mx-auto mt-2 max-w-64 text-xs text-muted-foreground">
+                    {t("It does not divide evenly: {highGroup} {high} and {lowGroup} {low}, so the total is exact.", {
+                      highGroup: countPay(result.perPerson.filter((p) => p === high).length),
+                      high: fmt(high),
+                      lowGroup: countPay(result.perPerson.filter((p) => p === low).length),
+                      low: fmt(low),
+                    })}
                   </p>
                 )}
               </div>
@@ -156,7 +173,7 @@ export function QuickSplitter() {
                 {result.perPerson.map((p, i) => (
                   <li key={i} className="flex items-baseline gap-2">
                     <span>
-                      Person {i + 1} <span className="text-xs text-muted-foreground">× {shares[i] / 100}</span>
+                      {t("Person {number}", { number: i + 1 })} <span className="text-xs text-muted-foreground">× {(shares[i] / 100).toLocaleString(lang)}</span>
                     </span>
                     <span className="leader" />
                     <span className="num font-medium">{fmt(p)}</span>
@@ -164,7 +181,7 @@ export function QuickSplitter() {
                 ))}
               </ul>
             )}
-            <p className="mt-6 text-center text-[11px] tracking-wider text-muted-foreground uppercase">Adds up to {fmt(result.perPerson.reduce((a, b) => a + b, 0))} · nothing saved</p>
+            <p className="mt-6 text-center text-[11px] tracking-wider text-muted-foreground uppercase">{t("Adds up to {amount}", { amount: fmt(result.perPerson.reduce((a, b) => a + b, 0)) })} · nothing saved</p>
           </div>
         </div>
       </div>

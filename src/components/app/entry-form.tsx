@@ -1,5 +1,9 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { sampleField } from "@/lib/split/presentation";
+
 import { useId, useMemo, useState } from "react";
 import { AlertCircle, ArrowDown, Check, Minus, Plus, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { CATEGORIES } from "@/lib/split/categories";
 import { PERCENT_TOTAL, computeEntry, fixRemainder, itemSubtotals, validateEntry, type Issue } from "@/lib/split/compute";
 import { newId } from "@/lib/split/ids";
-import { CURRENCIES, convertMinor, currencyDecimals, formatMoney, seedFromId } from "@/lib/split/money";
+import { CURRENCIES, convertMinor, currencyDecimals, formatMoney, normalizeNumberInput, seedFromId } from "@/lib/split/money";
 import type { EntryKind, Group, SplitType } from "@/lib/split/types";
 import { saveEntry } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -44,7 +48,7 @@ function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn("flex rounded-xl bg-muted p-1", className)}>
+    <div role="radiogroup" aria-label={label} className={cn("flex flex-wrap rounded-xl bg-muted p-1", className)}>
       {options.map((o) => (
         <button
           key={o.id}
@@ -53,7 +57,7 @@ function Segmented<T extends string>({
           aria-checked={value === o.id}
           onClick={() => onChange(o.id)}
           className={cn(
-            "h-10 min-w-0 flex-1 rounded-lg px-2 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
+            "min-h-10 min-w-0 flex-1 basis-16 rounded-lg px-1 py-1 text-sm font-medium whitespace-normal [overflow-wrap:anywhere] text-muted-foreground outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/50",
             value === o.id && "bg-background text-foreground shadow-sm",
           )}
         >
@@ -80,6 +84,7 @@ function Section({ title, children, aside }: { title: string; children: React.Re
 function Remainder({ text, over, fixLabel, onFix }: { text: string; over: boolean; fixLabel: string | null; onFix: () => void }) {
   return (
     <div
+      translate="no"
       role="status"
       className={cn(
         "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm",
@@ -90,7 +95,7 @@ function Remainder({ text, over, fixLabel, onFix }: { text: string; over: boolea
         <AlertCircle className="size-4 shrink-0" /> {text}
       </span>
       {fixLabel && (
-        <Button type="button" size="lg" variant="outline" onClick={onFix} className="h-10 max-w-full bg-background whitespace-normal text-foreground">
+        <Button type="button" size="lg" variant="outline" onClick={onFix} className="min-h-10 h-auto max-w-full bg-background whitespace-normal text-foreground">
           <Wand2 /> {fixLabel}
         </Button>
       )}
@@ -100,7 +105,7 @@ function Remainder({ text, over, fixLabel, onFix }: { text: string; over: boolea
 
 function Balanced({ text }: { text: string }) {
   return (
-    <p role="status" className="flex items-center gap-1.5 px-1 text-sm text-pos">
+    <p translate="no" role="status" className="flex items-center gap-1.5 px-1 text-sm text-pos">
       <Check className="size-4" /> {text}
     </p>
   );
@@ -146,13 +151,14 @@ function EntryForm({
   onDelete?: (entryId: string) => void;
   onAnother: (draft: Draft) => void;
 }) {
+  const lang = useLocale();
   const [d, setD] = useState<Draft>(initial);
   const [attempted, setAttempted] = useState(false);
   const formId = useId();
   const set = (patch: Partial<Draft>) => setD((prev) => ({ ...prev, ...patch }));
 
   const ids = useMemo(() => group.members.map((m) => m.id), [group.members]);
-  const nameOf = (id: string) => group.members.find((m) => m.id === id)?.name ?? "Someone";
+  const nameOf = (id: string) => group.members.find((m) => m.id === id)?.name ?? t("Someone");
   const decimals = currencyDecimals(d.currency);
   const groupDecimals = currencyDecimals(group.currency);
   const foreign = d.currency !== group.currency;
@@ -174,7 +180,7 @@ function EntryForm({
       toast.error(issues[0].message);
       return;
     }
-    saveEntry(group.id, entry);
+    saveEntry(group.id, d.description.trim() ? entry : { ...entry, description: t(entry.description) });
     toast.success(d.isNew ? `${isTransfer ? "Transfer" : isIncome ? "Income" : "Expense"} added` : "Changes saved");
     if (another) onAnother(newDraft(group, d.kind, { payerId: d.payerId, currency: d.currency, rate: d.rate, date: d.date, equalMembers: d.equalMembers }));
     else onClose();
@@ -196,12 +202,12 @@ function EntryForm({
 
   const fixLabel = (fix: ReturnType<typeof fixRemainder>, left: string): string | null => {
     if (!fix) return null;
-    if (fix.how === "scale") return "Scale down to fit";
-    if (fix.how === "spread") return `Spread ${left} across everyone`;
+    if (fix.how === "scale") return t("Scale down to fit");
+    if (fix.how === "spread") return t("Spread {amount} across everyone", { amount: left });
     const names = fix.targets.map(nameOf);
-    return names.length <= 3 ? `Give ${left} to ${joinNames(names)}` : `Split ${left} between the other ${names.length}`;
+    return names.length <= 3 ? t("Give {amount} to {names}", { amount: left, names: joinNames(names) }) : t("Split {amount} between the other {count}", { amount: left, count: names.length });
   };
-  const pct = (v: number) => `${v / 100}%`;
+  const pct = (v: number) => (v / 10000).toLocaleString(lang, { style: "percent", maximumFractionDigits: 2 });
 
   const title = d.isNew ? (isTransfer ? "Record a transfer" : isIncome ? "Add income or a refund" : "Add an expense") : "Edit entry";
   const converted = foreign ? convertMinor(amount, Number(d.rate.replace(",", ".")), decimals, groupDecimals) : amount;
@@ -232,7 +238,7 @@ function EntryForm({
               id={`${formId}-desc`}
               className={fieldClass}
               placeholder={isTransfer ? "Note, e.g. Bank transfer" : isIncome ? "What came in? e.g. Deposit returned" : "What was it? e.g. Dinner"}
-              value={d.description}
+              value={sampleField(group.id, d.id, "description", d.description)}
               maxLength={200}
               autoFocus={d.isNew}
               autoComplete="off"
@@ -252,7 +258,7 @@ function EntryForm({
                 <div
                   id={`${formId}-amount`}
                   className="num flex h-14 items-center justify-end rounded-lg border border-dashed border-input px-3 text-2xl font-medium"
-                  aria-label={`Total from receipt lines: ${money(amount)}`}
+                  aria-label={t("Total from receipt lines: {amount}", { amount: money(amount) })}
                 >
                   {money(amount)}
                 </div>
@@ -306,7 +312,7 @@ function EntryForm({
               <label htmlFor={`${formId}-rate`} className="text-sm font-medium">
                 Exchange rate
               </label>
-              <div className="mt-1.5 flex items-center gap-2 text-sm">
+              <div dir="ltr" className="mt-1.5 flex items-center gap-2 text-sm">
                 <span className="num shrink-0">1 {d.currency} =</span>
                 <input
                   id={`${formId}-rate`}
@@ -317,12 +323,7 @@ function EntryForm({
                   aria-invalid={attempted && !!issue("rate")}
                   onChange={(e) =>
                     set({
-                      // Arabic-Indic and Persian digits are read like their Latin twins, as in the amount box.
-                      rate: e.target.value
-                        .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660))
-                        .replace(/[\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - 0x6f0))
-                        .replace(/\u066b/g, ".")
-                        .replace(/[^\d.,]/g, ""),
+                      rate: normalizeNumberInput(e.target.value).replace(/[^\d.,]/g, ""),
                     })
                   }
                 />
@@ -333,7 +334,7 @@ function EntryForm({
                   "Type the rate you were charged. TabSplit does not look rates up."
                 ) : (
                   <>
-                    Counts as <Money value={converted} currency={group.currency} className="font-medium text-foreground" /> in the group.
+                    {t("Counts as {amount} in the group.", { amount: formatMoney(converted, group.currency) })}
                   </>
                 )}
               </p>
@@ -453,11 +454,11 @@ function EntryForm({
                   ))}
                   {amount > 0 &&
                     (paidDiff === 0 ? (
-                      <Balanced text={`Adds up to ${money(amount)}`} />
+                      <Balanced text={t("Adds up to {amount}", { amount: money(amount) })} />
                     ) : (
                       <Remainder
                         over={paidDiff < 0}
-                        text={paidDiff > 0 ? `${money(paidDiff)} still to account for` : `${money(-paidDiff)} too much`}
+                        text={paidDiff > 0 ? t("{amount} still to account for", { amount: money(paidDiff) }) : t("{amount} too much", { amount: money(-paidDiff) })}
                         fixLabel={fixLabel(paidFix, money(paidDiff))}
                         onFix={() => paidFix && set({ payerAmounts: paidFix.values })}
                       />
@@ -489,6 +490,7 @@ function EntryForm({
                           checked={on}
                           onCheckedChange={(v) => set({ equalMembers: v ? [...d.equalMembers, m.id] : d.equalMembers.filter((id) => id !== m.id) })}
                           className="size-5"
+                          translate="no"
                           aria-label={m.name}
                         />
                         <Avatar name={m.name} index={i} />
@@ -519,11 +521,11 @@ function EntryForm({
                   ))}
                   {amount > 0 &&
                     (exactDiff === 0 ? (
-                      <Balanced text={`Adds up to ${money(amount)}`} />
+                      <Balanced text={t("Adds up to {amount}", { amount: money(amount) })} />
                     ) : (
                       <Remainder
                         over={exactDiff < 0}
-                        text={exactDiff > 0 ? `${money(exactDiff)} left to assign` : `${money(-exactDiff)} over the total`}
+                        text={exactDiff > 0 ? t("{amount} left to assign", { amount: money(exactDiff) }) : t("{amount} over the total", { amount: money(-exactDiff) })}
                         fixLabel={fixLabel(exactFix, money(exactDiff))}
                         onFix={() => exactFix && set({ exact: exactFix.values })}
                       />
@@ -552,11 +554,11 @@ function EntryForm({
                     </div>
                   ))}
                   {percentDiff === 0 ? (
-                    <Balanced text="Adds up to 100%" />
+                    <Balanced text={t("Adds up to {amount}", { amount: pct(PERCENT_TOTAL) })} />
                   ) : (
                     <Remainder
                       over={percentDiff < 0}
-                      text={percentDiff > 0 ? `${pct(percentDiff)} left to assign` : `${pct(-percentDiff)} over 100%`}
+                      text={percentDiff > 0 ? t("{amount} left to assign", { amount: pct(percentDiff) }) : t("{amount} over 100%", { amount: pct(-percentDiff) })}
                       fixLabel={fixLabel(percentFix, pct(percentDiff))}
                       onFix={() => percentFix && set({ percents: percentFix.values })}
                     />
@@ -577,7 +579,7 @@ function EntryForm({
                           <Money value={result.shares[m.id] ?? 0} currency={d.currency} className="block text-xs font-normal text-muted-foreground" />
                         </label>
                         <div className="flex items-center gap-1">
-                          <Button type="button" variant="outline" size="icon-lg" className="size-11" onClick={() => step(v % 100 === 0 ? -100 : -(v % 100))} disabled={v === 0} aria-label={`One share fewer for ${m.name}`}>
+                          <Button type="button" variant="outline" size="icon-lg" className="size-11" onClick={() => step(v % 100 === 0 ? -100 : -(v % 100))} disabled={v === 0} aria-label={t("One share fewer for {name}", { name: m.name })}>
                             <Minus />
                           </Button>
                           <HundredthsInput
@@ -586,7 +588,7 @@ function EntryForm({
                             value={v}
                             onValueChange={(next) => set({ shares: { ...d.shares, [m.id]: next } })}
                           />
-                          <Button type="button" variant="outline" size="icon-lg" className="size-11" onClick={() => step(100 - (v % 100))} aria-label={`One share more for ${m.name}`}>
+                          <Button type="button" variant="outline" size="icon-lg" className="size-11" onClick={() => step(100 - (v % 100))} aria-label={t("One share more for {name}", { name: m.name })}>
                             <Plus />
                           </Button>
                         </div>
@@ -607,9 +609,9 @@ function EntryForm({
                           <div className="flex items-center gap-2">
                             <input
                               className={cn(fieldClass, "flex-1")}
-                              placeholder={`Line ${index + 1}, e.g. Pizza`}
-                              aria-label={`Name of line ${index + 1}`}
-                              value={item.name}
+                              placeholder={t("Line {number}, e.g. Pizza", { number: index + 1 })}
+                              aria-label={t("Name of line {number}", { number: index + 1 })}
+                              value={sampleField(group.id, d.id, "item", item.name, item.id)}
                               maxLength={120}
                               onChange={(e) => patch({ name: e.target.value })}
                             />
@@ -618,21 +620,21 @@ function EntryForm({
                               value={item.amount}
                               decimals={decimals}
                               onValueChange={(v) => patch({ amount: v })}
-                              aria-label={`Amount of line ${index + 1}`}
+                              aria-label={t("Amount of line {number}", { number: index + 1 })}
                             />
                             <Button
                               type="button"
                               variant="ghost"
                               size="icon-lg"
                               className="size-11 shrink-0 text-muted-foreground"
-                              aria-label={`Remove line ${index + 1}`}
+                              aria-label={t("Remove line {number}", { number: index + 1 })}
                               disabled={d.items.length === 1}
                               onClick={() => set({ items: d.items.filter((x) => x.id !== item.id) })}
                             >
                               <Trash2 />
                             </Button>
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={`Who shares line ${index + 1}`}>
+                          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Who shares line {number}", { number: index + 1 })}>
                             {group.members.map((m) => {
                               const on = item.members.includes(m.id);
                               return (
@@ -688,7 +690,7 @@ function EntryForm({
                         <div key={m.id} className="flex items-baseline gap-2 py-0.5">
                           <span translate="no" className="font-medium">{m.name}</span>
                           <span className="text-xs text-muted-foreground">
-                            {money(subtotals[m.id] ?? 0)} + {money((result.shares[m.id] ?? 0) - (subtotals[m.id] ?? 0))} tax and tip
+                            {t("{subtotal} + {extra} tax and tip", { subtotal: money(subtotals[m.id] ?? 0), extra: money((result.shares[m.id] ?? 0) - (subtotals[m.id] ?? 0)) })}
                           </span>
                           <span className="leader" />
                           <Money value={result.shares[m.id] ?? 0} currency={d.currency} className="font-medium" />
@@ -713,13 +715,13 @@ function EntryForm({
             className={cn(fieldClass, "h-auto min-h-11 resize-y py-2.5")}
             rows={1}
             maxLength={500}
-            value={d.note}
+            value={sampleField(group.id, d.id, "note", d.note)}
             onChange={(e) => set({ note: e.target.value })}
           />
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-t bg-muted/40 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 border-t bg-muted/40 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5">
         {!d.isNew && onDelete && (
           <Button type="button" variant="destructive" className="h-11 px-3" onClick={() => onDelete(d.id)}>
             <Trash2 /> <span className="max-sm:sr-only">Delete</span>

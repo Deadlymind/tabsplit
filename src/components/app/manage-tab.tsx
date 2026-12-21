@@ -1,5 +1,9 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { entryCount, groupName } from "@/lib/split/presentation";
+
 import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -62,7 +66,7 @@ import {
   restoreMember,
 } from "@/lib/store";
 import { readGroupFile, type PendingImport } from "./import-dialog";
-import { Avatar, GroupBadge, download, fieldClass } from "./shared";
+import { Avatar, LiveMessage, GroupBadge, download, fieldClass } from "./shared";
 
 function Card({
   title,
@@ -101,11 +105,11 @@ function MemberRow({
     if (!value) setName(member.name);
     else if (group.members.some((m) => m.id !== memberId && m.name.toLowerCase() === value.toLowerCase())) {
       // Two people with one name cannot be told apart in the payer buttons or the settle-up list.
-      toast.error(`There is already a ${value} in this group.`);
+      toast.error(<LiveMessage render={() => t("There is already a {name} in this group.", { name: value })} />);
       setName(member.name);
     } else if (value !== member.name) {
       renameMember(group.id, memberId, value);
-      toast.success(`Renamed to ${value}`);
+      toast.success(<LiveMessage render={() => t("Renamed to {name}", { name: value })} />);
     }
     setEditing(false);
   }
@@ -119,7 +123,7 @@ function MemberRow({
           value={name}
           maxLength={60}
           autoFocus
-          aria-label={`Name of ${member.name}`}
+          aria-label={t("Name of {name}", { name: member.name })}
           onChange={(e) => setName(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
@@ -140,7 +144,7 @@ function MemberRow({
           variant="ghost"
           size="icon-lg"
           className="size-11 text-muted-foreground"
-          aria-label={`Rename ${member.name}`}
+          aria-label={t("Rename {name}", { name: member.name })}
           onClick={() => setEditing(true)}
         >
           <Pencil />
@@ -155,14 +159,14 @@ function MemberRow({
               className="size-11 text-muted-foreground"
               aria-label={
                 used
-                  ? `${member.name} cannot be removed while entries mention them`
-                  : `Remove ${member.name}`
+                  ? t("{name} cannot be removed while entries mention them", { name: member.name })
+                  : t("Remove {name}", { name: member.name })
               }
               disabled={used || group.members.length <= 1}
               onClick={() => {
                 const removed = removeMember(group.id, memberId);
                 if (removed) {
-                  toast(`${removed.member.name} removed`, {
+                  toast(<LiveMessage render={() => t("{name} removed", { name: removed.member.name })} />, {
                     duration: 8000,
                     action: {
                       label: "Undo",
@@ -207,6 +211,7 @@ function ShareDialog({
 
 /** Lives only while the dialog is mounted, so the link is built once and stays put while the dialog fades out. */
 function ShareBody({ group }: { group: Group }) {
+  const lang = useLocale();
   const [copied, setCopied] = useState(false);
   const link = useMemo(
     () => buildShareLink(group, `${window.location.origin}${APP_PATH}`),
@@ -232,9 +237,8 @@ function ShareBody({ group }: { group: Group }) {
         <DialogTitle className="font-heading text-lg font-bold">
           Share link
         </DialogTitle>
-        <DialogDescription className="mt-1">
-          A snapshot of “<bdi translate="no">{group.name}</bdi>” packed into the link itself. There is no
-          server, so nothing is uploaded.
+        <DialogDescription translate="no" className="mt-1">
+          {t("A snapshot of “{name}” packed into the link itself. There is no server, so nothing is uploaded.", { name: groupName(group) })}
         </DialogDescription>
       </div>
       <div className="flex gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
@@ -248,13 +252,14 @@ function ShareBody({ group }: { group: Group }) {
       </div>
       {link.tooLong ? (
         <div className="rounded-xl border border-neg/40 bg-neg-soft p-3 text-sm text-neg">
-          This group is too big for a link ({link.length.toLocaleString()}{" "}
-          characters; the limit is {SHARE_MAX_LENGTH.toLocaleString()}). Use
-          “Export group (JSON)” and send the file instead.
+          {t("This group is too big for a link ({length} characters, limit {limit}). Export the group as JSON and send the file instead.", {
+            length: link.length.toLocaleString(lang),
+            limit: SHARE_MAX_LENGTH.toLocaleString(lang),
+          })}
         </div>
       ) : (
         <>
-          <textarea
+          <textarea dir="ltr"
             ref={field}
             readOnly
             rows={4}
@@ -264,7 +269,7 @@ function ShareBody({ group }: { group: Group }) {
             onFocus={(e) => e.currentTarget.select()}
           />
           <p className="text-xs text-muted-foreground">
-            {link.length.toLocaleString()} characters.
+            {t("{count} characters.", { count: link.length.toLocaleString(lang) })}
             {link.warn
               ? " Some chat and mail apps cut long links short. If it does not open on the other side, send the JSON file instead."
               : ""}
@@ -295,7 +300,9 @@ export function ManageTab({
   const [newName, setNewName] = useState("");
   const [sharing, setSharing] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const stem = fileStem(group.name);
+  useLocale();
+  const title = groupName(group);
+  const stem = fileStem(title);
 
   function add() {
     const value = newName.trim();
@@ -303,15 +310,15 @@ export function ManageTab({
     if (
       group.members.some((m) => m.name.toLowerCase() === value.toLowerCase())
     ) {
-      toast.error(`There is already a ${value} in this group.`);
+      toast.error(<LiveMessage render={() => t("There is already a {name} in this group.", { name: value })} />);
       return;
     }
     addMember(group.id, value);
     setNewName("");
-    toast.success(`${value} added`);
+    toast.success(<LiveMessage render={() => t("{name} added", { name: value })} />);
   }
 
-  const exportButton = "h-12 justify-start gap-2.5 px-3 text-left";
+  const exportButton = "h-auto min-h-12 justify-start gap-2.5 px-3 py-2 text-start whitespace-normal [overflow-wrap:anywhere]";
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -319,10 +326,9 @@ export function ManageTab({
         <div className="flex items-center gap-3">
           <GroupBadge group={group} />
           <div className="min-w-0 flex-1">
-            <div translate="no" className="truncate font-medium">{group.name}</div>
+            <div translate="no" className="truncate font-medium">{title}</div>
             <div className="text-sm text-muted-foreground">
-              Balances in {group.currency} · {group.entries.length}{" "}
-              {group.entries.length === 1 ? "entry" : "entries"}
+              {t("Balances in {currency}", { currency: group.currency })} · {entryCount(group.entries.length)}
             </div>
           </div>
           <Button
@@ -467,18 +473,16 @@ export function ManageTab({
       >
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="destructive" className="h-11 px-4">
-              <Trash2 /> Delete “<bdi translate="no">{group.name}</bdi>”
+            <Button variant="destructive" className="h-auto min-h-11 max-w-full px-4 whitespace-normal [overflow-wrap:anywhere]">
+              <Trash2 /> <span translate="no">{t("Delete “{name}”", { name: title })}</span>
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete “<bdi translate="no">{group.name}</bdi>”?</AlertDialogTitle>
+              <AlertDialogTitle><span translate="no">{t("Delete “{name}”?", { name: title })}</span></AlertDialogTitle>
               <AlertDialogDescription>
-                The group and its {group.entries.length}{" "}
-                {group.entries.length === 1 ? "entry" : "entries"} are removed
-                from this device. You can undo for a few seconds afterwards;
-                export the group first if you may want it back later.
+                {t("The group and its {entries} will be removed from this device.", { entries: entryCount(group.entries.length) })}{" "}
+                {t("You can undo for a few seconds afterwards. Export the group first if you may want it back later.")}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

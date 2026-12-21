@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "../i18n";
+import { displayGroup } from "./split/presentation";
 import { useSyncExternalStore } from "react";
 import { newId } from "@/lib/split/ids";
 import { sanitizeGroup, mergeGroups } from "@/lib/split/share";
@@ -181,7 +183,7 @@ export function createGroup(draft: GroupDraft): Group {
   const now = Date.now();
   const group: Group = {
     id: newId(),
-    name: draft.name.trim() || "Untitled group",
+    name: draft.name.trim() || t("Untitled group"),
     currency: draft.currency,
     emoji: draft.emoji,
     color: draft.color,
@@ -301,7 +303,8 @@ export function importGroup(incoming: Group, mode: ImportMode): string {
   const groups = getGroups();
   const existing = groups.find((g) => g.id === incoming.id);
   if (mode === "copy" || (mode !== "add" && !existing)) {
-    const copy: Group = { ...incoming, id: existing ? newId() : incoming.id, name: existing ? `${incoming.name} (copy)` : incoming.name };
+    const source = existing ? displayGroup(incoming) : incoming;
+    const copy: Group = { ...source, id: existing ? newId() : incoming.id, name: existing ? `${source.name} ${t("(copy)")}` : incoming.name };
     commit([copy, ...groups]);
     return copy.id;
   }

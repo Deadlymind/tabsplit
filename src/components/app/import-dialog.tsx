@@ -1,5 +1,9 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { entryCount, groupName, peopleCount } from "@/lib/split/presentation";
+
 import { useMemo, useState } from "react";
 import { Copy, GitMerge, Plus, Replace } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +13,8 @@ import { computeStats } from "@/lib/split/stats";
 import { ImportError, parseGroupFile, previewMerge } from "@/lib/split/share";
 import type { Group } from "@/lib/split/types";
 import { importGroup, useGroups, type ImportMode } from "@/lib/store";
-import { GroupBadge, Money } from "./shared";
+import { formatMoney } from "@/lib/split/money";
+import { GroupBadge, LiveMessage } from "./shared";
 
 export type PendingImport = { group: Group; source: "link" | "file" };
 
@@ -33,7 +38,7 @@ function Choice({ icon: Icon, title, text, onClick, primary }: { icon: typeof Pl
       type="button"
       onClick={onClick}
       className={
-        "flex w-full items-start gap-3 rounded-xl border p-3 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 " +
+        "flex w-full items-start gap-3 rounded-xl border p-3 text-start outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 " +
         (primary ? "border-foreground/60 bg-brand-soft/60" : "")
       }
     >
@@ -47,6 +52,7 @@ function Choice({ icon: Icon, title, text, onClick, primary }: { icon: typeof Pl
 }
 
 export function ImportDialog({ pending, onClose, onImported }: { pending: PendingImport | null; onClose: () => void; onImported: (groupId: string) => void }) {
+  useLocale();
   const groups = useGroups();
   // Keep showing the last import while the dialog fades out, so it does not collapse to an empty shell.
   const [shown, setShown] = useState(pending);
@@ -59,16 +65,16 @@ export function ImportDialog({ pending, onClose, onImported }: { pending: Pendin
   function run(mode: ImportMode) {
     if (!incoming) return;
     const id = importGroup(incoming, mode);
-    toast.success(mode === "merge" ? "Groups merged" : mode === "replace" ? "Group replaced" : `${incoming.name} added to this device`);
+    toast.success(mode === "merge" ? "Groups merged" : mode === "replace" ? "Group replaced" : <LiveMessage render={() => t("{name} added to this device", { name: groupName(incoming) })} />);
     onImported(id);
   }
 
   const changes = preview
     ? [
-        preview.added > 0 && `${preview.added} new ${preview.added === 1 ? "entry" : "entries"}`,
-        preview.updated > 0 && `${preview.updated} updated`,
-        preview.removed > 0 && `${preview.removed} deleted`,
-        preview.newMembers > 0 && `${preview.newMembers} new ${preview.newMembers === 1 ? "person" : "people"}`,
+        preview.added > 0 && t("New entries: {count}", { count: preview.added }),
+        preview.updated > 0 && t("Updated: {count}", { count: preview.updated }),
+        preview.removed > 0 && t("Deleted: {count}", { count: preview.removed }),
+        preview.newMembers > 0 && t("New people: {count}", { count: preview.newMembers }),
       ].filter(Boolean)
     : [];
 
@@ -86,18 +92,17 @@ export function ImportDialog({ pending, onClose, onImported }: { pending: Pendin
             <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
               <GroupBadge group={incoming} />
               <div className="min-w-0">
-                <div translate="no" className="truncate font-medium">{incoming.name}</div>
+                <div translate="no" className="truncate font-medium">{groupName(incoming)}</div>
                 <div className="text-sm text-muted-foreground">
-                  {incoming.members.length} {incoming.members.length === 1 ? "person" : "people"} · {incoming.entries.length} {incoming.entries.length === 1 ? "entry" : "entries"} ·{" "}
-                  <Money value={stats.total} currency={incoming.currency} /> spent
+                  {peopleCount(incoming.members.length)} · {entryCount(incoming.entries.length)} · {t("{amount} spent", { amount: formatMoney(stats.total, incoming.currency) })}
                 </div>
-                <div className="truncate text-xs text-muted-foreground">{incoming.members.map((m) => m.name).join(", ")}</div>
+                <div translate="no" className="truncate text-xs text-muted-foreground">{incoming.members.map((m) => m.name).join(", ")}</div>
               </div>
             </div>
             {existing ? (
               <div className="space-y-2">
                 <p className="text-sm">
-                  You already have <strong translate="no">{existing.name}</strong> on this device. What should happen?
+                  <span translate="no">{t("You already have {name} on this device. What should happen?", { name: groupName(existing) })}</span>
                 </p>
                 <Choice
                   primary
@@ -105,7 +110,7 @@ export function ImportDialog({ pending, onClose, onImported }: { pending: Pendin
                   title="Merge"
                   text={
                     changes.length > 0
-                      ? `Keep entries from both copies; the latest edit of each wins. This would bring in ${changes.join(", ")}.`
+                      ? `${t("Keep entries from both copies. The latest edit of each wins.")} ${changes.join(" · ")}.`
                       : "Keep entries from both copies. Your copy already has everything that is in this one."
                   }
                   onClick={() => run("merge")}

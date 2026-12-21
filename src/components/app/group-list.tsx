@@ -1,20 +1,24 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
+import { groupName, unreadableCount } from "@/lib/split/presentation";
+
 import { useRef } from "react";
 import { ChevronRight, Download, FileUp, FlaskConical, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { computeBalances, totalOutstanding } from "@/lib/split/compute";
+import { formatMoney } from "@/lib/split/money";
 import { computeStats } from "@/lib/split/stats";
 import type { Group } from "@/lib/split/types";
 import { readGroupFile, type PendingImport } from "./import-dialog";
 import { discardUnreadable, useUnreadable } from "@/lib/store";
-import { GroupBadge, Money, download } from "./shared";
+import { GroupBadge, download } from "./shared";
 
 /** Shown while the browser holds a group that this version cannot read: the data is kept, and can be taken out. */
 function UnreadableNotice() {
   const kept = useUnreadable();
   if (kept.length === 0) return null;
-  const one = kept.length === 1;
   const file = () =>
     JSON.stringify(
       kept.map((text) => {
@@ -28,9 +32,9 @@ function UnreadableNotice() {
       2,
     );
   return (
-    <div role="status" className="mt-5 rounded-2xl border border-destructive/40 bg-destructive/5 p-3.5 text-left text-sm">
+    <div role="status" className="mt-5 rounded-2xl border border-destructive/40 bg-destructive/5 p-3.5 text-start text-sm">
       <p className="font-medium">
-        {one ? "1 group" : `${kept.length} groups`} on this device could not be read and {one ? "is" : "are"} not shown.
+        {unreadableCount(kept.length)}
       </p>
       <p className="mt-1 text-muted-foreground">
         The data is still kept in this browser and nothing was deleted. Download it to keep a copy.
@@ -43,7 +47,7 @@ function UnreadableNotice() {
           variant="ghost"
           size="sm"
           onClick={() => {
-            if (window.confirm("Remove this kept data from this device? This cannot be undone.")) discardUnreadable();
+            if (window.confirm(t("Remove this kept data from this device? This cannot be undone."))) discardUnreadable();
           }}
         >
           Discard it
@@ -61,26 +65,26 @@ function GroupCard({ group, onOpen }: { group: Group; onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex w-full items-center gap-3 rounded-2xl border bg-card p-3.5 text-left outline-none transition-colors hover:border-foreground/30 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex w-full items-center gap-3 rounded-2xl border bg-card p-3.5 text-start outline-none transition-colors hover:border-foreground/30 hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <GroupBadge group={group} />
         <span className="min-w-0 flex-1">
-          <span translate="no" className="block truncate font-heading text-base font-bold">{group.name}</span>
-          <span className="block truncate text-sm text-muted-foreground">
+          <span translate="no" className="block truncate font-heading text-base font-bold">{groupName(group)}</span>
+          <span translate="no" className="block truncate text-sm text-muted-foreground">
             {group.members.map((m) => m.name).join(", ")}
           </span>
           <span className="mt-1 block text-xs text-muted-foreground">
-            <Money value={total} currency={group.currency} className="text-foreground" /> spent ·{" "}
+            {t("{amount} spent", { amount: formatMoney(total, group.currency) })} ·{" "}
             {outstanding === 0 ? (
               <span className="text-pos">settled up</span>
             ) : (
               <>
-                <Money value={outstanding} currency={group.currency} className="text-foreground" /> to settle
+                {t("{amount} to settle", { amount: formatMoney(outstanding, group.currency) })}
               </>
             )}
           </span>
         </span>
-        <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
+        <ChevronRight className="size-5 shrink-0 text-muted-foreground rtl:rotate-180" />
       </button>
     </li>
   );
@@ -99,6 +103,7 @@ export function GroupList({
   onSample: () => void;
   onImport: (pending: PendingImport) => void;
 }) {
+  useLocale();
   const fileInput = useRef<HTMLInputElement>(null);
   const brand = "h-11 bg-brand px-5 text-base font-semibold text-brand-foreground hover:bg-brand/85";
   const picker = (
@@ -129,7 +134,7 @@ export function GroupList({
         <p className="mx-auto mt-2 max-w-md text-muted-foreground">
           Make a group for a trip, a flat or a night out, add what everyone paid, and TabSplit works out who owes whom.
         </p>
-        <div className="mt-6 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
+        <div className="mt-6 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <Button className={brand} onClick={onNew}>
             <Plus /> New group
           </Button>

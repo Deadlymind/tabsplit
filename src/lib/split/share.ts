@@ -1,3 +1,4 @@
+import { t } from "../../i18n";
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
 import type { Entry, Group, ItemLine, Member, Payer, Split } from "./types";
 
@@ -128,7 +129,7 @@ export function sanitizeGroup(v: unknown, now: number = Date.now(), ownData = fa
     const memberId = id(raw.id);
     if (known.has(memberId)) fail("Two members in this file share an id.");
     known.add(memberId);
-    members.push({ id: memberId, name: text(raw.name, 60).trim() || "Someone" });
+    members.push({ id: memberId, name: text(raw.name, 60).trim() || t("Someone") });
   }
   const seen = new Set<string>();
   const entries = (v.entries as unknown[]).map((raw) => {
@@ -146,7 +147,7 @@ export function sanitizeGroup(v: unknown, now: number = Date.now(), ownData = fa
   const createdAt = time(v.createdAt, now);
   return {
     id: id(v.id),
-    name: text(v.name, 80).trim() || "Untitled group",
+    name: text(v.name, 80).trim() || t("Untitled group"),
     currency: typeof v.currency === "string" && /^[A-Z]{3}$/.test(v.currency) ? v.currency : fail("The group currency is not valid."),
     emoji: text(v.emoji, 16) || "🧾",
     color: typeof v.color === "string" && /^[a-z0-9-]{1,20}$/.test(v.color) ? v.color : "lime",

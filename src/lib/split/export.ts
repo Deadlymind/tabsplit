@@ -1,3 +1,5 @@
+import { locale, rtl, t } from "../../i18n";
+import { displayGroup } from "./presentation";
 import { strToU8, zipSync } from "fflate";
 import { categoryOf } from "./categories";
 import { computeBalances, computeEntry } from "./compute";
@@ -23,22 +25,23 @@ const SPLIT_LABEL: Record<Entry["split"]["type"], string> = {
  * The "paid" and "share" columns are in the group currency and are signed so that for
  * every row, and for every member's column pair, paid − share is the effect on the balance.
  */
-export function entryRows(group: Group): Cell[][] {
+export function entryRows(raw: Group): Cell[][] {
+  const group = displayGroup(raw);
   const gd = currencyDecimals(group.currency);
   const names = new Map(group.members.map((m) => [m.id, m.name]));
   const header: Cell[] = [
-    "Date",
-    "Type",
-    "Description",
-    "Category",
-    "Amount",
-    "Currency",
-    `Rate to ${group.currency}`,
-    `Amount (${group.currency})`,
-    "Paid by",
-    "Split",
-    ...group.members.flatMap((m) => [`${m.name} paid`, `${m.name} share`]),
-    "Note",
+    t("Date"),
+    t("Type"),
+    t("Description"),
+    t("Category"),
+    t("Amount"),
+    t("Currency"),
+    t("Rate to {currency}", { currency: group.currency }),
+    t("Amount ({currency})", { currency: group.currency }),
+    t("Paid by"),
+    t("Split"),
+    ...group.members.flatMap((m) => [t("{name} paid", { name: m.name }), t("{name} share", { name: m.name })]),
+    t("Note"),
   ];
   const rows: Cell[][] = [header];
   for (const e of sortEntries(group.entries).reverse()) {
@@ -46,9 +49,9 @@ export function entryRows(group: Group): Cell[][] {
     const sign = e.kind === "income" ? -1 : 1;
     rows.push([
       e.date,
-      KIND_LABEL[e.kind],
+      t(KIND_LABEL[e.kind]),
       e.description,
-      e.kind === "transfer" ? "" : categoryOf(e.category).label,
+      e.kind === "transfer" ? "" : t(categoryOf(e.category).label),
       toMajor(e.amount, currencyDecimals(e.currency)),
       e.currency,
       e.currency === group.currency ? 1 : e.rate,
@@ -56,7 +59,7 @@ export function entryRows(group: Group): Cell[][] {
       Object.keys(r.paid)
         .map((id) => names.get(id) ?? "?")
         .join(", "),
-      e.kind === "transfer" ? `To ${Object.keys(r.shares).map((id) => names.get(id) ?? "?").join(", ")}` : SPLIT_LABEL[e.split.type],
+      e.kind === "transfer" ? t("To {names}", { names: Object.keys(r.shares).map((id) => names.get(id) ?? "?").join(", ") }) : t(SPLIT_LABEL[e.split.type]),
       ...group.members.flatMap((m) => [toMajor(sign * (r.paidGroup[m.id] ?? 0), gd), toMajor(sign * (r.sharesGroup[m.id] ?? 0), gd)]),
       e.note ?? "",
     ]);
@@ -68,10 +71,10 @@ export function balanceRows(group: Group): Cell[][] {
   const gd = currencyDecimals(group.currency);
   const balances = computeBalances(group);
   return [
-    ["Member", `Balance (${group.currency})`, "Status"],
+    [t("Member"), t("Balance ({currency})", { currency: group.currency }), t("Status")],
     ...group.members.map((m): Cell[] => {
       const v = balances[m.id] ?? 0;
-      return [m.name, toMajor(v, gd), v > 0 ? "is owed" : v < 0 ? "owes" : "settled"];
+      return [m.name, toMajor(v, gd), t(v > 0 ? "is owed" : v < 0 ? "owes" : "settled")];
     }),
   ];
 }
@@ -81,16 +84,16 @@ export function settlementRows(group: Group): Cell[][] {
   const names = new Map(group.members.map((m) => [m.id, m.name]));
   const transfers = settle(computeBalances(group), group.members.map((m) => m.id));
   return [
-    ["From", "To", `Amount (${group.currency})`],
+    [t("From"), t("To"), t("Amount ({currency})", { currency: group.currency })],
     ...transfers.map((t): Cell[] => [names.get(t.from) ?? "?", names.get(t.to) ?? "?", toMajor(t.amount, gd)]),
   ];
 }
 
 export function groupSheets(group: Group): Sheet[] {
   return [
-    { name: "Entries", rows: entryRows(group) },
-    { name: "Balances", rows: balanceRows(group) },
-    { name: "Settle up", rows: settlementRows(group) },
+    { name: t("Entries"), rows: entryRows(group) },
+    { name: t("Balances"), rows: balanceRows(group) },
+    { name: t("Settle up"), rows: settlementRows(group) },
   ];
 }
 
@@ -143,7 +146,7 @@ function sheetXml(rows: Cell[][]): string {
   return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
-    `<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
+    `<sheetViews><sheetView workbookViewId="0"${rtl() ? ' rightToLeft="1"' : ""}><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>` +
     (cols ? `<cols>${cols}</cols>` : "") +
     `<sheetData>${body}</sheetData></worksheet>`
   );
@@ -199,6 +202,10 @@ export function toXlsx(sheets: Sheet[]): Uint8Array {
 
 /** File-system friendly version of a group name. */
 export function fileStem(name: string): string {
+  if (locale() !== "en") {
+    const words = name.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
+    return [...words].slice(0, 40).join("") || t("Group");
+  }
   const stem = name
     .normalize("NFKD")
     .replace(/[^\w\s-]/g, "")
