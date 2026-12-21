@@ -65,7 +65,7 @@ function GroupCard({ group, onOpen }: { group: Group; onOpen: () => void }) {
       >
         <GroupBadge group={group} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-heading text-base font-bold">{group.name}</span>
+          <span translate="no" className="block truncate font-heading text-base font-bold">{group.name}</span>
           <span className="block truncate text-sm text-muted-foreground">
             {group.members.map((m) => m.name).join(", ")}
           </span>

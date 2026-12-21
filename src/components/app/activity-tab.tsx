@@ -100,7 +100,7 @@ export function ActivityTab({
             <NativeSelect className="mt-1 text-foreground" value={filter.memberId ?? ""} onChange={(e) => setFilter({ ...filter, memberId: e.target.value || undefined })}>
               <option value="">Anyone</option>
               {group.members.map((m) => (
-                <option key={m.id} value={m.id}>
+                <option translate="no" key={m.id} value={m.id}>
                   {m.name}
                 </option>
               ))}
@@ -197,7 +197,7 @@ function EntryRow({
       >
         <EntryIcon entry={entry} />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{entry.description}</span>
+          <span translate="no" className="block truncate font-medium">{entry.description}</span>
           <span className="block truncate text-xs text-muted-foreground">
             {entrySubtitle(entry, group)}
             {entry.kind === "expense" && <span className="max-sm:hidden"> · {categoryOf(entry.category).label}</span>}

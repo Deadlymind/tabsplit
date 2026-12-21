@@ -162,7 +162,7 @@ function GroupForm({ group, onClose, onCreated }: { group?: Group; onClose: () =
           <NativeSelect id={`${id}-currency`} value={currency} disabled={locked} onChange={(e) => setCurrency(e.target.value)}>
             {!CURRENCIES.some((c) => c.code === currency) && <option value={currency}>{currency}</option>}
             {CURRENCIES.map((c) => (
-              <option key={c.code} value={c.code}>
+              <option translate="no" key={c.code} value={c.code}>
                 {c.code} · {c.name}
               </option>
             ))}

@@ -372,7 +372,7 @@ function EntryForm({
                 </label>
                 <NativeSelect id={`${formId}-from`} value={d.payerId} onChange={(e) => set({ payerId: e.target.value })}>
                   {group.members.map((m) => (
-                    <option key={m.id} value={m.id}>
+                    <option translate="no" key={m.id} value={m.id}>
                       {m.name}
                     </option>
                   ))}
@@ -385,7 +385,7 @@ function EntryForm({
                 </label>
                 <NativeSelect id={`${formId}-to`} value={d.toId} onChange={(e) => set({ toId: e.target.value })} aria-invalid={!!issue("transfer-same")}>
                   {group.members.map((m) => (
-                    <option key={m.id} value={m.id}>
+                    <option translate="no" key={m.id} value={m.id}>
                       {m.name}
                     </option>
                   ))}
@@ -430,7 +430,7 @@ function EntryForm({
                       )}
                     >
                       <Avatar name={m.name} index={i} className={cn(d.payerId === m.id && "bg-background!")} />
-                      {m.name}
+                      <bdi translate="no">{m.name}</bdi>
                     </button>
                   ))}
                 </div>
@@ -439,7 +439,7 @@ function EntryForm({
                   {group.members.map((m, i) => (
                     <div key={m.id} className="flex items-center gap-3">
                       <Avatar name={m.name} index={i} />
-                      <label htmlFor={`${formId}-paid-${m.id}`} className="min-w-0 flex-1 truncate text-sm font-medium">
+                      <label translate="no" htmlFor={`${formId}-paid-${m.id}`} className="min-w-0 flex-1 truncate text-sm font-medium">
                         {m.name}
                       </label>
                       <MoneyInput
@@ -492,7 +492,7 @@ function EntryForm({
                           aria-label={m.name}
                         />
                         <Avatar name={m.name} index={i} />
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">{m.name}</span>
+                        <span translate="no" className="min-w-0 flex-1 truncate text-sm font-medium">{m.name}</span>
                         <Money value={on ? (result.shares[m.id] ?? 0) : 0} currency={d.currency} className="text-sm text-muted-foreground" />
                       </label>
                     );
@@ -505,7 +505,7 @@ function EntryForm({
                   {group.members.map((m, i) => (
                     <div key={m.id} className="flex items-center gap-3">
                       <Avatar name={m.name} index={i} />
-                      <label htmlFor={`${formId}-exact-${m.id}`} className="min-w-0 flex-1 truncate text-sm font-medium">
+                      <label translate="no" htmlFor={`${formId}-exact-${m.id}`} className="min-w-0 flex-1 truncate text-sm font-medium">
                         {m.name}
                       </label>
                       <MoneyInput
@@ -537,7 +537,7 @@ function EntryForm({
                     <div key={m.id} className="flex items-center gap-3">
                       <Avatar name={m.name} index={i} />
                       <label htmlFor={`${formId}-pct-${m.id}`} className="min-w-0 flex-1 truncate text-sm font-medium">
-                        {m.name}
+                        <bdi translate="no">{m.name}</bdi>
                         <Money value={result.shares[m.id] ?? 0} currency={d.currency} className="block text-xs font-normal text-muted-foreground" />
                       </label>
                       <div className="relative w-28">
@@ -573,7 +573,7 @@ function EntryForm({
                       <div key={m.id} className={cn("flex items-center gap-3", v === 0 && "opacity-60")}>
                         <Avatar name={m.name} index={i} />
                         <label htmlFor={`${formId}-share-${m.id}`} className="min-w-0 flex-1 truncate text-sm font-medium">
-                          {m.name}
+                          <bdi translate="no">{m.name}</bdi>
                           <Money value={result.shares[m.id] ?? 0} currency={d.currency} className="block text-xs font-normal text-muted-foreground" />
                         </label>
                         <div className="flex items-center gap-1">
@@ -636,7 +636,7 @@ function EntryForm({
                             {group.members.map((m) => {
                               const on = item.members.includes(m.id);
                               return (
-                                <button
+                                <button translate="no"
                                   key={m.id}
                                   type="button"
                                   aria-pressed={on}
@@ -686,7 +686,7 @@ function EntryForm({
                       .filter((m) => (result.shares[m.id] ?? 0) > 0)
                       .map((m) => (
                         <div key={m.id} className="flex items-baseline gap-2 py-0.5">
-                          <span className="font-medium">{m.name}</span>
+                          <span translate="no" className="font-medium">{m.name}</span>
                           <span className="text-xs text-muted-foreground">
                             {money(subtotals[m.id] ?? 0)} + {money((result.shares[m.id] ?? 0) - (subtotals[m.id] ?? 0))} tax and tip
                           </span>

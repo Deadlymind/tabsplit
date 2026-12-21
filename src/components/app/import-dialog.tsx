@@ -86,7 +86,7 @@ export function ImportDialog({ pending, onClose, onImported }: { pending: Pendin
             <div className="flex items-center gap-3 rounded-xl border bg-card p-3">
               <GroupBadge group={incoming} />
               <div className="min-w-0">
-                <div className="truncate font-medium">{incoming.name}</div>
+                <div translate="no" className="truncate font-medium">{incoming.name}</div>
                 <div className="text-sm text-muted-foreground">
                   {incoming.members.length} {incoming.members.length === 1 ? "person" : "people"} · {incoming.entries.length} {incoming.entries.length === 1 ? "entry" : "entries"} ·{" "}
                   <Money value={stats.total} currency={incoming.currency} /> spent
@@ -97,7 +97,7 @@ export function ImportDialog({ pending, onClose, onImported }: { pending: Pendin
             {existing ? (
               <div className="space-y-2">
                 <p className="text-sm">
-                  You already have <strong>{existing.name}</strong> on this device. What should happen?
+                  You already have <strong translate="no">{existing.name}</strong> on this device. What should happen?
                 </p>
                 <Choice
                   primary

@@ -101,7 +101,7 @@ export function BalancesTab({ group, onEdit }: { group: Group; onEdit: (entry: E
                 <span className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar name={m.name} index={i} className="size-10 text-sm" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-base font-medium">{m.name}</span>
+                    <span translate="no" className="block truncate text-base font-medium">{m.name}</span>
                     <span className={cn("block text-xs font-normal", v > 0 ? "text-pos" : v < 0 ? "text-neg" : "text-muted-foreground")}>
                       {v > 0 ? "is owed" : v < 0 ? "owes" : "settled up"}
                     </span>

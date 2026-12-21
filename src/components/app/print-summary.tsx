@@ -25,7 +25,7 @@ export function PrintSummary({ group }: { group: Group }) {
   return (
     <div className="hidden text-[11pt] leading-snug text-black print:block">
       <h1 className="text-2xl font-bold">
-        {group.emoji} {group.name}
+        {group.emoji} <bdi translate="no">{group.name}</bdi>
       </h1>
       <p className="mt-1 text-sm">
         {group.members.map((m) => m.name).join(", ")} · {stats.count} expenses · {money(stats.total)} spent · printed {formatDate(today())}
@@ -45,7 +45,7 @@ export function PrintSummary({ group }: { group: Group }) {
             const v = balances[m.id] ?? 0;
             return (
               <tr key={m.id}>
-                <td className={td}>{m.name}</td>
+                <td translate="no" className={td}>{m.name}</td>
                 <td className={td}>{v > 0 ? "is owed" : v < 0 ? "owes" : "settled up"}</td>
                 <td className={`${td} num text-right`}>{v < 0 ? "−" : v > 0 ? "+" : ""}{money(Math.abs(v))}</td>
               </tr>
@@ -102,7 +102,7 @@ export function PrintSummary({ group }: { group: Group }) {
                 <tr key={e.id} className="break-inside-avoid">
                   <td className={`${td} whitespace-nowrap`}>{e.date}</td>
                   <td className={td}>
-                    <div className="font-medium">{e.description}</div>
+                    <div translate="no" className="font-medium">{e.description}</div>
                     <div className="text-xs">{entrySubtitle(e, group)}</div>
                   </td>
                   <td className={`${td} num text-right whitespace-nowrap`}>

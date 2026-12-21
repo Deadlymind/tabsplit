@@ -119,7 +119,7 @@ export function InsightsTab({ group }: { group: Group }) {
               const color = memberColor(i);
               return (
                 <li key={m.memberId}>
-                  <div className="text-sm font-medium">{member.name}</div>
+                  <div translate="no" className="text-sm font-medium">{member.name}</div>
                   <div className="mt-1.5 grid grid-cols-[3rem_1fr_auto] items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span>Paid</span>
                     <div className="h-2.5 rounded-full bg-muted">

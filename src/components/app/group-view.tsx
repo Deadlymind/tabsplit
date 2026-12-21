@@ -113,7 +113,7 @@ export function GroupView({
         <header className="mt-2 flex flex-wrap items-center gap-3">
           <GroupBadge group={group} className="size-14 text-3xl" />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-2xl font-extrabold tracking-tight">{group.name}</h1>
+            <h1 translate="no" className="truncate text-2xl font-extrabold tracking-tight">{group.name}</h1>
             <p className="text-sm text-muted-foreground">
               {group.members.length} {group.members.length === 1 ? "person" : "people"} · <Money value={stats.total} currency={group.currency} className="text-foreground" /> spent ·{" "}
               {outstanding === 0 ? "settled up" : <><Money value={outstanding} currency={group.currency} className="text-foreground" /> to settle</>}

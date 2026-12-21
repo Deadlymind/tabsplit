@@ -131,7 +131,7 @@ function MemberRow({
           }}
         />
       ) : (
-        <span className="min-w-0 flex-1 truncate font-medium">
+        <span translate="no" className="min-w-0 flex-1 truncate font-medium">
           {member.name}
         </span>
       )}
@@ -233,7 +233,7 @@ function ShareBody({ group }: { group: Group }) {
           Share link
         </DialogTitle>
         <DialogDescription className="mt-1">
-          A snapshot of “{group.name}” packed into the link itself. There is no
+          A snapshot of “<bdi translate="no">{group.name}</bdi>” packed into the link itself. There is no
           server, so nothing is uploaded.
         </DialogDescription>
       </div>
@@ -319,7 +319,7 @@ export function ManageTab({
         <div className="flex items-center gap-3">
           <GroupBadge group={group} />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{group.name}</div>
+            <div translate="no" className="truncate font-medium">{group.name}</div>
             <div className="text-sm text-muted-foreground">
               Balances in {group.currency} · {group.entries.length}{" "}
               {group.entries.length === 1 ? "entry" : "entries"}
@@ -468,12 +468,12 @@ export function ManageTab({
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button variant="destructive" className="h-11 px-4">
-              <Trash2 /> Delete “{group.name}”
+              <Trash2 /> Delete “<bdi translate="no">{group.name}</bdi>”
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete “{group.name}”?</AlertDialogTitle>
+              <AlertDialogTitle>Delete “<bdi translate="no">{group.name}</bdi>”?</AlertDialogTitle>
               <AlertDialogDescription>
                 The group and its {group.entries.length}{" "}
                 {group.entries.length === 1 ? "entry" : "entries"} are removed
