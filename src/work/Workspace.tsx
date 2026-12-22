@@ -90,7 +90,7 @@ export function Workspace() {
       requestAnimationFrame(() => {
         // The warning is on the page by now. Where it is out of sight, a message says the same.
         const warning = document.querySelector(".not-stored")?.getBoundingClientRect();
-        const inSight = warning && warning.bottom > 100 && warning.top < innerHeight - 40 && !document.querySelector("dialog[open]");
+        const inSight = warning && warning.bottom > 100 && warning.top < innerHeight - 40;
         if (!inSight) toast.error(t(message), { id: "storage", duration: 20_000 });
       }),
     );
