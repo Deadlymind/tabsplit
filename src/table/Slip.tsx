@@ -2,6 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useRef } from "react";
+import { flushSync } from "react-dom";
 import { t } from "@/i18n";
 import { addDish, type Bill, billInCurrency, changeDish, readLines, removeDish, type Served } from "@/lib/split/bill";
 import { CURRENCIES, currencyDecimals, formatMoney, toFieldText } from "@/lib/split/money";
@@ -75,16 +76,33 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
   const list = useRef<HTMLUListElement>(null);
   const goTo = useRef<string | null>(null);
   const decimals = currencyDecimals(bill.currency);
+  const note = (text: string) => (window as unknown as { probe?: string[] }).probe?.push(`${performance.now().toFixed(1)}   ${text}`);
+  note(`render ${bill.dishes.map((dish) => `${dish.id.slice(-3)}:${dish.name}:${dish.amount}`).join(" | ")}`);
+  useEffect(() => {
+    note("mounted");
+    return () => {
+      note("gone");
+    };
+  }, []);
 
   // A line that was just added is the one to write in.
   useEffect(() => {
+    note(`effect goTo=${goTo.current?.slice(-3)}`);
     if (!goTo.current) return;
-    list.current?.querySelector<HTMLInputElement>(`[data-dish="${goTo.current}"] input`)?.focus();
+    const field = list.current?.querySelector<HTMLInputElement>(`[data-dish="${goTo.current}"] input`);
+    field?.focus();
+    note(`focus found=${!!field} active=${document.activeElement === field}`);
     goTo.current = null;
   });
 
   const add = () => {
     const next = addDish(bill, { name: "", amount: 0 });
+    note(`add to ${bill.dishes.map((dish) => `${dish.id.slice(-3)}:${dish.name}:${dish.amount}`).join(" | ")}`);
+    if (localStorage.getItem("probe") === "sync") {
+      flushSync(() => onChange(next));
+      list.current?.querySelector<HTMLInputElement>(`[data-dish="${next.dishes.at(-1)?.id}"] input`)?.focus();
+      return;
+    }
     goTo.current = next.dishes.at(-1)?.id ?? null;
     onChange(next);
   };
