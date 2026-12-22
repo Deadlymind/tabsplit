@@ -1,7 +1,8 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { t } from "@/i18n";
 import { newId } from "@/lib/split/ids";
 import type { Member } from "@/lib/split/types";
@@ -24,13 +25,6 @@ export function NewGroup() {
   const [people, setPeople] = useState<Member[]>(() => [empty(), empty(), empty()]);
   const [tried, setTried] = useState(false);
   const plates = useRef<HTMLUListElement>(null);
-  const goToLast = useRef(false);
-
-  useEffect(() => {
-    if (!goToLast.current) return;
-    goToLast.current = false;
-    [...(plates.current?.querySelectorAll("input") ?? [])].at(-1)?.focus();
-  }, [people]);
 
   const named = people.filter((one) => one.name.trim());
   const plain = (name: string) => name.trim().toLocaleLowerCase();
@@ -38,10 +32,11 @@ export function NewGroup() {
   const problem = twice ? t("There are two people called {name}. Give one of them a longer name.", { name: twice.name.trim() }) : named.length < 2 ? t("Write at least two names, one on each plate.") : null;
 
   const rename = (id: string, name: string) => setPeople(people.map((one) => (one.id === id ? { ...one, name } : one)));
+  /** The new plate is there and has the focus before the next key is pressed, however quickly that is. */
   const add = () => {
     if (people.length >= MOST_PEOPLE) return;
-    goToLast.current = true;
-    setPeople([...people, empty()]);
+    flushSync(() => setPeople([...people, empty()]));
+    [...(plates.current?.querySelectorAll("input") ?? [])].at(-1)?.focus();
   };
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     if (event.key === "Enter" && people[index].name.trim()) {

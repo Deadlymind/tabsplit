@@ -124,6 +124,28 @@ test("the table of the front page keeps its figures in another currency, and is 
   await expect(table.locator(".dish").first()).toContainText("Olives");
 });
 
+test("the text of a receipt is pasted into the bill, and writing goes on below it", async ({ page }) => {
+  await open(page, "/");
+  const table = page.locator(".hero-table");
+  await table.getByRole("button", { name: "Edit the bill" }).click();
+  await table.getByRole("button", { name: "Add a dish" }).click();
+  await expect(table.getByRole("textbox", { name: "Name of dish 8" })).toBeFocused();
+  await page.evaluate(() => navigator.clipboard.writeText("2x Espresso ..... 4,80 €\nGrappa 5.00\nTotal 104.70\nThank you!"));
+  await page.keyboard.press("ControlOrMeta+v");
+  // The empty line gives way. The total is not a dish: it would count everything twice.
+  await expect(table.getByRole("textbox", { name: "Name of dish 8" })).toHaveValue("2x Espresso");
+  await expect(table.getByRole("textbox", { name: "Price of dish 8" })).toHaveValue("4.80");
+  await expect(table.getByRole("textbox", { name: "Name of dish 9" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Water");
+  await expect(table.locator(".dish-edit")).toHaveCount(10);
+  await expect(table.getByRole("textbox", { name: "Name of dish 10" })).toHaveValue("Water");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(table.locator(".dish-edit")).toHaveCount(9);
+});
+
 test("the table of the front page becomes a group", async ({ page }) => {
   await open(page, "/");
   await plate(page, "Jo").locator("input").fill("Josephine");
@@ -278,6 +300,25 @@ test("a bill is entered dish by dish", async ({ page }) => {
   const [group] = await kept(page);
   expect(group.entries.at(-1)).toMatchObject({ description: "Tapas bar", amount: 2365, category: "food" });
   expect(problems).toEqual([]);
+});
+
+test("dishes are written down as quickly as anybody can type", async ({ page }) => {
+  await open(page, "/app/?sample=1");
+  await page.locator("body").press("n");
+  const dialog = form(page);
+  await page.keyboard.type("Long evening");
+  await dialog.getByRole("radio", { name: "By dish" }).check({ force: true });
+  await dialog.getByRole("textbox", { name: "Name of dish 1" }).focus();
+  // One after the other without a pause, and from a round table to a long one.
+  const wanted = Array.from({ length: 16 }, (_, i) => [`Dish ${i + 1}`, `${i + 1}.50`]);
+  for (const [i, [name, price]] of wanted.entries()) {
+    if (i) await page.keyboard.press("Enter");
+    await page.keyboard.type(name);
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(price);
+  }
+  await expect(dialog.locator(".form-total")).toHaveText("€144.00");
+  expect(await dialog.locator(".dish-edit input").evaluateAll((all) => all.map((one) => (one as HTMLInputElement).value))).toEqual(wanted.flat());
 });
 
 test("an entry that is not finished survives a reload and a wrong click", async ({ page }) => {
