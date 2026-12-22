@@ -38,9 +38,15 @@ export function displayGroup(group: Group, lang = locale()): Group {
   return { ...group, name: groupName(group), entries: group.entries.map((e) => displayEntry(group.id, e)) };
 }
 
-export const peopleCount = (n: number) => plural(n, "{count} person", "{count} people");
-export const entryCount = (n: number) => plural(n, "{count} entry", "{count} entries");
+// plural() selects the form and inserts a plain number. Format that number
+// before any amount or user-supplied value is added to the message.
+export function countPhrase(n: number, one: string, other: string) {
+  return plural(n, one, other).replace(String(n), n.toLocaleString(locale()));
+}
+
+export const peopleCount = (n: number) => countPhrase(n, "{count} person", "{count} people");
+export const entryCount = (n: number) => countPhrase(n, "{count} entry", "{count} entries");
 
 export function unreadableCount(n: number) {
-  return plural(n, "{count} group on this device could not be read and is not shown.", "{count} groups on this device could not be read and are not shown.");
+  return countPhrase(n, "{count} group on this device could not be read and is not shown.", "{count} groups on this device could not be read and are not shown.");
 }

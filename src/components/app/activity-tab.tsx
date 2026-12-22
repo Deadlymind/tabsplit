@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/i18n";
+import { locale, t } from "@/i18n";
 import { entryCount, peopleCount } from "@/lib/split/presentation";
 
 import { useMemo, useState } from "react";
@@ -149,7 +149,7 @@ export function ActivityTab({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground" role="status">
         <span translate="no">
-          {filtering ? t("{entries} of {total}", { entries: entryCount(entries.length), total: group.entries.length }) : entryCount(entries.length)} · {t("{amount} spent", { amount: formatMoney(stats.total, group.currency) })}
+          {filtering ? t("{entries} of {total}", { entries: entryCount(entries.length), total: group.entries.length.toLocaleString(locale()) }) : entryCount(entries.length)} · {t("{amount} spent", { amount: formatMoney(stats.total, group.currency) })}
         </span>
         {filtering && (
           <Button variant="ghost" size="sm" onClick={() => setFilter({})}>

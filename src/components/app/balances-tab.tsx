@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { computeBalances, memberBreakdown, type Breakdown } from "@/lib/split/compute";
+import { formatMoney } from "@/lib/split/money";
 import { sortEntries } from "@/lib/split/stats";
 import type { Entry, Group } from "@/lib/split/types";
 import { cn } from "@/lib/utils";
@@ -68,7 +69,7 @@ function BreakdownView({ b, group, name, onEdit }: { b: Breakdown; group: Group;
                 </span>
                 {l.entry.kind === "expense" && (
                   <span className="shrink-0 text-right text-xs text-muted-foreground max-sm:hidden">
-                    paid <Money value={l.paid} currency={c} /> · share <Money value={l.share} currency={c} />
+                    {t("Paid {paid} · Share {share}", { paid: formatMoney(l.paid, c), share: formatMoney(l.share, c) })}
                   </span>
                 )}
                 <Money value={l.net} currency={c} signed tone className="w-24 shrink-0 text-right text-sm font-medium" />
@@ -91,7 +92,7 @@ export function BalancesTab({ group, onEdit }: { group: Group; onEdit: (entry: E
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">
-        Green is owed money by the group, coral owes the group. Open a person to see how their balance came about.
+        Green means the group owes that person money. Coral means they owe the group. Select a name to see how the balance was calculated.
       </p>
       <Accordion type="multiple" className="overflow-hidden rounded-xl border bg-card">
         {group.members.map((m, i) => {
@@ -130,9 +131,7 @@ export function BalancesTab({ group, onEdit }: { group: Group; onEdit: (entry: E
       </Accordion>
       <p className="flex items-center gap-1.5 text-sm text-muted-foreground" role="status">
         <CheckCircle2 className={cn("size-4", sum === 0 ? "text-pos" : "text-neg")} />
-        {settled ? "Everyone is settled up." : "All balances add up to "}
-        {!settled && <Money value={sum} currency={group.currency} className="font-medium text-foreground" />}
-        {!settled && <span>, as they should.</span>}
+        {settled ? t("Everyone is settled up.") : t("All balances add up to {amount}, as they should.", { amount: formatMoney(sum, group.currency) })}
       </p>
     </div>
   );

@@ -33,7 +33,7 @@ const features = [
   { icon: ReceiptText, title: "Itemised receipts", text: "Assign each line to the people who had it. Tax and tip follow each person's subtotal." },
   { icon: Coins, title: "Several payers", text: "Two cards on one bill? Record what each person put in and split the total as usual." },
   { icon: Scale, title: "Balances that explain themselves", text: "See who is owed and who owes, then open anyone to see exactly how their figure came about." },
-  { icon: Waypoints, title: "Settle up in few payments", text: "TabSplit finds the smallest set of payments that clears every debt, as a list and a diagram." },
+  { icon: Waypoints, title: "Settle up with fewer payments", text: "A list and diagram show who pays whom so you can settle up with fewer payments." },
   { icon: ArrowLeftRight, title: "Transfers and refunds", text: "Record repayments between people, and money that came back such as a returned deposit." },
   { icon: Globe, title: "Any currency, your rate", text: "Enter an expense in another currency with the rate you actually paid. No rate lookups, no network." },
   { icon: ChartPie, title: "Totals and charts", text: "Spending by category and by person, and a month-by-month summary." },
@@ -103,10 +103,9 @@ export default function HomePage() {
               Split the tab, <span className="box-decoration-clone rounded-lg bg-brand px-2 text-brand-foreground">not the friendship.</span>
             </h1>
             <p className="max-w-xl text-lg text-muted-foreground">
-              TabSplit keeps track of who paid what on trips, in shared flats and at dinner, shows who owes whom, and works out the fewest payments to settle up. Free, and entirely in
-              your browser.
+              On trips, at home or out for dinner, TabSplit keeps track of who paid for what. See who owes whom and settle up with fewer payments. It’s free and runs in your browser.
             </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button asChild className={brandButton}>
                 <Link href={APP_PATH}>
                   Start a group <ArrowRight className="rtl:rotate-180" />

@@ -1,6 +1,7 @@
 "use client";
 
-import { t as tr, plural } from "@/i18n";
+import { t as tr } from "@/i18n";
+import { countPhrase } from "@/lib/split/presentation";
 import { useLocale } from "@/use-locale";
 
 import { useMemo } from "react";
@@ -171,8 +172,8 @@ export function SettleTab({ group }: { group: Group }) {
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">
-        {transfers.length === 1 ? tr("One payment settles everything") : plural(transfers.length, "{count} payment settles everything", "{count} payments settle everything")}
-        {tr(open <= EXACT_LIMIT ? `. That is the fewest possible for ${open === 2 ? "these two" : `the ${open} people with an open balance`}.` : ", kept to a small number.")}{" "}
+        {transfers.length === 1 ? tr("One payment settles everything") : countPhrase(transfers.length, "{count} payment settles everything", "{count} payments settle everything")}
+        {tr(open <= EXACT_LIMIT ? `. That is the fewest possible for ${open === 2 ? "these two" : `the ${open} people with an open balance`}.` : ". For larger groups, fewer payments may be possible.")}{" "}
         {tr("Pay each other however you like, then mark the payment as paid here.")}
       </p>
 

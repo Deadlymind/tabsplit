@@ -7,13 +7,12 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useLocale } from "@/use-locale";
 import { t } from "@/i18n";
+import { countPhrase } from "@/lib/split/presentation";
 import { quickSplit } from "@/lib/split/quick";
 import { cn } from "@/lib/utils";
 
 const TIPS = [0, 10, 15, 18, 20];
 const MAX_PEOPLE = 30;
-
-const countPay = (n: number) => t(`${n} ${n === 1 ? "pays" : "pay"}`);
 
 /** The homepage receipt uses plain decimals and signed balances, without a currency symbol. */
 export function ReceiptAmount({ value }: { value: string }) {
@@ -41,6 +40,10 @@ export function QuickSplitter() {
   const even = !uneven || shares.every((w) => w === shares[0]);
   const low = Math.min(...result.perPerson);
   const high = Math.max(...result.perPerson);
+  const paymentGroup = (amount: number) => {
+    const n = result.perPerson.filter((value) => value === amount).length;
+    return countPhrase(n, "{count} person pays {amount}", "{count} people pay {amount} each").replace("{amount}", fmt(amount));
+  };
   const setWeight = (i: number, value: number) => {
     const next = [...shares];
     next[i] = value;
@@ -114,7 +117,7 @@ export function QuickSplitter() {
               {shares.map((w, i) => (
                 <li key={i} className="flex items-center gap-2">
                   <label htmlFor={`${id}-w-${i}`} className="min-w-0 flex-1 truncate text-sm">
-                    {t("Person {number}", { number: i + 1 })}
+                    {t("Person {number}", { number: (i + 1).toLocaleString(lang) })}
                   </label>
                   <Button type="button" variant="outline" className="size-10 shrink-0 rounded-full" onClick={() => setWeight(i, Math.max(0, w - 50))} disabled={w === 0} aria-label={`Half a share less for person ${i + 1}`}>
                     <Minus />
@@ -156,14 +159,12 @@ export function QuickSplitter() {
             {even ? (
               <div className="mt-6 text-center">
                 <div className="text-xs tracking-wider text-muted-foreground uppercase">{people === 1 ? "You pay" : "Each person pays"}</div>
-                <div className="num mt-1 text-5xl font-medium tracking-tight">{fmt(high)}</div>
+                <div dir="ltr" className="num mt-1 text-5xl font-medium tracking-tight">{fmt(high)}</div>
                 {low !== high && (
                   <p translate="no" className="mx-auto mt-2 max-w-64 text-xs text-muted-foreground">
-                    {t("It does not divide evenly: {highGroup} {high} and {lowGroup} {low}, so the total is exact.", {
-                      highGroup: countPay(result.perPerson.filter((p) => p === high).length),
-                      high: fmt(high),
-                      lowGroup: countPay(result.perPerson.filter((p) => p === low).length),
-                      low: fmt(low),
+                    {t("It does not divide evenly. For an exact total, {higher} and {lower}.", {
+                      higher: paymentGroup(high),
+                      lower: paymentGroup(low),
                     })}
                   </p>
                 )}
@@ -173,7 +174,7 @@ export function QuickSplitter() {
                 {result.perPerson.map((p, i) => (
                   <li key={i} className="flex items-baseline gap-2">
                     <span>
-                      {t("Person {number}", { number: i + 1 })} <span className="text-xs text-muted-foreground">× {(shares[i] / 100).toLocaleString(lang)}</span>
+                      {t("Person {number}", { number: (i + 1).toLocaleString(lang) })} <span className="text-xs text-muted-foreground">× {(shares[i] / 100).toLocaleString(lang)}</span>
                     </span>
                     <span className="leader" />
                     <span className="num font-medium">{fmt(p)}</span>

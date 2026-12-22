@@ -4,7 +4,7 @@ import { AppShell } from "@/components/app/app-shell";
 export const metadata: Metadata = {
   title: "My groups",
   description:
-    "Create a group, add expenses and see who owes whom. Split equally, by amounts, percentages, shares or receipt lines, and settle up with the fewest payments. Everything stays in your browser.",
+    "Create a group, add expenses and see who owes whom. Split equally, by amounts, percentages, shares or receipt lines, and settle up with fewer payments. Everything stays in your browser.",
   alternates: { canonical: "/app/" },
 };
 

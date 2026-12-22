@@ -1,6 +1,6 @@
 "use client";
 
-import { plural, rtl, t as tr } from "@/i18n";
+import { rtl, t as tr } from "@/i18n";
 import { useLocale } from "@/use-locale";
 
 import { categoryOf } from "@/lib/split/categories";
@@ -27,12 +27,12 @@ export function PrintSummary({ group }: { group: Group }) {
   const th = "border-b border-black/40 py-1.5 pe-3 text-start font-semibold";
   const td = "border-b border-black/15 py-1.5 pe-3 align-top";
   return (
-    <div translate="no" lang={lang} dir={rtl() ? "rtl" : "ltr"} className="hidden text-[11pt] leading-snug text-black print:block">
+    <div translate="no" lang={lang} dir={rtl() ? "rtl" : "ltr"} className="hidden [overflow-wrap:anywhere] text-[11pt] leading-snug text-black print:block">
       <h1 className="text-2xl font-bold">
         {group.emoji} <bdi translate="no">{group.name}</bdi>
       </h1>
       <p className="mt-1 text-sm">
-        <bdi>{group.members.map((m) => m.name).join(", ")}</bdi> · {plural(stats.count, "{count} expense", "{count} expenses")} · {tr("{amount} spent", { amount: money(stats.total) })} · {tr("printed {date}", { date: formatDate(today()) })}
+        <bdi>{group.members.map((m) => m.name).join(", ")}</bdi> · {tr("Expenses and refunds: {count}", { count: stats.count.toLocaleString(lang) })} · {tr("{amount} spent", { amount: money(stats.total) })} · {tr("printed {date}", { date: formatDate(today()) })}
       </p>
 
       <h2 className="mt-6 mb-1 text-base font-bold">{tr("Balances")}</h2>
@@ -104,7 +104,7 @@ export function PrintSummary({ group }: { group: Group }) {
               const r = computeEntry(e, group);
               return (
                 <tr key={e.id} className="break-inside-avoid">
-                  <td className={`${td} whitespace-nowrap`}>{lang === "en" ? e.date : formatDate(e.date)}</td>
+                  <td className={td}>{lang === "en" ? e.date : formatDate(e.date)}</td>
                   <td className={td}>
                     <div translate="no" className="font-medium">{e.description}</div>
                     <div className="text-xs">{entrySubtitle(e, group)}</div>

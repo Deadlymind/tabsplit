@@ -52,7 +52,7 @@ function Choice({ icon: Icon, title, text, onClick, primary }: { icon: typeof Pl
 }
 
 export function ImportDialog({ pending, onClose, onImported }: { pending: PendingImport | null; onClose: () => void; onImported: (groupId: string) => void }) {
-  useLocale();
+  const lang = useLocale();
   const groups = useGroups();
   // Keep showing the last import while the dialog fades out, so it does not collapse to an empty shell.
   const [shown, setShown] = useState(pending);
@@ -71,10 +71,10 @@ export function ImportDialog({ pending, onClose, onImported }: { pending: Pendin
 
   const changes = preview
     ? [
-        preview.added > 0 && t("New entries: {count}", { count: preview.added }),
-        preview.updated > 0 && t("Updated: {count}", { count: preview.updated }),
-        preview.removed > 0 && t("Deleted: {count}", { count: preview.removed }),
-        preview.newMembers > 0 && t("New people: {count}", { count: preview.newMembers }),
+        preview.added > 0 && t("New entries: {count}", { count: preview.added.toLocaleString(lang) }),
+        preview.updated > 0 && t("Updated: {count}", { count: preview.updated.toLocaleString(lang) }),
+        preview.removed > 0 && t("Deleted: {count}", { count: preview.removed.toLocaleString(lang) }),
+        preview.newMembers > 0 && t("New people: {count}", { count: preview.newMembers.toLocaleString(lang) }),
       ].filter(Boolean)
     : [];
 

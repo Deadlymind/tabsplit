@@ -21,7 +21,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Is there a size limit for share links?",
-    a: "Yes. The whole group has to fit in the link, and links longer than 30,000 characters are refused. Long before that, some chat and mail apps cut long links short, so TabSplit warns you above 2,000 characters. For bigger groups, export the JSON file instead; it has no limit.",
+    a: "Yes. A link can contain up to 30,000 characters. Some chat and email apps cut long links short, so TabSplit warns you above 2,000 characters. For larger groups, send the JSON file instead. The character limit only applies to links.",
   },
   {
     q: "Two of us added expenses separately. Can we combine them?",
@@ -37,7 +37,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "How does settle up work?",
-    a: "TabSplit adds up everyone's balance (what they paid minus their share) and then looks for the smallest number of payments that brings every balance to zero. For groups with up to 16 people who have an open balance it finds the true minimum; for larger groups it uses a simpler method that needs at most one payment fewer than the number of people. Marking a suggested payment as paid records a transfer in the group.",
+    a: "TabSplit subtracts each person’s share from what they paid and works out how to bring every balance to zero. If 16 people or fewer have a nonzero balance, it finds the fewest possible payments. For larger groups, it still uses fewer payments than there are people with an open balance. Marking a payment as paid records a transfer in the group.",
   },
   {
     q: "Does TabSplit send or request money?",
@@ -53,7 +53,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Can I get my data out?",
-    a: "Yes. Export a group as a JSON file (which can be imported again), as CSV or as an Excel workbook with entries, balances and suggested payments, or print a summary. Everything is generated on your device.",
+    a: "Yes. Export your group as JSON to import it again later. You can also download entries as CSV, create an Excel workbook with entries, balances and suggested payments, or print a summary. Your device generates all the files.",
   },
   {
     q: "Does it work on my phone, and offline?",

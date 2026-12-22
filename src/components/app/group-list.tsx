@@ -9,6 +9,7 @@ import { ChevronRight, Download, FileUp, FlaskConical, Plus, ShieldCheck } from 
 import { Button } from "@/components/ui/button";
 import { computeBalances, totalOutstanding } from "@/lib/split/compute";
 import { formatMoney } from "@/lib/split/money";
+import { serializeUnreadable } from "@/lib/split/share";
 import { computeStats } from "@/lib/split/stats";
 import type { Group } from "@/lib/split/types";
 import { readGroupFile, type PendingImport } from "./import-dialog";
@@ -19,18 +20,6 @@ import { GroupBadge, download } from "./shared";
 function UnreadableNotice() {
   const kept = useUnreadable();
   if (kept.length === 0) return null;
-  const file = () =>
-    JSON.stringify(
-      kept.map((text) => {
-        try {
-          return JSON.parse(text) as unknown;
-        } catch {
-          return text;
-        }
-      }),
-      null,
-      2,
-    );
   return (
     <div role="status" className="mt-5 rounded-2xl border border-destructive/40 bg-destructive/5 p-3.5 text-start text-sm">
       <p className="font-medium">
@@ -40,7 +29,7 @@ function UnreadableNotice() {
         The data is still kept in this browser and nothing was deleted. Download it to keep a copy.
       </p>
       <div className="mt-2.5 flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" onClick={() => download("tabsplit-unreadable-groups.json", file(), "application/json")}>
+        <Button variant="outline" size="sm" onClick={() => download("tabsplit-unreadable-groups.json", serializeUnreadable(kept), "application/json")}>
           <Download /> Download the data
         </Button>
         <Button

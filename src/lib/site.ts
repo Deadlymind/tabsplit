@@ -2,7 +2,7 @@ export const siteConfig = {
   name: "TabSplit",
   tagline: "Free group expense splitter for trips, flatmates and shared bills",
   description:
-    "Split group expenses in your browser for free. Add who paid and who it was for, split equally, by amounts, percentages, shares or receipt lines, see who owes whom and settle up with the fewest payments. No account, and your data never leaves your device.",
+    "Split group expenses in your browser for free. Add who paid and who it was for, split equally, by amounts, percentages, shares or receipt lines, see who owes whom and settle up with fewer payments. No account, and your data never leaves your device.",
   /** Set NEXT_PUBLIC_SITE_URL at build time to your production URL. */
   url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
   keywords: [

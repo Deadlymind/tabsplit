@@ -205,7 +205,7 @@ function EntryForm({
     if (fix.how === "scale") return t("Scale down to fit");
     if (fix.how === "spread") return t("Spread {amount} across everyone", { amount: left });
     const names = fix.targets.map(nameOf);
-    return names.length <= 3 ? t("Give {amount} to {names}", { amount: left, names: joinNames(names) }) : t("Split {amount} between the other {count}", { amount: left, count: names.length });
+    return names.length <= 3 ? t("Give {amount} to {names}", { amount: left, names: joinNames(names) }) : t("Split {amount} between the other {count}", { amount: left, count: names.length.toLocaleString(lang) });
   };
   const pct = (v: number) => (v / 10000).toLocaleString(lang, { style: "percent", maximumFractionDigits: 2 });
 
@@ -609,8 +609,8 @@ function EntryForm({
                           <div className="flex items-center gap-2">
                             <input
                               className={cn(fieldClass, "flex-1")}
-                              placeholder={t("Line {number}, e.g. Pizza", { number: index + 1 })}
-                              aria-label={t("Name of line {number}", { number: index + 1 })}
+                              placeholder={t("Line {number}, e.g. Pizza", { number: (index + 1).toLocaleString(lang) })}
+                              aria-label={t("Name of line {number}", { number: (index + 1).toLocaleString(lang) })}
                               value={sampleField(group.id, d.id, "item", item.name, item.id)}
                               maxLength={120}
                               onChange={(e) => patch({ name: e.target.value })}
@@ -620,21 +620,21 @@ function EntryForm({
                               value={item.amount}
                               decimals={decimals}
                               onValueChange={(v) => patch({ amount: v })}
-                              aria-label={t("Amount of line {number}", { number: index + 1 })}
+                              aria-label={t("Amount of line {number}", { number: (index + 1).toLocaleString(lang) })}
                             />
                             <Button
                               type="button"
                               variant="ghost"
                               size="icon-lg"
                               className="size-11 shrink-0 text-muted-foreground"
-                              aria-label={t("Remove line {number}", { number: index + 1 })}
+                              aria-label={t("Remove line {number}", { number: (index + 1).toLocaleString(lang) })}
                               disabled={d.items.length === 1}
                               onClick={() => set({ items: d.items.filter((x) => x.id !== item.id) })}
                             >
                               <Trash2 />
                             </Button>
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Who shares line {number}", { number: index + 1 })}>
+                          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("Who shares line {number}", { number: (index + 1).toLocaleString(lang) })}>
                             {group.members.map((m) => {
                               const on = item.members.includes(m.id);
                               return (

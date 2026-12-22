@@ -159,6 +159,18 @@ export function sanitizeGroup(v: unknown, now: number = Date.now(), ownData = fa
   };
 }
 
+/** Keep damaged saves recoverable, including records that are no longer valid JSON. */
+export function serializeUnreadable(records: readonly string[]): string {
+  const groups = records.map((record) => {
+    try {
+      return JSON.parse(record) as unknown;
+    } catch {
+      return record;
+    }
+  });
+  return JSON.stringify(groups, null, 2);
+}
+
 /** The JSON file written by "Export group". */
 export function serializeGroup(group: Group, now: number = Date.now()): string {
   return JSON.stringify({ app: FILE_APP, version: FILE_VERSION, exportedAt: new Date(now).toISOString(), group }, null, 2);
