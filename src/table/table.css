@@ -118,6 +118,7 @@
 }
 input.plate-name {
   width: 100%;
+  min-height: 26px;
   padding: 1px 2px;
   border: 0;
   border-bottom: 1.5px dashed transparent;
@@ -372,6 +373,9 @@ input.plate-name:focus-visible {
   border-bottom-color: var(--red-ink);
   color: var(--red-ink);
 }
+.extras > .sum {
+  text-align: end;
+}
 .extras-total {
   padding-top: 6px;
   font-size: 1.16rem;
@@ -484,6 +488,20 @@ input.plate-name:focus-visible {
     position: relative;
     inset: auto;
     pointer-events: auto;
+  }
+  /* Little room for the figures: the ring in the glaze goes, and the sum may use the whole well. */
+  .plate::after {
+    display: none;
+  }
+  .plate-text {
+    width: 74%;
+  }
+  .plate-name {
+    font-size: max(14px, calc(var(--plate) * 0.115));
+  }
+  .plate-sum {
+    font-size: max(14px, calc(var(--plate) * 0.15));
+    letter-spacing: -0.02em;
   }
   .table-round .table-slip,
   .table-round[data-editing] .table-slip {

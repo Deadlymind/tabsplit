@@ -106,7 +106,8 @@ export function sampleGroup(now: number = Date.now()): Group {
     name: "Lisbon long weekend",
     currency: "EUR",
     emoji: "🏖️",
-    color: "sky",
+    // The red cloth of the house: it is the first table a visitor sees.
+    color: "coral",
     members: [
       { id: MAYA, name: "Maya" },
       { id: JONAS, name: "Jonas" },

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "../../i18n";
 import { computeBalances, validateEntry } from "./compute";
-import { draftAmount, draftFromCopy, draftFromEntry, draftFromQuick, entryFromDraft, lastRate, likelyCategory, newDraft, repeatFrom } from "./draft";
+import { draftAmount, draftFromCopy, draftFromEntry, draftFromQuick, entryFromDraft, inCurrency, lastRate, likelyCategory, newDraft, repeatFrom, ruleOf, saveDraft } from "./draft";
 import { readQuick } from "./quick-entry";
 import { addDue } from "./repeat";
 import { sampleGroup } from "./sample";
@@ -94,5 +94,65 @@ describe("an entry that comes back", () => {
     expect(added.map((one) => one.date)).toEqual(["2026-10-31", "2026-11-30", "2026-12-31"]);
     expect(added.every((one) => one.amount === 100000 && one.description === "Rent")).toBe(true);
     expect(Object.values(computeBalances(after)).reduce((a, b) => a + b, 0)).toBe(0);
+  });
+});
+
+describe("another currency", () => {
+  it("keeps the figures that were typed", () => {
+    const dollars = newDraft(group, "expense", { currency: "USD", amount: 150000, tax: 1250, exact: { "m-maya": 100, "m-theo": 149 } });
+    const yen = inCurrency(dollars, "JPY");
+    expect(yen).toMatchObject({ currency: "JPY", amount: 1500, tax: 13, exact: { "m-maya": 1, "m-theo": 1 } });
+    expect(inCurrency(yen, "KWD").amount).toBe(1500000);
+  });
+});
+
+describe("saving the form", () => {
+  const rent = (patch = {}) => newDraft(group, "expense", { description: "Rent", amount: 90000, date: "2026-10-31", every: "month", ...patch });
+  const days = (one: { entries: Entry[] }) => one.entries.filter((entry) => entry.description === "Rent").map((entry) => entry.date);
+
+  it("adds a plain entry, and replaces it when it is saved again", () => {
+    const draft = newDraft(group, "expense", { description: "Tea", amount: 500 });
+    const first = saveDraft(group, draft, { now: 5 }).group;
+    expect(first.entries).toHaveLength(group.entries.length + 1);
+    const again = saveDraft(first, { ...draftFromEntry(first.entries.at(-1)!, first), amount: 600 }, { now: 6 }).group;
+    expect(again.entries).toHaveLength(first.entries.length);
+    expect(again.entries.at(-1)).toMatchObject({ description: "Tea", amount: 600, updatedAt: 6 });
+  });
+  it("adds every entry that has come due, and says when the first one is still ahead", () => {
+    const { group: saved, first } = saveDraft(group, rent(), { day: "2026-12-22", now: 5 });
+    expect(days(saved)).toEqual(["2026-10-31", "2026-11-30"]);
+    expect(first).toBeNull();
+    const ahead = saveDraft(group, rent({ date: "2027-01-01" }), { day: "2026-12-22", now: 5 });
+    expect(days(ahead.group)).toEqual([]);
+    expect(ahead.first).toBe("2027-01-01");
+  });
+  it("turns an entry that is there into a repeating one without counting it twice", () => {
+    const [flat] = group.entries;
+    const { group: saved } = saveDraft(group, { ...draftFromEntry(flat, group), every: "year" }, { day: "2026-12-22", now: 5 });
+    expect(saved.entries.filter((entry) => entry.description === flat.description).map((entry) => entry.date)).toEqual([flat.date]);
+    expect(computeBalances(saved)).toEqual(computeBalances(group));
+    expect(saved.deleted[flat.id]).toBe(5);
+  });
+  it("changes one entry of a rule, or that one and those to come, but never those before", () => {
+    const { group: saved } = saveDraft(group, rent(), { day: "2026-12-22", now: 5 });
+    const november = saved.entries.find((entry) => entry.date === "2026-11-30")!;
+    const dearer = { ...draftFromEntry(november, saved), amount: 95000 };
+    expect(dearer.every).toBe("month");
+    const amounts = (one: { entries: Entry[] }) => one.entries.filter((entry) => entry.description === "Rent").map((entry) => entry.amount);
+    const once = saveDraft(saved, dearer, { day: "2026-12-22", now: 6 }).group;
+    expect(amounts(addDue(once, "2026-12-31").group)).toEqual([90000, 95000, 90000]);
+    const all = saveDraft(saved, dearer, { forAll: true, day: "2026-12-22", now: 6 }).group;
+    expect(amounts(addDue(all, "2026-12-31").group)).toEqual([90000, 95000, 95000]);
+  });
+  it("takes on another rhythm from today on, and stops when it is told to", () => {
+    const { group: saved } = saveDraft(group, rent(), { day: "2026-12-22", now: 5 });
+    const november = saved.entries.find((entry) => entry.date === "2026-11-30")!;
+    const weekly = saveDraft(saved, { ...draftFromEntry(november, saved), every: "week" }, { day: "2026-12-22", now: 6 }).group;
+    // 30 November was a Monday, and so are the next ones.
+    expect(days(addDue(weekly, "2027-01-05").group)).toEqual(["2026-10-31", "2026-11-30", "2026-12-28", "2027-01-04"]);
+    const stopped = saveDraft(saved, { ...draftFromEntry(november, saved), every: "" }, { day: "2026-12-22", now: 6 }).group;
+    expect(stopped.repeats).toEqual([]);
+    expect(ruleOf(stopped, november.id)).toBeUndefined();
+    expect(days(addDue(stopped, "2027-03-05").group)).toEqual(["2026-10-31", "2026-11-30"]);
   });
 });

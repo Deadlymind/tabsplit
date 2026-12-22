@@ -52,9 +52,9 @@
 }
 @media (min-width: 1160px) {
   .hero {
-    grid-template: "text table" 1fr "tools table" auto / minmax(0, 1fr) auto;
+    grid-template: ". table" 1fr "text table" auto "tools table" auto ". table" 1.2fr / minmax(0, 1fr) auto;
     justify-items: start;
-    gap: 30px clamp(28px, 3vw, 56px);
+    gap: 0 clamp(28px, 3vw, 56px);
     padding-top: 0;
   }
   .hero-text {
@@ -83,20 +83,11 @@
   .hero-tools {
     grid-area: tools;
     justify-content: flex-start;
-    padding-bottom: 5vh;
+    padding-top: 34px;
   }
 }
 
 /* The knot */
-.btn-light {
-  border-color: #fff;
-  background: #fff;
-  color: #a3211a;
-}
-.btn-light:is(:hover, :active) {
-  border-color: #fbe3dd;
-  background: #fbe3dd;
-}
 .weekend-field {
   --focus: #fff;
   padding-block: clamp(56px, 7vw, 104px) 210px;
@@ -271,102 +262,10 @@
 .pad > label {
   font-weight: 800;
 }
-.pad-line {
-  width: 100%;
-  min-height: 62px;
-  padding: 6px 0;
-  border: 0;
-  border-bottom: 2px solid var(--ink);
-  border-radius: 0;
-  background: none;
-  font-size: clamp(1.3rem, 0.95rem + 1.6vw, 1.95rem);
-  font-weight: 700;
-}
-.pad-line:focus-visible {
-  outline: none;
-  border-bottom-color: var(--red-ink);
-  box-shadow: 0 2px 0 var(--red-ink);
-}
 .pad-read {
   min-height: 240px;
   padding-top: 18px;
 }
-.understood-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-bottom: 14px;
-}
-.understood-head > div {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  line-height: 1.3;
-}
-.understood-head b {
-  overflow-wrap: anywhere;
-  font-size: 1.16rem;
-  font-weight: 800;
-}
-.understood-head div span {
-  color: var(--muted);
-}
-.understood-head strong {
-  font-size: 1.4rem;
-  font-weight: 800;
-}
-.understood .missing {
-  padding: 1px 9px;
-  border-radius: 6px;
-  background: var(--mustard-wash);
-  font-size: 1rem;
-  font-weight: 800;
-}
-.understood dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  margin: 0;
-  border-top: 1px dashed var(--line);
-}
-.understood :is(dt, dd) {
-  margin: 0;
-  padding-block: 8px;
-  border-bottom: 1px dashed var(--line);
-  line-height: 1.4;
-}
-.understood dt {
-  padding-inline-end: 22px;
-  color: var(--muted);
-}
-.understood dd {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 10px;
-  align-items: baseline;
-  font-weight: 700;
-}
-.understood dd .muted {
-  font-weight: 500;
-}
-.understood small {
-  padding-inline: 7px;
-  border-radius: 5px;
-  background: var(--wash);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-.understood .problem {
-  margin-top: 12px;
-}
-.entry-sign {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--sign) 20%, var(--card));
-  color: color-mix(in srgb, var(--sign) 62%, var(--ink));
-}
-
 /* One bill */
 .quick {
   --focus: #fff;
@@ -443,7 +342,7 @@
 .quick-tip .segments label {
   flex: none;
 }
-.quick .segments span {
+.quick .segments label span {
   min-width: 66px;
   min-height: 48px;
   border-color: rgb(255 255 255 / 0.7);
@@ -456,55 +355,20 @@
   background: #fff;
   color: #2c1512;
 }
+.quick-own {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
 .quick-tip .control {
   position: static;
-  width: 5em;
+  width: 4.4em;
   height: auto;
   min-height: 48px;
   opacity: 1;
   cursor: text;
   font-size: 1.1rem;
-}
-.switch {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  justify-self: start;
-  cursor: pointer;
-  line-height: 1.35;
-}
-.switch > span {
-  display: grid;
-}
-.switch input {
-  position: relative;
-  flex: none;
-  appearance: none;
-  width: 56px;
-  height: 32px;
-  margin: 0;
-  border: 2px solid currentColor;
-  border-radius: 99px;
-  cursor: pointer;
-  transition: background-color var(--quick);
-}
-.switch input::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  inset-inline-start: 4px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: currentColor;
-  transition: inset-inline-start var(--quick);
-}
-.switch input:checked {
-  background: var(--mustard);
-  color: #2c1512;
-}
-.switch input:checked::after {
-  inset-inline-start: 28px;
 }
 .quick-shares {
   display: grid;

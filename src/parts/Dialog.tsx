@@ -10,11 +10,13 @@ interface DialogProps {
   /** Buttons that stay in sight below the content. */
   footer?: ReactNode;
   wide?: boolean;
+  /** The window has keys of its own. Otherwise those of the page rest while it is open. */
+  commands?: boolean;
   className?: string;
 }
 
 /** A window in front of the page, and a sheet from the bottom edge on a phone. It is open as long as it is rendered. */
-export function Dialog({ title, onClose, children, footer, wide, className = "" }: DialogProps) {
+export function Dialog({ title, onClose, children, footer, wide, commands, className = "" }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
 
@@ -23,6 +25,8 @@ export function Dialog({ title, onClose, children, footer, wide, className = "" 
     if (!element || element.open) return;
     const before = document.activeElement;
     element.showModal();
+    // The browser goes to the first button. A field to write in first says so itself.
+    element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
     return () => {
       element.close();
       if (before instanceof HTMLElement && before.isConnected) before.focus();
@@ -32,8 +36,7 @@ export function Dialog({ title, onClose, children, footer, wide, className = "" 
   return (
     <dialog
       ref={dialog}
-      // Undo, save and the other keys of the page keep working in here.
-      data-commands=""
+      data-commands={commands ? "" : undefined}
       aria-labelledby={heading}
       className={`dialog ${wide ? "dialog-wide" : ""} ${className}`}
       onCancel={(event) => {

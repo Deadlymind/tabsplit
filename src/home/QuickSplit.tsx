@@ -68,7 +68,10 @@ export function QuickSplit() {
                     <span>{percent(one)}</span>
                   </label>
                 ))}
-                <HundredthsInput value={tip} most={100_000} onValue={setTip} aria-label={t("Custom tip percentage")} />
+                <span className="quick-own">
+                  <HundredthsInput value={tip} most={100_000} onValue={setTip} aria-label={t("Custom tip percentage")} />
+                  <span aria-hidden="true">%</span>
+                </span>
               </div>
             </fieldset>
           </div>

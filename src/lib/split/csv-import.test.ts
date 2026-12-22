@@ -148,6 +148,20 @@ describe("other lists", () => {
   });
 });
 
+describe("odd cents", () => {
+  it("stay with whom the other app gave them to", () => {
+    const { named, entries } = bring("Date,Description,Category,Cost,Currency,Ana,Tom,Mira\n2026-01-02,Taxi,Taxi,10.00,EUR,6.66,-3.33,-3.33\n2026-01-03,Bus,Bus,10.00,EUR,-3.34,6.67,-3.33\n2026-01-04,Tram,Bus,10.00,EUR,-3.33,-3.33,6.66");
+    expect(named).toEqual({ Ana: -1, Tom: 1, Mira: 0 });
+    expect(entries.map((entry) => entry.split.type)).toEqual(["equal", "equal", "equal"]);
+  });
+  it("keeps the amounts when no equal split would fall like that", () => {
+    // Two odd cents, for the first and the third of four: going round the table they would be next to each other.
+    const { named, entries } = bring("Date,Description,Category,Cost,Currency,Ana,Tom,Mira,Jo\n2026-01-02,Taxi,Taxi,38.50,EUR,28.87,-9.62,-9.63,-9.62");
+    expect(entries[0].split.type).toBe("exact");
+    expect(named).toEqual({ Ana: 2887, Tom: -962, Mira: -963, Jo: -962 });
+  });
+});
+
 describe("the own export", () => {
   it("comes back with the same balances", () => {
     const sample = sampleGroup(0);
@@ -156,7 +170,7 @@ describe("the own export", () => {
     expect(left).toEqual([]);
     expect(entries).toHaveLength(12);
     const wanted = computeBalances(sample);
-    // The pound entry is worked out from its euros again, so a cent may lie elsewhere.
+    // Only the pound entry is worked out from its euros again, so a cent of it may lie elsewhere.
     for (const member of sample.members) expect(Math.abs(named[member.name] - wanted[member.id]), member.name).toBeLessThanOrEqual(1);
     expect(entries.map((entry) => entry.kind)).toEqual(sample.entries.map((entry) => entry.kind));
     expect(entries.map((entry) => entry.category)).toEqual(sample.entries.map((entry) => entry.category));

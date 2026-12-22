@@ -1,0 +1,598 @@
+// What people do with TabSplit: lay a table, write down what was shared, settle up, take it along and find it again.
+import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
+import { type Download, expect, type Page, test } from "@playwright/test";
+import { unzipSync } from "fflate";
+import stored from "./stored-by-version-1.json";
+import { overflow, report, settle, shoot, sizes, watch } from "./site";
+
+type Kept = { id: string; name: string; currency: string; members: { id: string; name: string }[]; entries: { id: string; description: string; amount: number; date: string; kind: string; currency: string; category: string }[]; repeats?: unknown[]; budgets?: Record<string, unknown> };
+/** The groups as they are kept in the browser. */
+const kept = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem("tabsplit:v1") ?? '{"groups":[]}') as { groups: unknown[] }).groups) as Promise<Kept[]>;
+const bytes = async (download: Download) => readFileSync(await download.path());
+const download = async (page: Page, act: () => Promise<unknown>) => (await Promise.all([page.waitForEvent("download"), act()]))[0];
+const line = (page: Page) => page.getByRole("textbox", { name: "What did you share?" });
+const slip = (page: Page) => page.locator(".band-slip");
+const balance = (page: Page, sentence: string) => page.locator(".band-plates").getByRole("button", { name: sentence, exact: true });
+const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "Group sections" }).getByRole("link", { name, exact: true }).click();
+const form = (page: Page) => page.locator("dialog.entry-dialog");
+const share = async (page: Page, item: string) => {
+  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+};
+
+async function open(page: Page, address: string): Promise<void> {
+  await page.goto(address);
+  await settle(page);
+}
+const serious = async (page: Page, within: string) => {
+  const { violations } = await new AxeBuilder({ page }).include(within).analyze();
+  return violations.filter((found) => found.impact === "serious" || found.impact === "critical").map((found) => `${found.id}: ${found.nodes[0]?.target.join(" ")} ${found.nodes[0]?.any[0]?.message ?? ""}`);
+};
+
+// What the page was like when something went wrong, beside the other pictures.
+test.afterEach(async ({ page }, info) => {
+  if (info.status === info.expectedStatus) return;
+  const name = `failed-${info.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60)}`;
+  await shoot(page, name).catch(() => undefined);
+  const state = await page
+    .evaluate(() => ({
+      address: location.href,
+      focus: document.activeElement?.outerHTML.slice(0, 200),
+      open: [...document.querySelectorAll("dialog[open], :popover-open")].map((element) => element.textContent?.slice(0, 200)),
+      title: document.querySelector("h1")?.textContent,
+    }))
+    .catch(() => null);
+  report(name, { state, errors: info.errors.map((error) => error.message?.slice(0, 600)) });
+});
+
+/* The front page ----------------------------------------------------------- */
+
+const plate = (page: Page, name: string) => page.locator(".hero-table .plate", { has: page.locator(`input[value="${name}"]`) });
+const sum = (page: Page, name: string) => plate(page, name).locator(".plate-sum");
+
+test("a dish is dragged onto a plate, shared by tapping, and handed out with the keyboard alone", async ({ page }) => {
+  const problems = watch(page);
+  await open(page, "/");
+  const table = page.locator(".hero-table");
+  await expect(sum(page, "Mira")).toHaveText("€17.17");
+  await expect(table.getByRole("status")).toContainText("Tiramisu is still on the bill");
+
+  // By mouse.
+  const from = await table.locator('[data-dish="tiramisu"]').boundingBox();
+  const to = await plate(page, "Mira").boundingBox();
+  if (!from || !to) throw new Error("no dish or no plate");
+  await page.mouse.move(from.x + 40, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 80, from.y - 30, { steps: 6 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
+  await shoot(page, "tabsplit-drag");
+  await page.mouse.up();
+  await expect(table.getByRole("status")).toHaveText("Everything is on a plate, and the plates add up to €104.70.");
+  await expect(sum(page, "Mira")).toHaveText("€26.20");
+
+  // One more eats of it: a tap on the dish, then on the plate.
+  await table.locator('[data-dish="tiramisu"] button').click();
+  await table.getByRole("button", { name: "Jo had some of Tiramisu" }).click();
+  await table.getByRole("button", { name: "Done" }).click();
+  await expect(table.locator('[data-dish="tiramisu"]')).toContainText("Mira and Jo");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(table.locator('[data-dish="tiramisu"]')).toContainText("Mira");
+  await expect(sum(page, "Mira")).toHaveText("€26.20");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(sum(page, "Mira")).toHaveText("€17.17");
+
+  // And with keys: Enter picks the dish up, the arrows go along the plates, Escape goes back.
+  await table.locator('[data-dish="tiramisu"] button').focus();
+  await page.keyboard.press("Enter");
+  await expect(table.getByRole("button", { name: "Ana had some of Tiramisu" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("4");
+  await page.keyboard.press("Escape");
+  await expect(table.locator('[data-dish="tiramisu"] button')).toBeFocused();
+  await expect(table.locator('[data-dish="tiramisu"]')).toContainText("Tom and Jo");
+  expect(problems).toEqual([]);
+});
+
+test("the table of the front page becomes a group", async ({ page }) => {
+  await open(page, "/");
+  await plate(page, "Jo").locator("input").fill("Josephine");
+  await page.getByRole("button", { name: "Keep this table as a group" }).click();
+  // Nobody has the tiramisu yet: the message offers a way out.
+  await page.getByRole("button", { name: "Share it between everyone" }).click();
+  await page.getByRole("button", { name: "Keep this table as a group" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("🍕 The Crooked Fork");
+  await expect(slip(page)).toContainText("€104.70 spent");
+  const [group] = await kept(page);
+  expect(group.members.map((member) => member.name)).toEqual(["Ana", "Tom", "Mira", "Josephine"]);
+  expect(group.entries.map((entry) => entry.amount)).toEqual([10470]);
+});
+
+/* A group ------------------------------------------------------------------- */
+
+test("the sample is changed in one line, undone, redone, saved and found again", async ({ page }) => {
+  const problems = watch(page);
+  await open(page, "/app/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("🏖️ Lisbon long weekend");
+  await expect(slip(page)).toHaveText("€1,224.48 spent€226.08 to settle");
+  await expect(balance(page, "Maya gets back €153.70")).toBeVisible();
+  // Looking at the sample does not put it among the groups of the visitor.
+  expect(await kept(page)).toEqual([]);
+  await shoot(page, "tabsplit-group");
+
+  await line(page).fill("pizza 24 Maya for all but Theo");
+  const read = page.locator(".quick-read");
+  await expect(read).toContainText("pizza");
+  await expect(read).toContainText("Maya, Jonas, and Priya");
+  await expect(read).toContainText("€8.00 each");
+  await expect(slip(page)).toContainText("€1,224.48 spent");
+  await shoot(page, "tabsplit-quick-line");
+  await page.keyboard.press("Enter");
+  await expect(slip(page)).toHaveText("€1,248.48 spent€242.08 to settle");
+  await expect(line(page)).toHaveValue("");
+  await expect(line(page)).toBeFocused();
+  await expect(page.getByText("Expense added")).toBeVisible();
+
+  await page.getByRole("heading", { level: 1 }).click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(slip(page)).toContainText("€1,224.48 spent");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(slip(page)).toContainText("€1,248.48 spent");
+
+  const file = await download(page, () => page.keyboard.press("ControlOrMeta+s"));
+  expect(file.suggestedFilename()).toMatch(/^lisbon.*weekend.*\.json$/i);
+  const saved = JSON.parse((await bytes(file)).toString()) as { app: string; group: Kept };
+  expect(saved.app).toBe("tabsplit");
+  expect(saved.group.entries).toHaveLength(13);
+  expect(saved.group.entries.at(-1)).toMatchObject({ description: "pizza", amount: 2400, category: "food" });
+
+  await page.reload();
+  await settle(page);
+  // The visitor has a group now, so the page opens with the list of them.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My groups");
+  await page.getByRole("link", { name: /Lisbon long weekend/ }).click();
+  await expect(slip(page)).toContainText("€1,248.48 spent");
+  await expect(page.locator(".day").first()).toContainText("pizza");
+  expect(problems).toEqual([]);
+});
+
+test("a bill is entered dish by dish", async ({ page }) => {
+  const problems = watch(page);
+  await open(page, "/app/?sample=1");
+  await page.locator("body").press("n");
+  const dialog = form(page);
+  await expect(dialog.getByRole("textbox", { name: "What was it?" })).toBeFocused();
+  await shoot(page, "tabsplit-form");
+  await page.keyboard.type("Tapas bar");
+  await dialog.getByRole("radio", { name: "By dish" }).check({ force: true });
+  // The form follows the words: a bar is food and drink.
+  await expect(dialog.getByRole("combobox", { name: "Category" })).toHaveValue("food");
+  await dialog.getByRole("textbox", { name: "Name of dish 1" }).fill("Croquetas");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("12");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("Sherry");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("9.50");
+  await dialog.getByRole("textbox", { name: "Tip" }).fill("10%");
+  await expect(dialog.locator(".form-total")).toHaveText("€23.65");
+  await dialog.getByRole("button", { name: "Hand out the dishes" }).click();
+
+  // Not everything is on a plate yet.
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog.getByText("Every receipt line needs at least one person.")).toBeVisible();
+  await dialog.getByRole("button", { name: /^Croquetas/ }).click();
+  await dialog.getByRole("button", { name: "Everyone" }).click();
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await dialog.getByRole("button", { name: "What Theo had" }).click();
+  await dialog.getByRole("button", { name: /^Sherry/ }).click();
+  await shoot(page, "tabsplit-form-dishes");
+  await dialog.getByRole("button", { name: "Done" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(slip(page)).toContainText("€1,248.13 spent");
+  const [group] = await kept(page);
+  expect(group.entries.at(-1)).toMatchObject({ description: "Tapas bar", amount: 2365, category: "food" });
+  expect(problems).toEqual([]);
+});
+
+test("an entry that is not finished survives a reload and a wrong click", async ({ page }) => {
+  await open(page, "/app/?g=sample-lisbon");
+  await page.getByRole("button", { name: /^Fado night tickets/ }).click();
+  const dialog = form(page);
+  await dialog.getByRole("textbox", { name: "How much?" }).fill("130");
+  await dialog.getByRole("textbox", { name: "Note (optional)" }).fill("Front row");
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await settle(page);
+  await expect(dialog.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("Front row");
+  await expect(dialog.getByRole("textbox", { name: "How much?" })).toHaveValue("130.00");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.getByRole("button", { name: "Go on writing" }).click();
+  await expect(dialog.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("Front row");
+  await dialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(slip(page)).toContainText("€1,234.48 spent");
+  await page.reload();
+  await settle(page);
+  await expect(dialog).toBeHidden();
+});
+
+test("splits by amounts, percent and shares add up before they are saved", async ({ page }) => {
+  await open(page, "/app/?sample=1");
+  await page.locator("body").press("n");
+  const dialog = form(page);
+  await page.keyboard.type("Boat");
+  await dialog.getByRole("textbox", { name: "How much?" }).fill("100");
+  await dialog.getByRole("radio", { name: "Amounts" }).check({ force: true });
+  await dialog.locator(".split").getByRole("textbox", { name: "Maya" }).fill("40");
+  await expect(dialog.getByText("€60.00 left to assign")).toBeVisible();
+  await dialog.getByRole("button", { name: /^Give €60.00 to/ }).click();
+  await expect(dialog.getByText("Adds up to €100.00")).toBeVisible();
+  await dialog.getByRole("radio", { name: "Percent" }).check({ force: true });
+  await dialog.locator(".split").getByRole("textbox", { name: "Theo" }).fill("120");
+  await expect(dialog.getByText("20% too much")).toBeVisible();
+  await dialog.locator(".split").getByRole("textbox", { name: "Theo" }).fill("12.5");
+  await expect(dialog.getByText("87.5% left to assign")).toBeVisible();
+  await dialog.getByRole("radio", { name: "Shares" }).check({ force: true });
+  await dialog.getByRole("button", { name: "One share more for Priya" }).click();
+  await expect(dialog.locator(".split li", { hasText: "Priya" })).toContainText("€40.00");
+  await shoot(page, "tabsplit-form-shares");
+  // What was typed for another way to split is still there.
+  await dialog.getByRole("radio", { name: "Amounts" }).check({ force: true });
+  await expect(dialog.locator(".split").getByRole("textbox", { name: "Maya" })).toHaveValue("40.00");
+  await dialog.getByRole("radio", { name: "Shares" }).check({ force: true });
+  // Several people paid it.
+  await dialog.getByRole("button", { name: "Several people" }).click();
+  const payers = dialog.locator(".picker").first();
+  await payers.getByRole("textbox", { name: "Jonas" }).fill("30");
+  await expect(dialog.getByText("€30.00 too much")).toBeVisible();
+  await payers.getByRole("textbox", { name: "Maya" }).fill("70");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(slip(page)).toContainText("€1,324.48 spent");
+});
+
+test("a payment is marked as paid, the knot is untied and every balance is explained", async ({ page }) => {
+  const problems = watch(page);
+  await open(page, "/app/?g=sample-lisbon&tab=balances");
+  await expect(page.getByRole("heading", { name: "3 payments settle everything" })).toBeVisible();
+  await expect(page.getByText("Fewer payments are not possible.")).toBeVisible();
+  await shoot(page, "tabsplit-settle");
+  await page.getByRole("button", { name: "Untie it" }).click();
+  await expect(page.locator(".knot-payments li")).toHaveCount(3);
+  await expect(page.locator(".knot-payments li").first()).toBeVisible();
+  await page.waitForTimeout(1300);
+  await shoot(page, "tabsplit-settle-untied");
+  await balance(page, "Theo owes €182.64").click();
+  const theo = page.locator(".balances li", { hasText: "Theo" }).first();
+  await expect(theo.getByRole("button", { name: /^Theo/ })).toBeFocused();
+  await expect(theo).toContainText("Theo's share of expenses");
+  await expect(theo).toContainText("−€182.64");
+  await shoot(page, "tabsplit-breakdown");
+  await page.getByRole("button", { name: "Mark Theo paying Maya as paid" }).click();
+  await expect(page.getByRole("heading", { name: "2 payments settle everything" })).toBeVisible();
+  await expect(balance(page, "Maya is all square")).toBeVisible();
+  await expect(page.getByText("All balances add up to €0.00, as they should.")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).last().click();
+  await expect(balance(page, "Maya gets back €153.70")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("the group leaves the app as text, link, table, workbook, backup and paper", async ({ page, context }) => {
+  const problems = watch(page);
+  await open(page, "/app/?sample=1");
+  await share(page, "Text for the group chat");
+  await page.getByRole("switch", { name: "With the balance of everyone" }).check();
+  await shoot(page, "tabsplit-chat");
+  await page.getByRole("button", { name: "Copy the text" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "Lisbon long weekend\nSpent together: €1,224.48\n\nMaya gets back €153.70\nJonas gets back €72.38\nPriya owes €43.44\nTheo owes €182.64\n\n3 payments settle everything\nPriya pays Jonas €43.44\nTheo pays Maya €153.70\nTheo pays Jonas €28.94",
+  );
+  await page.keyboard.press("Escape");
+
+  await share(page, "Share link");
+  await shoot(page, "tabsplit-link");
+  await page.getByRole("button", { name: "Copy link" }).click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(/\/app\/#g=[\w-]+$/);
+  await page.keyboard.press("Escape");
+
+  const csv = (await bytes(await download(page, () => share(page, "Table of entries (CSV)")))).toString();
+  expect(csv.split("\n")).toHaveLength(14);
+  expect(csv).toContain("Pastéis de nata");
+  const book = unzipSync(new Uint8Array(await bytes(await download(page, () => share(page, "Workbook for Excel (XLSX)")))));
+  expect(Object.keys(book)).toContain("xl/workbook.xml");
+  expect(Object.keys(book).filter((name) => /worksheets\/sheet\d+\.xml/.test(name)).length).toBeGreaterThan(2);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.locator(".sheet h1")).toHaveText("Lisbon long weekend");
+  await expect(page.locator(".sheet")).toContainText("Theo pays Maya€153.70");
+  await expect(page.locator(".group-bar")).toBeHidden();
+  await shoot(page, "tabsplit-print", true);
+  const pdf = await page.pdf({ format: "A4" });
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  await page.emulateMedia({ media: "screen" });
+  await expect(page.locator(".sheet")).toHaveCount(0);
+
+  // Somebody else opens the link, in a browser that knows nothing of the group.
+  const other = await context.browser()?.newContext({ locale: "en-US" });
+  if (!other) throw new Error("no browser");
+  const friend = await other.newPage();
+  await open(friend, link);
+  await expect(friend.getByRole("heading", { name: "Someone shared a group with you" })).toBeVisible();
+  await shoot(friend, "tabsplit-shared");
+  await friend.getByRole("button", { name: "Add to my groups" }).click();
+  await expect(balance(friend, "Maya gets back €153.70")).toBeVisible();
+  expect(new URL(friend.url()).hash).toBe("");
+  expect(await kept(friend)).toHaveLength(1);
+  await other.close();
+  expect(problems).toEqual([]);
+});
+
+test("two copies of a group are merged", async ({ page }) => {
+  await open(page, "/app/?sample=1");
+  await share(page, "Share link");
+  await page.getByRole("button", { name: "Copy link" }).click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  await page.keyboard.press("Escape");
+  await line(page).fill("ice cream 9 Priya");
+  await page.keyboard.press("Enter");
+  await expect(slip(page)).toContainText("€1,233.48 spent");
+  await page.goto("/privacy/");
+  await open(page, link);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("You already have Lisbon long weekend on this device.");
+  await expect(dialog.getByRole("radio", { name: /^Merge/ })).toBeChecked();
+  await expect(dialog).toContainText("Your copy already has everything that is in this one.");
+  await dialog.getByRole("button", { name: "Merge" }).click();
+  await expect(slip(page)).toContainText("€1,233.48 spent");
+  expect(await kept(page)).toHaveLength(1);
+});
+
+test("a damaged link says what to do", async ({ page }) => {
+  await open(page, "/app/#g=notagroup");
+  await expect(page.getByRole("dialog")).toContainText("This share link is incomplete or damaged.");
+  await page.getByRole("dialog").getByRole("button", { name: "Close" }).last().click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("🏖️ Lisbon long weekend");
+});
+
+const splitwise = `Date,Description,Category,Cost,Currency,Ana,Tom,Mira
+
+2026-10-08,Dinner,Dining out,60.00,EUR,40.00,-20.00,-20.00
+2026-10-09,Taxi,Taxi,15.00,EUR,-5.00,10.00,-5.00
+2026-10-10,Tom paid Ana,Payment,20.00,EUR,-20.00,20.00,0.00
+2026-10-12,Total balance, , ,EUR,15.00,10.00,-25.00
+`;
+
+test("a list from another app is brought in", async ({ page }) => {
+  const problems = watch(page);
+  await open(page, "/app/");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("ControlOrMeta+o")]);
+  await chooser.setFiles({ name: "beach house.csv", mimeType: "text/csv", buffer: Buffer.from(splitwise) });
+  const dialog = page.getByRole("dialog", { name: "Bring in a list" });
+  await expect(dialog.getByRole("textbox", { name: "What is it called?" })).toHaveValue("beach house");
+  await expect(dialog.getByRole("combobox", { name: "What the column Cost holds" })).toHaveValue("amount");
+  await expect(dialog.getByRole("combobox", { name: "What the column Mira holds" })).toHaveValue("person");
+  await expect(dialog).toContainText("1 line is left out");
+  await shoot(page, "tabsplit-list");
+  await dialog.getByRole("button", { name: "Add 3 entries" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("🧾 beach house");
+  await expect(balance(page, "Ana gets back €15.00")).toBeVisible();
+  await expect(balance(page, "Mira owes €25.00")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).last().click();
+  expect(await kept(page)).toEqual([]);
+  expect(problems).toEqual([]);
+});
+
+test("a new group is laid out plate by plate, and comes back after it was deleted", async ({ page }) => {
+  const problems = watch(page);
+  await open(page, "/app/?new=1");
+  await shoot(page, "tabsplit-new");
+  await page.getByRole("textbox", { name: "What is it called?" }).fill("Allotment 7");
+  await page.getByRole("button", { name: "Start the group" }).click();
+  await expect(page.getByText("Write at least two names, one on each plate.")).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Name of person 1" })).toBeFocused();
+  await page.keyboard.type("Bea");
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("bea");
+  await page.getByRole("button", { name: "Start the group" }).click();
+  await expect(page.getByText("There are two people called bea.")).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Quentin");
+  await page.getByRole("radio", { name: "Green" }).check({ force: true });
+  await page.getByRole("combobox", { name: "Currency" }).selectOption("JPY");
+  await page.getByRole("button", { name: "Start the group" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("🧾 Allotment 7");
+  await expect(page.getByRole("heading", { name: "Nothing on the table yet" })).toBeVisible();
+  await line(page).fill("seeds 1500 Bea");
+  await page.keyboard.press("Enter");
+  await expect(balance(page, "Quentin owes ¥750")).toBeVisible();
+  await tab(page, "Group");
+  await shoot(page, "tabsplit-group-tab");
+  await page.getByRole("button", { name: "Delete the group" }).click();
+  await expect(page.getByText("Deleted “Allotment 7”")).toBeVisible();
+  expect(await kept(page)).toEqual([]);
+  await page.getByRole("button", { name: "Undo" }).last().click();
+  await expect(page.getByRole("link", { name: /Allotment 7/ })).toBeVisible();
+  expect(await kept(page)).toHaveLength(1);
+  expect(problems).toEqual([]);
+});
+
+test("the rent repeats, and a budget shows what is left", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-20T09:00:00Z"));
+  await open(page, "/app/?new=1");
+  await page.getByRole("textbox", { name: "What is it called?" }).fill("Flat above the bakery");
+  await page.getByRole("textbox", { name: "Name of person 1" }).fill("Ivo");
+  await page.getByRole("textbox", { name: "Name of person 2" }).fill("Suki");
+  await page.getByRole("combobox", { name: "Currency" }).selectOption("EUR");
+  await page.getByRole("button", { name: "Start the group" }).click();
+  await page.locator("body").press("n");
+  const dialog = form(page);
+  await dialog.getByRole("textbox", { name: "What was it?" }).fill("Rent");
+  await dialog.getByRole("textbox", { name: "How much?" }).fill("980");
+  await dialog.getByLabel("Date", { exact: true }).fill("2026-10-31");
+  await dialog.getByRole("combobox", { name: "Repeats" }).selectOption("Every month");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  // The last day of each month: October and November are here, December is still to come.
+  await expect(slip(page)).toContainText("€1,960.00 spent");
+  expect((await kept(page))[0].entries.map((entry) => entry.date).sort()).toEqual(["2026-10-31", "2026-11-30"]);
+
+  await page.clock.setFixedTime(new Date("2027-01-02T09:00:00Z"));
+  await page.reload();
+  await settle(page);
+  await expect(page.getByText("1 repeating entry was due and is on the table now.")).toBeVisible();
+  await expect(slip(page)).toContainText("€2,940.00 spent");
+
+  await tab(page, "Spending");
+  await page.getByRole("button", { name: "Set a budget for Rent" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("2500");
+  await page.getByRole("radio", { name: "For the whole group" }).check({ force: true });
+  await page.getByRole("button", { name: "Save the budget" }).click();
+  await expect(page.locator(".categories")).toContainText("€2,940.00 of €2,500.00 for the whole group");
+  await expect(page.locator(".categories")).toContainText("€440.00 too much");
+  await shoot(page, "tabsplit-spending-budget");
+  await tab(page, "Group");
+  await expect(page.locator(".rules")).toContainText("Next on Jan 31, 2027");
+  await page.getByRole("button", { name: "Stop repeating" }).click();
+  await expect(page.locator(".rules")).toHaveCount(0);
+  await expect(slip(page)).toContainText("€2,940.00 spent");
+});
+
+test("groups that version 1 has stored open as they were", async ({ page }) => {
+  const problems = watch(page);
+  const text = JSON.stringify(stored);
+  await page.addInitScript((value) => {
+    if (!sessionStorage.getItem("put")) localStorage.setItem("tabsplit:v1", value);
+    sessionStorage.setItem("put", "yes");
+  }, text);
+  await open(page, "/app/");
+  await expect(page.getByRole("link", { name: /Flat 12b/ })).toContainText("Nina, Omar, and Lucía");
+  await expect(page.getByRole("link", { name: /Lisbon long weekend/ })).toBeVisible();
+  await shoot(page, "tabsplit-overview");
+  // Looking changes nothing in what is stored.
+  expect(await page.evaluate(() => localStorage.getItem("tabsplit:v1"))).toBe(text);
+  await page.getByRole("link", { name: /Flat 12b/ }).click();
+  await expect(page.getByRole("button", { name: /^Hostel in Porto/ })).toBeVisible();
+  await expect(page.locator(".entry")).toHaveCount(4);
+  await page.getByRole("button", { name: /^Weekly shop/ }).click();
+  await expect(form(page).getByRole("radio", { name: "Shares" })).toBeChecked();
+  await expect(form(page).locator(".split").getByRole("textbox", { name: "Omar" })).toHaveValue("1.5");
+  await page.keyboard.press("Escape");
+  await line(page).fill("bin bags 4.20 Omar");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".entry")).toHaveCount(5);
+  const groups = await kept(page);
+  const before = stored.groups[0].entries.map((entry) => entry.id);
+  expect(groups.find((group) => group.name === "Flat 12b")?.entries.map((entry) => entry.id).slice(0, before.length)).toEqual(before);
+  expect(groups.find((group) => group.name === "Lisbon long weekend")).toEqual(stored.groups[1]);
+  expect(problems).toEqual([]);
+});
+
+test("the list is searched and filtered, and an entry is copied and deleted", async ({ page }) => {
+  await open(page, "/app/?sample=1");
+  await page.locator("body").press("/");
+  await expect(page.getByRole("searchbox", { name: "Search entries" })).toBeFocused();
+  await page.keyboard.type("octopus");
+  await expect(page.locator(".entry")).toHaveCount(1);
+  await expect(page.locator(".entry")).toContainText("Seafood dinner");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await page.getByRole("button", { name: "Filters" }).click();
+  await page.getByRole("combobox", { name: "Type" }).selectOption("Transfers");
+  await expect(page.locator(".entry")).toHaveCount(1);
+  await page.getByRole("combobox", { name: "Person" }).selectOption("Priya");
+  await expect(page.getByText("No entries match these filters.")).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.locator(".entry")).toHaveCount(12);
+  await page.getByRole("button", { name: "Actions for Pharmacy" }).click();
+  await page.getByRole("menuitem", { name: "Duplicate" }).click();
+  await form(page).getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator(".entry")).toHaveCount(13);
+  await page.getByRole("button", { name: "Actions for Pharmacy" }).first().click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(page.locator(".entry")).toHaveCount(12);
+  await page.getByRole("button", { name: "Undo" }).last().click();
+  await expect(page.locator(".entry")).toHaveCount(13);
+});
+
+/* On a phone --------------------------------------------------------------- */
+
+test.describe("on a phone", () => {
+  test.use({ viewport: sizes.phone, hasTouch: true, isMobile: true });
+
+  test("a dish finds its people by tapping", async ({ page }) => {
+    await open(page, "/");
+    const table = page.locator(".hero-table");
+    await table.locator('[data-dish="tiramisu"] button').tap();
+    await table.getByRole("button", { name: "Ana had some of Tiramisu" }).tap();
+    await table.getByRole("button", { name: "Tom had some of Tiramisu" }).tap();
+    await shoot(page, "tabsplit-phone-tapping");
+    await table.getByRole("button", { name: "Done" }).tap();
+    await expect(table.locator('[data-dish="tiramisu"]')).toContainText("Ana and Tom");
+    await expect(table.getByRole("status")).toContainText("Everything is on a plate");
+  });
+
+  test("an entry is written, changed and found again", async ({ page }) => {
+    const problems = watch(page);
+    await open(page, "/app/");
+    await shoot(page, "tabsplit-phone-group");
+    await page.getByRole("button", { name: "Add an expense" }).tap();
+    const dialog = form(page);
+    await dialog.getByRole("textbox", { name: "What was it?" }).fill("Tram 28");
+    await dialog.getByRole("textbox", { name: "How much?" }).fill("12,40");
+    await shoot(page, "tabsplit-phone-form");
+    await dialog.getByRole("button", { name: "Save", exact: true }).tap();
+    await expect(slip(page)).toContainText("€1,236.88 spent");
+    await page.getByRole("button", { name: "Undo" }).first().tap();
+    await expect(slip(page)).toContainText("€1,224.48 spent");
+    await page.getByRole("button", { name: "Redo" }).first().tap();
+    await expect(slip(page)).toContainText("€1,236.88 spent");
+    await tab(page, "Settle up");
+    await expect(page.getByRole("heading", { name: "3 payments settle everything" })).toBeInViewport();
+    await shoot(page, "tabsplit-phone-settle", true);
+    await tab(page, "Spending");
+    await shoot(page, "tabsplit-phone-spending", true);
+    expect(await overflow(page)).toEqual([]);
+    await page.reload();
+    await settle(page);
+    await expect(slip(page)).toContainText("€1,236.88 spent");
+    expect(problems).toEqual([]);
+  });
+});
+
+/* Accessible, and in every width ------------------------------------------- */
+
+test("every part of a group is accessible", async ({ page }) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    for (const [name, address] of [["slips", "?sample=1"], ["settle", "?g=sample-lisbon&tab=settle"], ["spending", "?g=sample-lisbon&tab=insights"], ["group", "?g=sample-lisbon&tab=group"], ["new", "?new=1"]]) {
+      await open(page, `/app/${address}`);
+      expect.soft(await serious(page, "main"), `${name} in ${scheme}`).toEqual([]);
+      await shoot(page, `tabsplit-${name}-${scheme}`, true);
+    }
+    await open(page, "/app/?sample=1");
+    await page.getByRole("button", { name: /^Seafood dinner/ }).click();
+    await settle(page, 400);
+    expect.soft(await serious(page, ".entry-dialog"), `form in ${scheme}`).toEqual([]);
+    await shoot(page, `tabsplit-form-${scheme}`);
+  }
+});
+
+const long = "Bartholomäus-Maximilian von Hohenschwangau-Lautenschlager III";
+test("long names and many people fit", async ({ page }) => {
+  const people = Array.from({ length: 24 }, (_, i) => ({ id: `p${i}`, name: i ? `Person number ${i} of the choir` : long }));
+  const group = { id: "crowd", name: `The annual meeting of the ${long} society`, currency: "KWD", emoji: "🎉", color: "violet", members: people, entries: Array.from({ length: 200 }, (_, i) => ({ id: `e${i}`, kind: "expense", description: `${i % 7 ? "Bus" : "An unusually long description of what was bought for the evening, with every detail"} ${i}`, amount: 1_234_567 + i, currency: "KWD", rate: 1, date: `2026-${String(1 + (i % 12)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`, category: "food", payers: [{ memberId: `p${i % 24}`, amount: 1_234_567 + i }], split: { type: "equal", members: people.map(({ id }) => id) }, createdAt: i, updatedAt: i })), deleted: {}, createdAt: 1, updatedAt: 1 };
+  await page.addInitScript((value) => localStorage.setItem("tabsplit:v1", value), JSON.stringify({ groups: [group], unreadable: [] }));
+  for (const width of [1440, 768, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const lang of width === 320 ? ["en", "de", "uk", "ar"] : ["en"]) {
+      for (const part of ["", "settle", "insights", "group"]) {
+        await open(page, `/app/?g=crowd&tab=${part}&lang=${lang}`);
+        await expect(page.getByRole("heading", { level: 1 })).toContainText("annual meeting");
+        expect.soft(await overflow(page), `${part || "slips"} in ${lang} at ${width}`).toEqual([]);
+      }
+      if (lang === "en" || lang === "ar") await shoot(page, `tabsplit-crowd-${width}-${lang}`);
+    }
+  }
+});

@@ -1,0 +1,117 @@
+"use client";
+
+import { Plus, X } from "lucide-react";
+import { type CSSProperties, type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { t } from "@/i18n";
+import { newId } from "@/lib/split/ids";
+import type { Member } from "@/lib/split/types";
+import { createGroup } from "@/lib/store";
+import { goTo } from "@/lib/use-url";
+import { MOST_AROUND, seats } from "@/table/seats";
+import { useLocale } from "@/use-locale";
+import { Look, likelyCurrency, type LookOf } from "./Look";
+import { done } from "./words";
+import "@/table/table.css";
+
+/** A place is one more than there are names, so there is always an empty plate to write on. */
+const MOST_PEOPLE = 60;
+const empty = (): Member => ({ id: newId(), name: "" });
+
+/** Laying the table: a name on each plate, a cloth, and the group is there. */
+export function NewGroup() {
+  useLocale();
+  const [look, setLook] = useState<LookOf>(() => ({ name: "", emoji: "🧾", color: "coral", currency: likelyCurrency(navigator.language) }));
+  const [people, setPeople] = useState<Member[]>(() => [empty(), empty(), empty()]);
+  const [tried, setTried] = useState(false);
+  const plates = useRef<HTMLUListElement>(null);
+  const goToLast = useRef(false);
+
+  useEffect(() => {
+    if (!goToLast.current) return;
+    goToLast.current = false;
+    [...(plates.current?.querySelectorAll("input") ?? [])].at(-1)?.focus();
+  }, [people]);
+
+  const named = people.filter((one) => one.name.trim());
+  const plain = (name: string) => name.trim().toLocaleLowerCase();
+  const twice = named.find((one, i) => named.some((other, j) => j < i && plain(other.name) === plain(one.name)));
+  const problem = twice ? t("There are two people called {name}. Give one of them a longer name.", { name: twice.name.trim() }) : named.length < 2 ? t("Write at least two names, one on each plate.") : null;
+
+  const rename = (id: string, name: string) => setPeople(people.map((one) => (one.id === id ? { ...one, name } : one)));
+  const add = () => {
+    if (people.length >= MOST_PEOPLE) return;
+    goToLast.current = true;
+    setPeople([...people, empty()]);
+  };
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    if (event.key === "Enter" && people[index].name.trim()) {
+      event.preventDefault();
+      const next = plates.current?.querySelectorAll("input")[index + 1];
+      if (next) next.focus();
+      else add();
+    }
+  };
+  const lay = () => {
+    setTried(true);
+    if (problem) {
+      const free = people.findIndex((one) => (twice ? one.id === twice.id : !one.name.trim()));
+      plates.current?.querySelectorAll("input")[Math.max(0, free)]?.focus();
+      return;
+    }
+    const group = createGroup({ ...look, members: named.map((one) => one.name.trim()) });
+    goTo({ g: group.id }, { replace: true });
+    window.scrollTo({ top: 0 });
+    done(t("{name} created", { name: group.name }));
+  };
+
+  const places = people.length + 1;
+  const round = places <= MOST_AROUND;
+  const angles = round ? seats(places) : [];
+  return (
+    <div className="wrap new-group">
+      <form
+        className="new-fields"
+        onSubmit={(event) => {
+          event.preventDefault();
+          lay();
+        }}
+      >
+        <h1>Start a group</h1>
+        <p className="lead">For a trip, a flat or one long evening. Names are all it takes: nobody has to sign up.</p>
+        <Look value={look} onChange={(patch) => setLook({ ...look, ...patch })} />
+        <p className="problem" role="alert">
+          {tried && problem}
+        </p>
+        <button type="submit" className="btn btn-main btn-big">
+          Start the group
+        </button>
+      </form>
+      <div className={`table ${round ? "table-round" : "table-long"} new-table`} data-seats={places} style={{ "--columns": 4 } as CSSProperties}>
+        <div className={`cloth cloth-${look.color} table-cloth`} aria-hidden="true" />
+        <ul className="plates" ref={plates} aria-label={t("People")}>
+          {people.map((one, i) => (
+            <li key={one.id} className="plate lit new-plate" data-named={one.name.trim() ? "" : undefined} style={{ "--angle": `${angles[i] ?? 0}deg` } as CSSProperties}>
+              <div className="plate-text">
+                <input className="plate-name" value={one.name} maxLength={60} autoComplete="off" spellCheck={false} enterKeyHint="next" placeholder={t("Name")} aria-label={t("Name of person {number}", { number: i + 1 })} onChange={(event) => rename(one.id, event.target.value)} onKeyDown={(event) => onKeyDown(event, i)} />
+              </div>
+              {people.length > 2 && (
+                <button type="button" className="plate-remove" aria-label={t("Remove {name}", { name: one.name.trim() || t("Person {number}", { number: i + 1 }) })} onClick={() => setPeople(people.filter((other) => other.id !== one.id))}>
+                  <X size={16} strokeWidth={2.6} aria-hidden="true" />
+                </button>
+              )}
+            </li>
+          ))}
+          <li className="plate plate-free" style={{ "--angle": `${angles[people.length] ?? 0}deg` } as CSSProperties}>
+            <button type="button" className="plate-face" onClick={add}>
+              <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
+              <span>Add a person</span>
+            </button>
+          </li>
+        </ul>
+        <div className="new-sign" aria-hidden="true">
+          <span>{look.emoji}</span>
+        </div>
+      </div>
+    </div>
+  );
+}

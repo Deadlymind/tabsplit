@@ -9,7 +9,7 @@ import { addDue } from "@/lib/split/repeat";
 import { SAMPLE_GROUP_ID, sampleGroup } from "@/lib/split/sample";
 import { mergeGroups, sanitizeGroup } from "@/lib/split/share";
 import { mentions } from "@/lib/split/stats";
-import type { Budget, Entry, Group, Member, Repeat } from "@/lib/split/types";
+import type { Budget, Entry, Group, Member } from "@/lib/split/types";
 
 /**
  * Everything the app knows lives here and in localStorage, nowhere else.
@@ -275,7 +275,8 @@ export function useGroup(id: string | null): Group | undefined {
   return groups.find((g) => g.id === id) ?? (id === SAMPLE_GROUP_ID ? freshSample() : undefined);
 }
 
-function patchGroup(id: string, change: (g: Group) => Group, what: Words, joins?: string) {
+/** One change to one group. */
+export function patchGroup(id: string, change: (g: Group) => Group, what: Words, joins?: string) {
   commit(
     (groups) => {
       const found = groups.find((g) => g.id === id);
@@ -392,24 +393,6 @@ export function removeEntry(groupId: string, entryId: string, what: Words = () =
 /** Adds many entries at once, with the people they mention: from a list of another app. */
 export function addEntries(groupId: string, entries: Entry[], members: Member[], what: Words) {
   patchGroup(groupId, (g) => ({ ...g, members: [...g.members, ...members.filter((m) => !g.members.some((old) => old.id === m.id))], entries: [...g.entries, ...entries] }), what);
-}
-
-/** Saves a repeating expense and adds everything that is due by now. Returns the entries that came of it. */
-export function saveRepeat(groupId: string, rule: Repeat, what: Words, also?: (group: Group) => Group): Entry[] {
-  let added: Entry[] = [];
-  patchGroup(
-    groupId,
-    (g) => {
-      const from = also ? also(g) : g;
-      const repeats = from.repeats ?? [];
-      const next = { ...from, deleted: without(from.deleted, rule.id), repeats: repeats.some((one) => one.id === rule.id) ? repeats.map((one) => (one.id === rule.id ? rule : one)) : [...repeats, rule] };
-      const due = addDue(next, today());
-      added = due.added;
-      return due.group;
-    },
-    what,
-  );
-  return added;
 }
 
 /** The entries it has made stay. */

@@ -15,7 +15,7 @@ function Food({ served, most }: { served: Served; most: number }) {
   if (served.total <= 0) return null;
   const pieces = [...served.portions.map((portion) => ({ key: portion.dishId, colour: dishColour(portion.index), amount: portion.amount })), { key: "extra", colour: "var(--edge)", amount: served.extra }].filter((piece) => piece.amount > 0);
   // Whoever ate more has more on the plate.
-  const width = 6 + 6 * (served.total / most);
+  const width = 5 + 4 * (served.total / most);
   const gap = pieces.length > 1 ? 1.4 : 0;
   let start = 0;
   return (
@@ -25,7 +25,7 @@ function Food({ served, most }: { served: Served; most: number }) {
         const from = start;
         start += length;
         const shown = Math.max(0.6, length - gap);
-        return <circle key={key} cx="50" cy="50" r={44 - width / 2} pathLength={100} fill="none" strokeWidth={width} style={{ stroke: colour, strokeDasharray: `${shown} ${100 - shown}`, strokeDashoffset: -from }} />;
+        return <circle key={key} cx="50" cy="50" r={46.5 - width / 2} pathLength={100} fill="none" strokeWidth={width} style={{ stroke: colour, strokeDasharray: `${shown} ${100 - shown}`, strokeDashoffset: -from }} />;
       })}
     </svg>
   );

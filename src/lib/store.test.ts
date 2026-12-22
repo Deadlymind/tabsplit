@@ -2,9 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Written by running the store of version 1, the one before the redesign.
 import old from "../../e2e/stored-by-version-1.json";
 import { computeBalances } from "./split/compute";
-import { templateOf } from "./split/repeat";
+import { addDue, templateOf } from "./split/repeat";
 import { SAMPLE_GROUP_ID } from "./split/sample";
 import type { Entry, Group, Repeat } from "./split/types";
+import type * as Store from "./store";
 
 const KEY = "tabsplit:v1";
 let kept = new Map<string, string>();
@@ -186,11 +187,12 @@ describe("a full or blocked storage", () => {
 
 describe("people and repeating expenses", () => {
   const rule = (group: Group, patch: Partial<Repeat> = {}): Repeat => ({ id: "rent", every: "month", anchor: "2020-01-01", from: "2099-01-01", entry: templateOf(expense(group)), createdAt: 1, updatedAt: 1, ...patch });
+  const repeat = (store: typeof Store, groupId: string, one: Repeat, day: string) => store.patchGroup(groupId, (group) => addDue({ ...group, repeats: [...(group.repeats ?? []), one] }, day).group, () => "Repeats");
   it("does not let anybody go who is named in an entry or in a repeating one", async () => {
     const store = await visit();
     const group = store.createGroup({ ...draft, members: ["Ana", "Tom", "Mira"] });
     const [ana, , mira] = group.members;
-    store.saveRepeat(group.id, { ...rule(group), entry: { ...rule(group).entry, split: { type: "equal", members: [ana.id] } } }, () => "");
+    repeat(store, group.id, { ...rule(group), entry: { ...rule(group).entry, split: { type: "equal", members: [ana.id] } } }, "2026-12-22");
     expect(store.removeMember(group.id, ana.id)).toBeNull();
     expect(store.removeMember(group.id, mira.id)?.name).toBe("Mira");
   });
@@ -199,7 +201,8 @@ describe("people and repeating expenses", () => {
     vi.setSystemTime(new Date(2026, 11, 22, 12));
     const store = await visit();
     const group = store.createGroup(draft);
-    expect(store.saveRepeat(group.id, rule(group, { anchor: "2026-11-30", from: "2026-11-30" }), () => "Rent repeats")).toHaveLength(1);
+    repeat(store, group.id, rule(group, { anchor: "2026-11-30", from: "2026-11-30" }), "2026-12-22");
+    expect(inStorage()[0].entries).toHaveLength(1);
     vi.setSystemTime(new Date(2027, 1, 28, 0, 5));
     const later = await visit();
     const found = later.catchUp();
@@ -215,7 +218,7 @@ describe("people and repeating expenses", () => {
     vi.setSystemTime(new Date(2026, 11, 22, 12));
     const store = await visit();
     const group = store.createGroup(draft);
-    store.saveRepeat(group.id, rule(group, { anchor: "2026-12-22", from: "2026-12-22", every: "week" }), () => "");
+    repeat(store, group.id, rule(group, { anchor: "2026-12-22", from: "2026-12-22", every: "week" }), "2026-12-22");
     store.addMember(group.id, "Mira");
     vi.setSystemTime(new Date(2026, 11, 29, 12));
     store.catchUp();

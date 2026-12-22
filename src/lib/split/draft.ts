@@ -1,11 +1,11 @@
 import { t } from "../../i18n";
 import { guessCategory } from "./categories";
 import { itemizedTotal } from "./compute";
-import { isDay } from "./dates";
+import { addDays, isDay } from "./dates";
 import { newId, today } from "./ids";
-import { allocate, decimalMark, parseRate } from "./money";
+import { allocate, currencyDecimals, decimalMark, parseRate } from "./money";
 import type { QuickEntry } from "./quick-entry";
-import { templateOf } from "./repeat";
+import { addDue, nextDay, ruleIdOf, templateOf } from "./repeat";
 import type { Entry, EntryKind, Every, Group, ItemLine, Repeat, Split, SplitType } from "./types";
 
 /**
@@ -109,8 +109,15 @@ export function newDraft(group: Group, kind: EntryKind = "expense", patch: Parti
   return draft;
 }
 
+/** The rule that made an entry, if there is one and it is still in force. */
+export const ruleOf = (group: Pick<Group, "repeats">, entryId: string): Repeat | undefined => {
+  const id = ruleIdOf(entryId);
+  return id === null ? undefined : group.repeats?.find((rule) => rule.id === id);
+};
+
 export function draftFromEntry(entry: Entry, group: Group): Draft {
   const base = newDraft(group, entry.kind);
+  const rule = ruleOf(group, entry.id);
   const s = entry.split;
   const transfer = entry.kind === "transfer";
   const payers = entry.payers.filter((payer) => payer.amount > 0);
@@ -140,12 +147,14 @@ export function draftFromEntry(entry: Entry, group: Group): Draft {
     items: s.type === "itemized" ? s.items.map((item) => ({ ...item, members: [...item.members] })) : base.items,
     tax: s.type === "itemized" ? s.tax : 0,
     tip: s.type === "itemized" ? s.tip : 0,
+    every: rule?.every ?? "",
+    until: rule?.until ?? "",
     createdAt: entry.createdAt,
   };
 }
 
 /** A copy with today's date, ready to be changed. */
-export const draftFromCopy = (entry: Entry, group: Group): Draft => ({ ...draftFromEntry(entry, group), id: newId(), isNew: true, date: today(), createdAt: Date.now() });
+export const draftFromCopy = (entry: Entry, group: Group): Draft => ({ ...draftFromEntry(entry, group), id: newId(), isNew: true, date: today(), every: "", until: "", createdAt: Date.now() });
 
 /** What was read from one line, with the usual guesses for the rest. */
 export function draftFromQuick(quick: QuickEntry, group: Group): Draft {
@@ -167,6 +176,14 @@ export function draftFromQuick(quick: QuickEntry, group: Group): Draft {
     ...(quick.weights ? { splitType: "shares" as const, shares: Object.fromEntries((quick.people ?? group.members.map((member) => member.id)).map((id) => [id, Math.round((quick.weights?.[id] ?? 1) * 100)])) } : {}),
     every: quick.kind === "transfer" ? "" : (quick.every ?? ""),
   });
+}
+
+/** The same figures in another currency: 1500 in dollars stays 1500 in yen, though yen have no cents. */
+export function inCurrency(d: Draft, currency: string): Draft {
+  const shift = currencyDecimals(currency) - currencyDecimals(d.currency);
+  const move = (value: number) => (shift >= 0 ? value * 10 ** shift : Math.round(value / 10 ** -shift));
+  const each = (values: Record<string, number>) => Object.fromEntries(Object.entries(values).map(([id, value]) => [id, move(value)]));
+  return { ...d, currency, amount: move(d.amount), tax: move(d.tax), tip: move(d.tip), payerAmounts: each(d.payerAmounts), exact: each(d.exact), items: d.items.map((item) => ({ ...item, amount: move(item.amount) })) };
 }
 
 /** The amount the draft stands for: typed, or the sum of the bill in itemised mode. */
@@ -243,4 +260,45 @@ export function entryFromDraft(d: Draft, group: Group, now: number = Date.now())
 /** The rule for an entry that comes back. Its first entry is the one that is on the page. */
 export function repeatFrom(entry: Entry, every: Every, until = "", now: number = Date.now()): Repeat {
   return { id: newId(), every, anchor: entry.date, from: entry.date, ...(isDay(until) ? { until } : {}), entry: templateOf(entry), createdAt: now, updatedAt: now };
+}
+
+export type Saved = {
+  group: Group;
+  /** The first day an entry will come of the rule, when none has yet. */
+  first: string | null;
+};
+
+/**
+ * What saving the form does to the group: a plain entry, an entry that begins to come back, or a change of the rule
+ * an entry came from. With `forAll` the ones to come get the changes too; those already there stay as they are.
+ */
+export function saveDraft(group: Group, d: Draft, { forAll = false, day = today(), now = Date.now() }: { forAll?: boolean; day?: string; now?: number } = {}): Saved {
+  const entry = entryFromDraft(d, group, now);
+  const known = group.entries.some((one) => one.id === entry.id);
+  const deleted = Object.fromEntries(Object.entries(group.deleted).filter(([id]) => id !== entry.id));
+  const plain: Group = { ...group, deleted, updatedAt: now, entries: known ? group.entries.map((one) => (one.id === entry.id ? entry : one)) : [...group.entries, entry] };
+  const rule = ruleOf(group, entry.id);
+  const every = entry.kind === "transfer" ? "" : d.every;
+
+  if (rule) {
+    if (!every) return { group: { ...plain, deleted: { ...deleted, [rule.id]: now }, repeats: plain.repeats?.filter((one) => one.id !== rule.id) }, first: null };
+    const until = isDay(d.until) ? d.until : undefined;
+    if (!forAll && every === rule.every && until === rule.until) return { group: plain, first: null };
+    const { until: before, ...rest } = rule;
+    // With another rhythm or another day it counts from this entry on, and never touches a day that has passed.
+    const moved = every !== rule.every || (forAll && entry.date !== group.entries.find((one) => one.id === entry.id)?.date);
+    const next: Repeat = {
+      ...rest,
+      ...(until ? { until } : {}),
+      ...(moved ? { every, anchor: entry.date, from: addDays(day > entry.date ? day : entry.date, 1) } : {}),
+      ...(forAll ? { entry: templateOf(entry) } : {}),
+      updatedAt: now,
+    };
+    return { group: addDue({ ...plain, repeats: plain.repeats?.map((one) => (one.id === rule.id ? next : one)) }, day, now).group, first: null };
+  }
+  if (!every) return { group: plain, first: null };
+  const made = repeatFrom(entry, every, d.until, now);
+  // The rule adds the entry itself, under an id that is the same on every device.
+  const { group: next, added } = addDue({ ...plain, entries: plain.entries.filter((one) => one.id !== entry.id), repeats: [...(plain.repeats ?? []), made] }, day, now);
+  return { group: known ? { ...next, deleted: { ...next.deleted, [entry.id]: now } } : next, first: added.length ? null : nextDay(made, day) };
 }

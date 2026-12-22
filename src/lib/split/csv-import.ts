@@ -1,8 +1,9 @@
 import { t } from "../../i18n";
 import { CATEGORIES, guessCategory } from "./categories";
+import { splitShares } from "./compute";
 import { isDay } from "./dates";
 import { newId } from "./ids";
-import { allocate, CURRENCIES, convertMinor, currencyDecimals, isKnownCurrency, parseAmount, parseRate } from "./money";
+import { allocate, CURRENCIES, convertMinor, currencyDecimals, isKnownCurrency, parseAmount, parseRate, seedFromId } from "./money";
 import type { Entry, Group, Member } from "./types";
 
 /**
@@ -281,6 +282,20 @@ export type ImportOptions = {
   now?: number;
 };
 
+/**
+ * The id of an entry decides who gets the odd cents of an equal split. This looks for one that hands them out as the
+ * list did, so that no balance changes. Null when the list did it in another way: then the amounts are kept.
+ */
+function idWithShares(shares: { id: string; share: number }[], amount: number, order: string[]): string | null {
+  const split = { type: "equal" as const, members: shares.map(({ id }) => id) };
+  for (let i = 0; i < 24 * shares.length; i += 1) {
+    const id = newId();
+    const parts = splitShares(split, amount, order, seedFromId(id));
+    if (shares.every((one) => parts[one.id] === one.share)) return id;
+  }
+  return null;
+}
+
 const PAYMENT = /^(payment|settle ?up|transfer|zahlung|reimbursement|repayment)$/;
 
 export function buildEntries(table: Table, plan: Plan, group: Pick<Group, "members" | "currency" | "entries">, options: ImportOptions = {}): ImportResult {
@@ -343,6 +358,7 @@ export function buildEntries(table: Table, plan: Plan, group: Pick<Group, "membe
     let kind: Entry["kind"] = total < 0 || type === plain(t("Income / refund")) || type === "income / refund" || type === "income" ? "income" : "expense";
     let payers: Entry["payers"] = [];
     let split: Entry["split"] | null = null;
+    let id: string | null = null;
 
     if (plan.meaning === "net" || plan.meaning === "paid-share") {
       let nets: { id: string; paid: number; share: number }[];
@@ -384,7 +400,8 @@ export function buildEntries(table: Table, plan: Plan, group: Pick<Group, "membe
       const equal = shares.length > 0 && Math.max(...shares.map(({ share }) => share)) - Math.min(...shares.map(({ share }) => share)) <= 1;
       const repaid = PAYMENT.test(category) || type === "transfer" || type === plain(t("Transfer"));
       if (repaid && payers.length === 1 && shares.length === 1) kind = "transfer";
-      split = equal && kind !== "transfer" ? { type: "equal", members: shares.map(({ id }) => id) } : { type: "exact", amounts: Object.fromEntries(shares.map(({ id, share }) => [id, share])) };
+      if (equal && kind !== "transfer") id = idWithShares(shares, amount, members.map((member) => member.id));
+      split = id ? { type: "equal", members: shares.map((one) => one.id) } : { type: "exact", amounts: Object.fromEntries(shares.map((one) => [one.id, one.share])) };
     } else {
       const names = splitNames(cell(cells, "payer"));
       if (!names.length) {
@@ -422,7 +439,7 @@ export function buildEntries(table: Table, plan: Plan, group: Pick<Group, "membe
     const note = cell(cells, "note").slice(0, 500);
     const time = now + entries.length;
     entries.push({
-      id: newId(),
+      id: id ?? newId(),
       kind,
       description: description || t(kind === "transfer" ? "Repayment" : kind === "income" ? "Refund" : "Expense"),
       amount,

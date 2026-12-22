@@ -1,0 +1,90 @@
+/* The group on paper. Nothing of the page around it is printed. */
+@media screen {
+  .sheet {
+    display: none;
+  }
+}
+@media print {
+  @page {
+    margin: 16mm 15mm;
+  }
+  html:has(.sheet),
+  html:has(.sheet) body {
+    display: block;
+    min-height: 0;
+    background: #fff;
+  }
+  html:has(.sheet) body > :not(main),
+  html:has(.sheet) main > :not(.group),
+  html:has(.sheet) .group > :not(.sheet) {
+    display: none !important;
+  }
+}
+.sheet {
+  color: #1d0e0b;
+  font: 500 10.5pt/1.4 var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.sheet header {
+  padding-bottom: 5mm;
+  border-bottom: 1.2mm solid #ce2f27;
+  print-color-adjust: exact;
+}
+.sheet h1 {
+  font-size: 26pt;
+}
+.sheet header p {
+  margin-top: 2mm;
+}
+.sheet header p:last-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8mm;
+}
+.sheet h2 {
+  margin: 7mm 0 1.5mm;
+  font-size: 13pt;
+  break-after: avoid;
+}
+.sheet-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12mm;
+  align-items: start;
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.sheet tr {
+  break-inside: avoid;
+}
+.sheet td {
+  padding: 1.4mm 0;
+  border-bottom: 0.2mm solid #cdbdb8;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.sheet td:last-child:not(:first-child) {
+  padding-inline-start: 6mm;
+  font-weight: 800;
+  text-align: end;
+  white-space: nowrap;
+}
+.sheet .sheet-day {
+  width: 27mm;
+  white-space: nowrap;
+}
+.sheet td > :is(b, span) {
+  display: block;
+}
+.sheet td span {
+  font-size: 9pt;
+  font-weight: 500;
+  color: #57403b;
+}
+.sheet footer {
+  margin-top: 8mm;
+  font-size: 8.5pt;
+  color: #57403b;
+}

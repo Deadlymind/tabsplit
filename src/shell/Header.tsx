@@ -2,10 +2,10 @@
 
 import { Menu as Lines } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LanguageMenu } from "@/app/language";
 import { LoadoutButton } from "@/kit";
-import { Menu, MenuItem } from "@/parts/Menu";
+import { Menu, MenuLink } from "@/parts/Menu";
 import { PAGES } from "./pages";
 import { ThemeButton } from "./ThemeButton";
 
@@ -13,7 +13,6 @@ const SHOWN = ["/app/", "/faq/"];
 
 export function Header() {
   const here = usePathname();
-  const router = useRouter();
   return (
     <header className="site-head">
       <a className="skip" href="#content">
@@ -38,9 +37,9 @@ export function Header() {
           <div className="site-pages">
             <Menu label="Pages" className="icon-button" button={<Lines size={22} strokeWidth={2} aria-hidden="true" />}>
               {PAGES.map((page) => (
-                <MenuItem key={page.href} checked={here === page.href} onSelect={() => router.push(page.href)}>
+                <MenuLink key={page.href} href={page.href} current={here === page.href}>
                   {page.title}
-                </MenuItem>
+                </MenuLink>
               ))}
             </Menu>
           </div>

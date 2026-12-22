@@ -4,12 +4,11 @@ import { Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { removeKey, toast } from "@/kit";
-import { clearGroups, undo, useGroups, useHydrated, useUnreadable } from "@/lib/store";
+import { SAMPLE_GROUP_ID } from "@/lib/split/sample";
+import { clearGroups, getGroups, undo, useGroups, useHydrated, useUnreadable } from "@/lib/store";
 import { Dialog } from "@/parts/Dialog";
 import { useLocale } from "@/use-locale";
-
-/** The names of what the pages keep besides the groups. */
-const DRAFTS = ["tabsplit.table", "tabsplit.entry"];
+import { entryDraft } from "./files";
 
 /** Deletes everything TabSplit has stored in this browser, after asking. */
 export function ClearSavedWork() {
@@ -19,9 +18,11 @@ export function ClearSavedWork() {
   const [asking, setAsking] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const clear = () => {
+    // Besides the groups: the table of the front page, and entries that were begun.
+    const drafts = ["tabsplit.table", ...[SAMPLE_GROUP_ID, ...getGroups().map((group) => group.id)].map(entryDraft)];
     clearGroups();
     setAsking(false);
-    void Promise.allSettled(DRAFTS.map(removeKey)).then(() => {
+    void Promise.allSettled(drafts.map((name) => removeKey(name))).then(() => {
       toast.success(t("Cleared the saved work"), count ? { action: { label: t("Undo"), onClick: () => undo() } } : undefined);
       button.current?.focus();
     });

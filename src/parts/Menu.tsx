@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 import { createContext, type KeyboardEvent, type ReactNode, use, useEffect, useId, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { useHydrated } from "@/lib/store";
@@ -108,6 +109,17 @@ export function Menu({ label, button, className = "btn", children }: MenuProps) 
           document.body,
         )}
     </>
+  );
+}
+
+/** An item that leads to a page. */
+export function MenuLink({ href, current, children }: { href: string; current?: boolean; children: ReactNode }) {
+  const close = use(CloseMenu);
+  return (
+    <Link role="menuitem" href={href} tabIndex={-1} aria-current={current ? "page" : undefined} onClick={close}>
+      <span style={{ flex: 1 }}>{children}</span>
+      {current && <Check size={17} strokeWidth={2.2} aria-hidden="true" />}
+    </Link>
   );
 }
 
