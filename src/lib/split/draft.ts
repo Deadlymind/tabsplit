@@ -177,7 +177,7 @@ export function draftFromQuick(quick: QuickEntry, group: Group): Draft {
     ...(quick.to ? { toId: quick.to } : {}),
     ...(quick.day ? { date: quick.day } : {}),
     ...(people ? { equalMembers: people } : {}),
-    ...(quick.weights ? { splitType: "shares" as const, shares: Object.fromEntries((people ?? ids).map((id) => [id, quick.weights?.[id] ?? 100])) } : {}),
+    ...(quick.weights ? { splitType: "shares" as const, shares: Object.fromEntries((people ?? ids).map((id) => [id, (quick.weights?.[id] ?? 1) * 100])) } : {}),
     every: quick.kind === "transfer" ? "" : (quick.every ?? ""),
   });
 }

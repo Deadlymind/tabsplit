@@ -65,7 +65,7 @@ export function MoneyInput({ currency, percentOf, onBlur, ...props }: Props & { 
       onBlur={(event) => {
         const typed = event.target.value.trim();
         // "1.234" is a thousand to a German and a little more than one here: the field must not change without a word.
-        if (!/[%٪]/.test(typed) && wasRounded(typed, decimals)) toast(t("“{typed}” was rounded to {amount}.", { typed, amount }), { id: "rounded" });
+        if (!/[%٪]/.test(typed) && wasRounded(typed, decimals + 9)) toast(t("“{typed}” was rounded to {amount}.", { typed, amount }), { id: "rounded" });
         onBlur?.(event);
       }}
     />

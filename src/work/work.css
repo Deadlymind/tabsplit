@@ -1384,6 +1384,9 @@
   border-inline-start: 6px solid var(--mustard);
   background: var(--mustard-wash);
 }
+.entry .sum {
+  font-family: var(--display);
+}
 .not-stored {
   padding-block: 16px;
 }
