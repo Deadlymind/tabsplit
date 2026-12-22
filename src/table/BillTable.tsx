@@ -88,7 +88,10 @@ export function BillTable({ bill, onChange, ownPeople = false, editing, onEditin
     }
   };
   const alongPlates = (event: KeyboardEvent) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    // Around the table the keys go clockwise, in rows of plates they follow the direction of writing.
+    const rows = getComputedStyle(event.currentTarget.closest(".plates") ?? event.currentTarget);
+    const right = rows.display === "grid" && rows.direction === "rtl" ? -1 : 1;
+    const step = { ArrowRight: right, ArrowDown: 1, ArrowLeft: -right, ArrowUp: -1 }[event.key];
     if (!step) return;
     event.preventDefault();
     const all = faces();

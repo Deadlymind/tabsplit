@@ -465,6 +465,11 @@ input.plate-name:focus-visible {
   width: min(100% - 44px, 420px);
   margin: 22px auto 34px;
 }
+/* Where the bill may grow, a long name takes a second line. */
+.table-long :is(.dish-name, .dish-eaters:not(.dish-open)) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 759px) {
   .table-round {
     aspect-ratio: auto;
@@ -499,6 +504,21 @@ input.plate-name:focus-visible {
   }
   .plate-name {
     font-size: max(14px, calc(var(--plate) * 0.115));
+  }
+  .table-round :is(.dish-name, .dish-eaters:not(.dish-open)) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  /* The marks keep clear of the names. */
+  .plate-mark {
+    top: -4px;
+    inset-inline-end: -4px;
+    width: 26px;
+    height: 26px;
+  }
+  .plate-mark svg {
+    width: 15px;
+    height: 15px;
   }
   .plate-sum {
     --room: calc(var(--plate) * 0.68);

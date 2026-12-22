@@ -3,7 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useRef } from "react";
 import { t } from "@/i18n";
-import { addDish, type Bill, changeDish, readLines, removeDish, type Served } from "@/lib/split/bill";
+import { addDish, type Bill, billInCurrency, changeDish, readLines, removeDish, type Served } from "@/lib/split/bill";
 import { CURRENCIES, currencyDecimals, formatMoney, toFieldText } from "@/lib/split/money";
 import { MoneyInput } from "@/parts/amounts";
 import { useLocale } from "@/use-locale";
@@ -48,7 +48,7 @@ export function Dishes({ bill, served, picked, dragged, onPickDish, onGrab }: Vi
               <span style={{ background: dishColour(index) }} />
             </span>
             <button type="button" className="dish-main" aria-pressed={on} onClick={(event) => onPickDish(dish.id, event.detail === 0)}>
-              <span className="dish-name" data-user-content="">
+              <span className="dish-name" data-user-content="" title={dish.name.trim() || undefined}>
                 {dish.name.trim() || t("Dish {number}", { number: index + 1 })}
               </span>{" "}
               <span className="dish-price sum">{toFieldText(person && theirs ? (portions.get(dish.id) ?? 0) : dish.amount, decimals)}</span>{" "}
@@ -116,7 +116,7 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
           </div>
           <div className="field">
             <label htmlFor={`${id}-currency`}>Currency</label>
-            <select id={`${id}-currency`} className="control" value={bill.currency} onChange={(event) => onChange({ ...bill, currency: event.target.value })}>
+            <select id={`${id}-currency`} className="control" value={bill.currency} onChange={(event) => onChange(billInCurrency(bill, event.target.value))}>
               {CURRENCIES.map(({ code, name }) => (
                 <option key={code} value={code}>{`${code}, ${t(name)}`}</option>
               ))}

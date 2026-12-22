@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDish, type Bill, billTotal, changeDish, giveTo, groupFromBill, readLines, removeDish, removePerson, serve, shareAmong, splitOf, toggleShare } from "./bill";
+import { addDish, type Bill, billInCurrency, billTotal, changeDish, giveTo, groupFromBill, readLines, removeDish, removePerson, serve, shareAmong, splitOf, toggleShare } from "./bill";
 import { computeBalances, computeEntry, validateEntry } from "./compute";
 import { sanitizeGroup } from "./share";
 
@@ -85,6 +85,12 @@ describe("a bill on the table", () => {
     expect(left.people.map((one) => one.id)).toEqual(["t", "m"]);
     expect(left.dishes.map((dish) => dish.members)).toEqual([[], ["t"], []]);
     expect(left.payerId).toBe("t");
+  });
+  it("keeps its figures in a currency without cents, and in one with three places", () => {
+    const yen = billInCurrency(bill({ tax: 250 }), "JPY");
+    expect([yen.currency, yen.dishes.map((dish) => dish.amount), yen.tax, yen.tip]).toEqual(["JPY", [10, 20, 10], 3, 4]);
+    expect(billInCurrency(bill(), "KWD").dishes[0].amount).toBe(10000);
+    expect(billInCurrency(bill(), "USD")).toEqual(bill({ currency: "USD" }));
   });
   it("becomes a group that can be saved and read again", () => {
     const done = shareAmong(bill(), "d3", ["t", "m"]);

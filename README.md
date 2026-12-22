@@ -1,184 +1,102 @@
+![The start page of TabSplit: a round table with a red gingham cloth, a plate for each of four friends and the restaurant bill in the middle, beside the headline "Who had the tiramisu?"](.github/screenshot.jpg)
+
 # TabSplit
 
-**Live site: [tabsplit.deadlymind.com](https://tabsplit.deadlymind.com)**
+Put every dish on the right plate and shared costs on the right people. TabSplit splits a restaurant bill, a weekend away or the costs of a flat to the cent, and works out the few payments that settle everything. Free, without an account, and nothing leaves your browser.
 
-A free group expense splitter for trips, flatmates and shared bills that runs entirely in the browser. There is no backend, database, authentication, analytics or paid API: groups are stored on the user's device and every balance is worked out there.
+**[tabsplit.deadlymind.com](https://tabsplit.deadlymind.com)**
 
-TabSplit only does the arithmetic. It never moves money and does not connect to banks or payment apps.
+## What it can do
 
-## Features
+**At the table**
 
-- **Groups**: a name, a currency, an emoji and a colour, and members added by name. Keep as many groups as you like. Nobody signs up.
-- **Expenses**: description, amount, date, category, who paid (one person, or several with an amount each) and how it is split:
-  - equally among the people you tick
-  - exact amounts
-  - percentages
-  - shares (weights, such as 2 : 1 : 1)
-  - itemised: assign receipt lines to people, with tax and tip spread in proportion to each person's subtotal
-- **Splits that add up**: the form shows what is left to assign and offers a one-tap fix for the remainder.
-- **Income, refunds and transfers**: record money that came back to the group, and payments between members.
-- **Balances**: what each person is owed or owes, with a breakdown of how the figure came about (paid, own share, repayments, refunds) and every entry behind it.
-- **Settle up**: the smallest number of payments that clears every balance, as a list and a diagram. "Mark as paid" records the transfer.
-- **Several currencies in one group**: an expense in another currency takes an exchange rate you type in. There are no rate lookups and no network requests.
-- **Activity**: every entry, grouped by day, with search and filters by person, category, type and date. Edit, duplicate or delete, with undo.
-- **Insights**: totals per category and per person with charts, and a month-by-month summary.
-- **Quick bill splitter** on the landing page: total, number of people, tip percentage and optional uneven shares. Nothing is saved.
-- **Sharing without a server**
-  - Export a group as a JSON file and import it on another device.
-  - Create a share link that carries a compressed snapshot of the group in the URL hash. The app warns that anyone with the link can see the data, and refuses links that would be too long to travel safely.
-  - Importing a group you already have offers to merge the two copies, replace yours, or keep both. Merging keeps the newer version of each entry and respects deletions.
-- **Export**: entries as CSV, or an XLSX workbook with entries, balances and the settle-up plan. A printable summary is built in.
-- **Phone friendly**: large touch targets, a full-screen add-expense form, a bottom tab bar, and a web manifest so it can be added to the home screen.
-- **Sample group**: a fictional weekend trip that uses every kind of split.
-- **Pages and SEO**: landing page, FAQ (with FAQPage JSON-LD), privacy policy, light and dark mode, Open Graph image, `sitemap.xml` and `robots.txt`.
+- The bill lies in the middle and everyone has a plate. Drag a dish onto a plate, or tap the dish and then everyone who had some, or do it all with the keyboard. Each plate shows its sum at once.
+- Shared dishes split themselves, and tax and tip follow what each person ate.
+- The same table opens for an itemised bill inside a group, and a table laid on the front page becomes a group with one press.
 
-## How the money maths works
+**Writing down expenses**
 
-Every amount is an integer number of minor units (cents for USD, whole yen for JPY, fils for KWD), so sums never drift the way floating point does.
+- One line is enough: `pizza 24 Ana for all but Tom`, `taxi 18.50 Tom yesterday`, `rent 900 Mira every month`. What was understood is shown before it is saved. The line reads amounts, currencies, names, dates, rhythms, repayments and refunds in English, the most common of these words in twelve other languages, and amounts and names in all of them.
+- Five ways to split: equally, by amounts, by percent, by shares or dish by dish. Several people can have paid. What is still missing is shown with a button that gives it to the right people.
+- Income, refunds and repayments between two people. Any expense can be in another currency with the rate you paid.
+- Repeating expenses, for example the rent on the last day of each month. What came due while the page was closed is added on the next visit.
+- What was typed survives a reload, and closing the form by mistake can be taken back. Undo and redo cover everything, a deleted group too.
 
-When an amount does not divide evenly, the leftover cents are handed out by one rule, used everywhere (equal splits, percentages, shares, itemised tax and tip, and currency conversion):
+**Settling up**
 
-1. Each person's exact share is rounded down to a whole cent.
-2. The cents left over are given out one at a time, first to whoever lost the largest fraction to rounding.
-3. When the fractions are tied, which is always the case in an equal split, the extra cents go round the table starting from a position derived from the expense itself. The same person is not the one paying the odd cent every time, and recalculating always gives the same answer.
+- Who owes whom is a knot of small debts. One press unties it, and only the payments that are needed are left. With 16 open balances or fewer it is proven that there is no shorter list.
+- Every balance can be taken apart down to the last entry.
+- *Mark as paid* records the repayment.
+- A text for the group chat, a printed summary (or PDF), a CSV table and an Excel workbook.
 
-The shares of an expense therefore always add up to its total exactly, and the balances of a group always add up to zero.
+**Keeping an eye on it**
 
-Settle up finds the true minimum number of payments for groups with up to 16 people who have an open balance, by splitting them into the largest number of sub-groups that settle among themselves. Larger groups fall back to pairing the biggest debtor with the biggest creditor, which is close to the minimum.
+- Spending by category, person and month, with budgets by month or for the whole group.
+- Search and filters for long lists.
 
-## Tech stack
+**Together, without a server**
 
-Next.js 16 (App Router, static export) · TypeScript · Tailwind CSS v4 · shadcn/ui (Radix) · fflate · Lucide icons · next-themes · Sonner · Vitest
+- A link carries the whole group inside itself. Whoever opens it can add the group or merge it with their copy.
+- Lists from other apps come in as CSV. The columns of Splitwise are recognised, for others you choose what each column holds, and every line that cannot be used is named with the reason.
 
-## Getting started
-
-Requirements: Node.js 20.9 or newer.
-
-```bash
-npm install
-npm run dev
-```
-
-Open http://localhost:3000. Try http://localhost:3000/app/?sample=1 to load the sample group.
-
-### Scripts
-
-| Script              | What it does                                                         |
-| ------------------- | -------------------------------------------------------------------- |
-| `npm run dev`       | Starts the development server                                        |
-| `npm run build`     | Builds the static site into `out/`                                   |
-| `npm start`         | Serves `out/` locally (runs `npx serve`)                             |
-| `npm run lint`      | Runs ESLint                                                          |
-| `npm run typecheck` | Generates route types and runs `tsc --noEmit`                        |
-| `npm test`          | Runs the unit tests (Vitest)                                         |
-| `npm run check`     | Runs lint, type check, tests and build together                      |
-
-The unit tests cover every split type, the leftover-cent rule, several payers, currency conversion, the settlement algorithm (balances sum to zero and the suggested payments clear every balance), share links, merging and the exports.
-
-`node scripts/make-assets.mjs` regenerates the Open Graph image and the app icons in `public/`. It uses `sharp`, which Next.js already installs.
-
-## Configuration
-
-| Variable               | Purpose                                                                                                   |
-| ---------------------- | --------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SITE_URL` | Your production URL, for example `https://tabsplit.example.com`. Used for canonical URLs, Open Graph, the sitemap and robots.txt. Defaults to `http://localhost:3000`. **Set it at build time.** |
-
-```bash
-NEXT_PUBLIC_SITE_URL=https://your-domain.com npm run build
-```
-
-On Windows PowerShell:
-
-```powershell
-$env:NEXT_PUBLIC_SITE_URL="https://your-domain.com"; npm run build
-```
-
-## Deployment
-
-`next.config.ts` sets `output: "export"`, so `npm run build` produces a fully static site in `out/` that any static host can serve. The site uses trailing slashes (`/app/` maps to `/app/index.html`), so no rewrites are needed.
-
-`scripts/fix-export.mjs` runs after every build (npm `postbuild`). Next.js 16 writes the per-segment link-prefetch files into nested folders when the build runs on Windows, which makes in-site link clicks request files that are not there. The script renames them to the file names the browser asks for. It does nothing on macOS and Linux, where the export is already correct.
-
-### Vercel
-
-1. Import the repository in Vercel. The Next.js preset is detected automatically.
-2. Add the `NEXT_PUBLIC_SITE_URL` environment variable.
-3. Deploy. Vercel serves the static export.
-
-### Netlify
-
-- Build command: `npm run build`
-- Publish directory: `out`
-- Environment variable: `NEXT_PUBLIC_SITE_URL`
-
-### Cloudflare Pages
-
-- Framework preset: None
-- Build command: `npm run build`
-- Build output directory: `out`
-- Environment variables: `NEXT_PUBLIC_SITE_URL`, and `NODE_VERSION=20` if needed
-
-### GitHub Pages
-
-Deploy the `out/` folder, for example with the `actions/upload-pages-artifact` and `actions/deploy-pages` actions after running `npm ci && npm run build`. Add an empty `out/.nojekyll` file so the `_next` folder is served.
-
-The site expects to be served from the root of a domain (a custom domain or a `username.github.io` repository). To serve it from a project subpath such as `/tabsplit`, add `basePath: "/tabsplit"` to `next.config.ts`, include the subpath in `NEXT_PUBLIC_SITE_URL`, and update `APP_PATH` in `src/lib/site.ts`, the absolute asset paths in `src/app/manifest.ts` and the sitemap link in `src/components/site/site-footer.tsx`.
-
-### Any other static host (S3, nginx, Apache, …)
-
-Upload the contents of `out/`. Serve `404.html` for unknown paths. For nginx:
-
-```nginx
-location / {
-  try_files $uri $uri/ $uri.html =404;
-}
-error_page 404 /404.html;
-```
-
-## Project structure
-
-```
-src/
-  app/
-    (site)/               Landing page, FAQ and privacy (shared header and footer)
-    app/                  The expense app: group list and group view
-    layout.tsx            Root layout, metadata, theme and toasts
-    sitemap.ts, robots.ts, manifest.ts, icon.svg
-  components/
-    app/                  Group list, entry form, activity, balances, settle up, insights, sharing
-    landing/              Quick bill splitter
-    site/                 Header, footer, logo, theme toggle
-    ui/                   shadcn/ui components
-  lib/
-    split/
-      money.ts            Minor units, parsing, formatting, the leftover-cent rule
-      compute.ts          Shares, balances, breakdowns, validation, fixing remainders
-      settle.ts           Fewest payments that clear every balance
-      stats.ts            Totals by category, person and month; search and filters
-      share.ts            JSON files, share links, merging two copies of a group
-      export.ts           CSV and XLSX export
-      quick.ts            The landing page bill splitter
-      sample.ts           The fictional sample group
-      *.test.ts           Unit tests
-    store.ts              Groups in localStorage, shared across tabs
-    use-url.ts            Which group and tab are open, kept in the query string
-scripts/
-  fix-export.mjs          Post-build fix for static exports built on Windows
-  make-assets.mjs         Generates the Open Graph image and icons
-public/                   Open Graph image and app icons
-```
-
-An expense, an income and a transfer are the same record with a different `kind`, and all three go through one function that turns payers and a split into each member's net change. Balances, breakdowns, statistics and exports are all derived from that, so they cannot disagree.
+TabSplit only does the sums. It never moves money and has no connection to banks or payment apps.
 
 ## Privacy
 
-Nothing a user enters is sent anywhere. The app is static HTML, CSS and JavaScript. Groups are saved in the browser's `localStorage`, together with the light or dark theme preference. A share link holds its data after the `#` in the URL, which browsers do not send to the server; anyone who is given the link can read the group, so share it with the same care as the data.
+There is no account, no server that receives your data and no tracking. Groups are in the `localStorage` of your browser. A share link holds its group in the part after the `#`, which browsers do not send to any server. After the first visit the app also opens without a connection. Clearing the data of the site deletes your groups, so keep a backup.
 
-## Limitations
+## How it is built
 
-- Groups live in one browser on one device. Clearing site data removes them, so export a group to keep a backup. There is no live sync: people exchange a link or a file and merge.
-- Merging matches people and entries by their internal ids, so it is meant for copies of the same group, not for two groups that were created separately.
-- Exchange rates are typed in by hand and fixed per expense. Balances are kept in the group's currency only.
-- Share links are limited to 30,000 characters, which is a few hundred entries. Larger groups are shared as a JSON file.
-- The app needs the network to load. There is no service worker, so it does not open offline, although it keeps working once the page is loaded.
-- The CSV and XLSX exports are for records and cannot be imported back; use the JSON file for that.
+A static site: Next.js 16 with the App Router, React 19 and TypeScript, exported to plain files. The design is hand-written CSS without a component library; the gingham is a single conic gradient. The only other libraries are [fflate](https://github.com/101arrowz/fflate) for the links and the workbook, [Lucide](https://lucide.dev) for the icons and next-themes.
+
+Parts that may be interesting:
+
+- **Whole cents only.** Every amount is a whole number of the smallest unit of its currency (cents, yen, fils). See [the sums](#how-the-sums-are-made) below.
+- **The shortest list of payments.** `settle.ts` looks for the largest number of subsets of people whose balances cancel out among themselves, with dynamic programming over all subsets. Each subset of *k* people needs *k* − 1 payments, so more subsets mean fewer payments.
+- **The knot.** `knot/shape.ts` lays one strand of twine for each small debt. Which payment a strand turns into is decided beforehand, so untying it is one continuous movement and not a change of pictures.
+- **Reading a sentence.** `quick-entry.ts` takes known pieces out of the line one after the other (names, money, dates, rhythm, "for all but"), guesses the rest from the last entries, and says where each piece came from. Names of a group win over words.
+- **A group in a link.** `share.ts` packs a group into as few characters as possible, compresses it and checks every field when it is read again. Merging goes entry by entry: the newer version wins, and deletions are remembered.
+- **Groups of version 1 still open.** The storage format is unchanged, and new fields are only written once they are used.
+- **One undo for all groups.** Each step keeps only what it changed, so taking a step back never touches what another tab has saved in the meantime.
+- **Translated without a rebuild.** The English text is the key of a dictionary for each language, loaded when it is needed. 20 languages, Arabic and Urdu from right to left.
+
+```
+src/
+  app/        the pages: home, app (the groups), faq, privacy
+  home/       the sections of the front page
+  table/      the table: plates, bill, dragging
+  knot/       the knot of debts, drawn and untied
+  work/       the workspace: slips, entry form, settle up, spending, imports
+  parts/      windows, menus, fields and labels
+  lib/split/  the engine without any interface: sums, payments, dates, reading, import and export
+  kit/        shared by all Loadout apps: command palette, undo, files, offline
+e2e/          browser tests
+```
+
+### How the sums are made
+
+1. The exact share of each person is rounded down to a whole cent.
+2. The cents that are left over go to whoever lost the largest fraction by rounding.
+3. When that is a tie, as in every equal split, the odd cent goes around the table and starts with another person for each expense. The same expense always gives the same answer.
+
+The same rule is used for percentages, shares, tax, tip and exchange rates. The shares of an expense therefore always add up to its total, and the balances of a group to zero.
+
+## Development
+
+Node 22 or newer.
+
+```bash
+npm install
+npm run dev         # http://localhost:3000
+npm run build       # the finished site in out/
+npm run lint
+npm run typecheck
+npm test            # unit tests of the engine
+npm run e2e         # browser tests with the site in out/, needs Chrome
+```
+
+Every push to `main` builds the site and publishes it. Set `NEXT_PUBLIC_SITE_URL` to build it for another address. A static host that serves `404.html` for unknown addresses is all it takes.
+
+The fonts Lilita One, Nunito and Noto Sans are under the SIL Open Font License.
+
+TabSplit is part of [Loadout](https://deadlymind.com/en/loadout), a set of free tools that run in the browser.

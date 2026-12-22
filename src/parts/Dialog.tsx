@@ -7,6 +7,8 @@ interface DialogProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Small buttons beside the one that closes. */
+  tools?: ReactNode;
   /** Buttons that stay in sight below the content. */
   footer?: ReactNode;
   wide?: boolean;
@@ -16,7 +18,7 @@ interface DialogProps {
 }
 
 /** A window in front of the page, and a sheet from the bottom edge on a phone. It is open as long as it is rendered. */
-export function Dialog({ title, onClose, children, footer, wide, commands, className = "" }: DialogProps) {
+export function Dialog({ title, onClose, children, tools, footer, wide, commands, className = "" }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useId();
 
@@ -25,8 +27,8 @@ export function Dialog({ title, onClose, children, footer, wide, commands, class
     if (!element || element.open) return;
     const before = document.activeElement;
     element.showModal();
-    // The browser goes to the first button. A field to write in first says so itself.
-    element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+    // A field to write in first says so itself. Otherwise reading begins at the title, not at the button that closes.
+    (element.querySelector<HTMLElement>("[data-autofocus]") ?? element.querySelector<HTMLElement>("h2"))?.focus();
     return () => {
       element.close();
       if (before instanceof HTMLElement && before.isConnected) before.focus();
@@ -50,10 +52,15 @@ export function Dialog({ title, onClose, children, footer, wide, commands, class
     >
       <div className="dialog-inner">
         <div className="dialog-head">
-          <h2 id={heading}>{title}</h2>
-          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
-            <X size={20} strokeWidth={1.9} aria-hidden="true" />
-          </button>
+          <h2 id={heading} tabIndex={-1}>
+            {title}
+          </h2>
+          <div className="dialog-tools">
+            {tools}
+            <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
+              <X size={21} strokeWidth={2} aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <div className="dialog-body">{children}</div>
         {footer && <div className="dialog-foot">{footer}</div>}

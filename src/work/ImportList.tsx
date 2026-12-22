@@ -4,7 +4,7 @@ import { type ReactNode, useId, useMemo, useState } from "react";
 import { locale, plural, t } from "@/i18n";
 import { buildEntries, foreignCurrencies, guessPlan, type LeftReason, namesIn, type Plan, readDay, readTable, type Role, type Table } from "@/lib/split/csv-import";
 import { newId } from "@/lib/split/ids";
-import { CURRENCIES, formatMoney, parseRate } from "@/lib/split/money";
+import { CURRENCIES, formatMoney, parseRate, signedMoney } from "@/lib/split/money";
 import { groupName } from "@/lib/split/presentation";
 import { SAMPLE_GROUP_ID } from "@/lib/split/sample";
 import type { Group } from "@/lib/split/types";
@@ -328,7 +328,7 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
                     {shortDay(entry.date, lang)}, {entryLine(entry, preview)}
                   </span>
                 </span>
-                <b className="sum">{`${entry.kind === "income" ? "−" : ""}${formatMoney(entry.amount, entry.currency)}`}</b>
+                <b className="sum">{entry.kind === "income" ? signedMoney(-entry.amount, entry.currency) : formatMoney(entry.amount, entry.currency)}</b>
               </li>
             ))}
           </ul>

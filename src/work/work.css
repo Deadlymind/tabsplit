@@ -229,6 +229,9 @@
   .group {
     --plate-size: min(104px, calc((100vw - 2 * var(--side) - 30px) / 4));
   }
+  .balance-plate {
+    --room: calc(var(--plate-size) * 0.7);
+  }
   .band-plates[data-many] {
     --plate-size: min(92px, calc((100vw - 2 * var(--side) - 30px) / 4));
   }
@@ -898,19 +901,33 @@
 }
 .category-line {
   display: flex;
-  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 12px;
+  justify-content: space-between;
+  gap: 12px;
   line-height: 1.35;
 }
-.category-line .sum {
-  margin-inline-start: auto;
+.category-line b {
+  overflow-wrap: anywhere;
+}
+.category-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.7em;
+  align-items: center;
+  gap: 12px;
+  margin-top: 1px;
+  line-height: 1.35;
+}
+.category-bar .muted {
+  font-size: 0.94rem;
+  text-align: end;
+}
+.category-bar + p {
+  padding-inline-end: calc(2.7em + 12px);
 }
 .bar,
 .budget-bar {
   display: block;
   height: 10px;
-  margin-top: 6px;
   border-radius: 99px;
 }
 .bar > span,
@@ -931,7 +948,7 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 16px;
-  margin-top: 5px;
+  margin-top: 1px;
   font-size: 0.94rem;
   color: var(--muted);
 }
@@ -961,9 +978,6 @@
   align-items: center;
   gap: 12px;
   line-height: 1.6;
-}
-.person-bar .bar {
-  margin: 0;
 }
 .person-bar .sum {
   text-align: end;
@@ -1025,6 +1039,9 @@
 @media (max-width: 640px) {
   .months .months-chart {
     display: none;
+  }
+  .months :is(th, td) {
+    padding-inline-end: 12px;
   }
 }
 
@@ -1377,7 +1394,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
   gap: 16px;
 }
-.two-fields + .field {
+.dialog-body > .two-fields + .field {
   margin-top: 18px;
 }
 .arrived {
@@ -1453,6 +1470,7 @@
 
 .list-dialog .dialog-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 26px;
   align-content: start;
 }
@@ -1475,8 +1493,8 @@
 }
 .list-table :is(th, td) {
   max-width: 230px;
-  min-width: 128px;
-  padding: 9px 12px;
+  min-width: 96px;
+  padding: 9px 10px;
   overflow: hidden;
   text-align: start;
   text-overflow: ellipsis;
@@ -1491,9 +1509,22 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* As wide as what is chosen, where the browser can do that. */
 .list-table .control {
+  field-sizing: content;
+  width: auto;
+  min-width: 100%;
   min-height: 42px;
-  padding-block: 6px;
+  padding: 6px 10px;
+  padding-inline-end: 30px;
+  background-position:
+    right 16px center,
+    right 10px center;
+}
+[dir="rtl"] .list-table .control {
+  background-position:
+    left 10px center,
+    left 16px center;
 }
 .list-table td {
   border-top: 1px dashed var(--line);

@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { edited } from "@/kit/edits";
+import { withCurrency } from "@/lib/split/budget";
 import { newId, today } from "@/lib/split/ids";
 import { displayGroup, groupName } from "@/lib/split/presentation";
 import { addDue } from "@/lib/split/repeat";
@@ -317,7 +318,7 @@ export function createGroup(draft: GroupDraft): Group {
 }
 
 export function updateGroup(id: string, patch: Partial<Pick<Group, "name" | "currency" | "emoji" | "color">>) {
-  patchGroup(id, (g) => ({ ...g, ...patch }), () => t("Group updated"), `group ${id}`);
+  patchGroup(id, (g) => ({ ...withCurrency(g, patch.currency ?? g.currency), ...patch }), () => t("Group updated"), `group ${id}`);
 }
 
 export function removeGroup(id: string) {

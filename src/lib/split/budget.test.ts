@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "../../i18n";
-import { budgetStates, usualPeriod } from "./budget";
+import { budgetStates, usualPeriod, withCurrency } from "./budget";
 import { chatText } from "./chat";
 import { computeBalances } from "./compute";
 import { pairDebts, rawDebts } from "./debts";
@@ -33,6 +33,14 @@ describe("budgets", () => {
     for (const state of budgetStates(group, "2026-10")) expect(state.spent).toBe(totals.get(state.category));
     // 642.00 for the apartment less the deposit of 100.00 that came back.
     expect(budgetStates(group, "2026-10")[1]).toMatchObject({ spent: 54200, left: 5800 });
+  });
+  it("keep their figures when the group changes its currency", () => {
+    const euros: Group = { ...sampleGroup(), entries: [], repeats: [], budgets: { food: { amount: 30000, per: "month" } } };
+    const yen = withCurrency(euros, "JPY");
+    expect(yen.currency).toBe("JPY");
+    expect(yen.budgets?.food).toEqual({ amount: 300, per: "month" });
+    expect(withCurrency(yen, "KWD").budgets?.food.amount).toBe(300000);
+    expect(withCurrency({ ...euros, budgets: undefined }, "JPY")).toEqual({ ...euros, budgets: undefined, currency: "JPY" });
   });
   it("takes a household by its months and a trip as a whole", () => {
     expect(usualPeriod(sampleGroup(0))).toBe("group");

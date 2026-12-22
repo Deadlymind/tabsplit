@@ -1,8 +1,9 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { type CSSProperties, type ReactNode, useId } from "react";
+import { type ReactNode, useId } from "react";
 import type { Member } from "@/lib/split/types";
+import { lettersOf } from "@/parts/labels";
 
 type Props = {
   legend: string;
@@ -35,11 +36,11 @@ export function PeoplePicker({ legend, people, many = false, chosen, onChange, u
               onChange={(event) => onChange(!many ? [person.id] : event.target.checked ? people.filter((one) => one.id === person.id || chosen.includes(one.id)).map((one) => one.id) : chosen.filter((one) => one !== person.id))}
             />
             <span className="pick-plate">
-              <span className="small-name" data-user-content="" title={person.name}>
+              <span className="small-name" data-user-content="" dir="auto" title={person.name}>
                 {person.name}
               </span>
               {under && (
-                <span className="sum fit" style={{ "--chars": under(person.id)?.length || 1 } as CSSProperties}>
+                <span className="sum fit" style={lettersOf(under(person.id) ?? "")}>
                   {under(person.id)}
                 </span>
               )}

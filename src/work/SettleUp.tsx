@@ -6,7 +6,7 @@ import { t } from "@/i18n";
 import { Knot } from "@/knot/Knot";
 import { knotOf, MOST_SEATS } from "@/knot/shape";
 import { memberBreakdown } from "@/lib/split/compute";
-import { formatMoney } from "@/lib/split/money";
+import { formatMoney, signedMoney } from "@/lib/split/money";
 import { countPhrase } from "@/lib/split/presentation";
 import { EXACT_LIMIT } from "@/lib/split/settle";
 import { sortEntries } from "@/lib/split/stats";
@@ -14,14 +14,14 @@ import type { Balances, Entry, Group, Transfer } from "@/lib/split/types";
 import { EntrySign, shortDay } from "@/parts/labels";
 import { useLocale } from "@/use-locale";
 import { Payments } from "./Payments";
-import { paymentsTitle, signed } from "./words";
+import { paymentsTitle } from "./words";
 
 function Sum({ children, amount, currency, total = false }: { children: string; amount: number; currency: string; total?: boolean }) {
   return (
     <div data-total={total || undefined}>
       <dt>{children}</dt>
       <dd className="sum" data-owed={amount > 0 || undefined} data-owes={amount < 0 || undefined}>
-        {signed(amount, currency)}
+        {signedMoney(amount, currency)}
       </dd>
     </div>
   );
@@ -86,7 +86,7 @@ function Breakdown({ group, memberId, name, onEdit }: { group: Group; memberId: 
                   </span>
                 </span>{" "}
                 <b className="sum" data-owed={line.net > 0 || undefined} data-owes={line.net < 0 || undefined}>
-                  {signed(line.net, currency)}
+                  {signedMoney(line.net, currency)}
                 </b>
               </button>
             </li>
@@ -173,7 +173,7 @@ export function SettleUp({ group, balances, payments, person, onPerson, onEdit, 
                   </span>
                   <span className="balance-sum">
                     <b className="sum" data-owed={balance > 0 || undefined} data-owes={balance < 0 || undefined}>
-                      {signed(balance, currency)}
+                      {signedMoney(balance, currency)}
                     </b>
                     <span>{balance > 0 ? t("is owed") : balance < 0 ? t("owes") : t("settled up")}</span>
                   </span>

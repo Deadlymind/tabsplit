@@ -12,6 +12,10 @@ const MOST_BYTES = 20 * 1024 * 1024;
 
 /** Where an entry is kept that is not finished yet. Each group has its own. */
 export const entryDraft = (groupId: string): string => `tabsplit.entry.${groupId}`;
+/** The same for the one line above the slips. */
+export const lineDraft = (groupId: string): string => `tabsplit.line.${groupId}`;
+/** Everything that was begun in a group. */
+export const draftsOf = (groupId: string): string[] => [entryDraft(groupId), lineDraft(groupId)];
 
 export const saveBackup = (group: Group) => save(new Blob([serializeGroup(group)], { type: "application/json" }), fileName(`${groupName(group)}.tabsplit`, "json"));
 

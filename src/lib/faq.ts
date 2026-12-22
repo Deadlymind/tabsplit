@@ -2,7 +2,7 @@
 export const FAQ: { q: string; a: string }[] = [
   {
     q: "Is TabSplit really free?",
-    a: "Yes. TabSplit is free to use with no account, no ads, no limit on groups or expenses and no paid tier. It is a static website that runs in your browser.",
+    a: "Yes. TabSplit is free to use with no account, no ads and no paid tier. It is a static website that runs in your browser, and the only limit is the storage your browser gives it, which holds thousands of expenses.",
   },
   {
     q: "Do I or my friends need an account?",
@@ -62,11 +62,11 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "I deleted something by mistake. Can I get it back?",
-    a: "Yes. Undo takes back every change one by one, a deleted group or a whole import too, until you close the page. After that the deletion is permanent on that device, unless you have a backup or someone else has a copy of the group.",
+    a: "Yes. Undo takes back every change one by one, a deleted group or a whole import too, until you close or reload the page. After that the deletion is permanent on that device, unless you have a backup or someone else has a copy of the group.",
   },
   {
     q: "Can I bring my expenses from another app?",
-    a: "Yes. Save them there as a CSV file and open it in TabSplit. The columns of Splitwise are recognised, for other lists you say what each column holds. Before anything is added you see every line, and which lines cannot be used and why.",
+    a: "Yes. Save them there as a CSV file and open it in TabSplit. The columns of Splitwise are recognised, for other lists you say what each column holds. Before anything is added you see what the entries will look like, and which lines cannot be used and why.",
   },
   {
     q: "What can I write in the line for a new expense?",

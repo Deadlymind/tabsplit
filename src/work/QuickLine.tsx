@@ -11,8 +11,10 @@ import { readQuick } from "@/lib/split/quick-entry";
 import { quickWords } from "@/lib/split/quick-words";
 import type { EntryKind, Group } from "@/lib/split/types";
 import { addMember } from "@/lib/store";
+import { useKept } from "@/lib/use-kept";
 import { Menu, MenuItem } from "@/parts/Menu";
 import { useLocale } from "@/use-locale";
+import { lineDraft } from "./files";
 import { Understood } from "./Understood";
 
 type Props = {
@@ -31,6 +33,7 @@ export function QuickLine({ group, onAdd, onDetails, onNew }: Props) {
   const field = useRef<HTMLInputElement>(null);
   const [line, setLine] = useState("");
   const written = line.trim() !== "";
+  useKept(lineDraft(group.id), written ? line : null, setLine);
   const quick = readQuick(line, group, { today: today(), lang });
   const draft = draftFromQuick(quick, group);
   const [first, second] = group.members;

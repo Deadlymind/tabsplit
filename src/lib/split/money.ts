@@ -184,12 +184,19 @@ export function toMajor(minor: number, decimals: number): number {
   return Number(toDecimalString(minor, decimals));
 }
 
+/** The same figures in another currency: 1500.00 in dollars stays 1500 in yen, though yen have no cents. */
+export function sameFigures(minor: number, from: string, to: string): number {
+  const shift = currencyDecimals(to) - currencyDecimals(from);
+  return shift >= 0 ? minor * 10 ** shift : Math.round(minor / 10 ** -shift);
+}
+
 const formatters = new Map<string, Intl.NumberFormat>();
 
 /** Localised currency string: 1250, "EUR" → "€12.50". */
-function formatterFor(currency: string, locale: string | undefined): Intl.NumberFormat {
+function formatterFor(currency: string, locale: string | undefined, sign = false): Intl.NumberFormat {
   const decimals = currencyDecimals(currency);
-  const key = `${locale ?? ""}|${currency}`;
+  const key = `${locale ?? ""}|${currency}|${sign}`;
+  const signDisplay = sign ? "exceptZero" : "auto";
   let f = formatters.get(key);
   if (!f) {
     try {
@@ -198,28 +205,43 @@ function formatterFor(currency: string, locale: string | undefined): Intl.Number
         currency,
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
+        signDisplay,
       });
     } catch {
-      f = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      f = new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals, signDisplay });
     }
     formatters.set(key, f);
   }
   return f;
 }
 
-export function formatMoney(minor: number, currency: string, locale = selectedLocale()): string {
-  return formatterFor(currency, locale).format(toMajor(minor, currencyDecimals(currency)));
+const isSign = (part: Intl.NumberFormatPart | undefined) => part?.type === "minusSign" || part?.type === "plusSign";
+
+function partsOf(minor: number, currency: string, locale: string | undefined, sign = false): Intl.NumberFormatPart[] {
+  const parts = formatterFor(currency, locale, sign).formatToParts(toMajor(minor, currencyDecimals(currency)));
+  // A true minus instead of a hyphen, as wide as the plus.
+  return parts.map((part) => (part.type === "minusSign" ? { ...part, value: part.value.replace("-", "−") } : part));
 }
 
-/** For a place with little room: a sign of more than one letter, such as KWD or CA$, is left out. */
-export function shortMoney(minor: number, currency: string, locale = selectedLocale()): string {
-  const parts = formatterFor(currency, locale).formatToParts(toMajor(minor, currencyDecimals(currency)));
-  if ((parts.find((part) => part.type === "currency")?.value.length ?? 0) < 2) return formatMoney(minor, currency, locale);
-  return parts
-    .filter((part) => part.type !== "currency")
-    .map((part) => part.value)
-    .join("")
-    .replace(/^[\s\u200e\u200f]+|[\s\u200e\u200f]+$/gu, "");
+/** For a place with little room: a currency of more than one letter, such as KWD or CA$, is left out. */
+function withoutLongCurrency(parts: Intl.NumberFormatPart[]): Intl.NumberFormatPart[] {
+  if ((parts.find((part) => part.type === "currency")?.value.length ?? 0) < 2) return parts;
+  return parts.flatMap((part, i) => {
+    if (part.type === "currency") return [];
+    if (part.type !== "literal") return [part];
+    // The blanks go with it. A mark for the direction of writing holds the sign in its place.
+    return isSign(parts[i + 1]) ? [{ ...part, value: part.value.replace(/\s/gu, "") }] : [];
+  });
+}
+const written = (parts: Intl.NumberFormatPart[]) => parts.map(({ value }) => value).join("");
+
+export const formatMoney = (minor: number, currency: string, locale = selectedLocale()): string => written(partsOf(minor, currency, locale));
+export const shortMoney = (minor: number, currency: string, locale = selectedLocale()): string => written(withoutLongCurrency(partsOf(minor, currency, locale)));
+
+/** With a plus or a minus, in the place where the language puts it. */
+export function signedMoney(minor: number, currency: string, { short = false, locale = selectedLocale() }: { short?: boolean; locale?: string } = {}): string {
+  const parts = partsOf(minor, currency, locale, true);
+  return written(short ? withoutLongCurrency(parts) : parts);
 }
 
 /**

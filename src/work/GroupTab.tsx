@@ -14,7 +14,7 @@ import { addMember, memberInUse, removeGroup, removeMember, removeRepeat, rename
 import { goTo } from "@/lib/use-url";
 import { EntrySign, shortDay } from "@/parts/labels";
 import { useLocale } from "@/use-locale";
-import { entryDraft } from "./files";
+import { draftsOf } from "./files";
 import { Look, type LookOf } from "./Look";
 import { EVERY_LABEL } from "./Understood";
 import { done } from "./words";
@@ -160,7 +160,7 @@ export function GroupTab({ group, onOpenFile }: { group: Group; onOpenFile: () =
   const remove = () => {
     const title = groupName(group);
     removeGroup(group.id);
-    void removeKey(entryDraft(group.id)).catch(() => undefined);
+    void Promise.allSettled(draftsOf(group.id).map((name) => removeKey(name)));
     goTo({});
     window.scrollTo({ top: 0 });
     done(t("Deleted “{name}”", { name: title }));

@@ -3,7 +3,7 @@ import { guessCategory } from "./categories";
 import { itemizedTotal } from "./compute";
 import { addDays, isDay } from "./dates";
 import { newId, today } from "./ids";
-import { allocate, currencyDecimals, decimalMark, parseRate } from "./money";
+import { allocate, decimalMark, parseRate, sameFigures } from "./money";
 import type { QuickEntry } from "./quick-entry";
 import { addDue, nextDay, ruleIdOf, templateOf } from "./repeat";
 import type { Entry, EntryKind, Every, Group, ItemLine, Repeat, Split, SplitType } from "./types";
@@ -178,10 +178,9 @@ export function draftFromQuick(quick: QuickEntry, group: Group): Draft {
   });
 }
 
-/** The same figures in another currency: 1500 in dollars stays 1500 in yen, though yen have no cents. */
+/** The same figures in another currency. */
 export function inCurrency(d: Draft, currency: string): Draft {
-  const shift = currencyDecimals(currency) - currencyDecimals(d.currency);
-  const move = (value: number) => (shift >= 0 ? value * 10 ** shift : Math.round(value / 10 ** -shift));
+  const move = (value: number) => sameFigures(value, d.currency, currency);
   const each = (values: Record<string, number>) => Object.fromEntries(Object.entries(values).map(([id, value]) => [id, move(value)]));
   return { ...d, currency, amount: move(d.amount), tax: move(d.tax), tip: move(d.tip), payerAmounts: each(d.payerAmounts), exact: each(d.exact), items: d.items.map((item) => ({ ...item, amount: move(item.amount) })) };
 }

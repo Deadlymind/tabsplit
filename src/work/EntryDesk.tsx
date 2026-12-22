@@ -2,11 +2,12 @@
 
 import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
 import { t } from "@/i18n";
-import { toast, useDraft } from "@/kit";
+import { toast } from "@/kit";
 import { formatMoney } from "@/lib/split/money";
 import { type Draft, draftAmount, newDraft, saveDraft } from "@/lib/split/draft";
 import type { EntryKind, Group } from "@/lib/split/types";
 import { patchGroup, removeEntry } from "@/lib/store";
+import { useKept } from "@/lib/use-kept";
 import { shortDay } from "@/parts/labels";
 import { EntryForm } from "./EntryForm";
 import { entryDraft } from "./files";
@@ -41,7 +42,7 @@ type Props = {
 export function EntryDesk({ group, ref, children }: Props) {
   const [form, setForm] = useState<Open | null>(null);
   const open = (start: Draft, saved?: () => void, restored = false) => setForm((before) => ({ key: (before?.key ?? 0) + 1, start, restored, typed: restored ? start : null, saved }));
-  const stored = useDraft<Draft>(entryDraft(group.id), form?.typed ?? null, (kept) => open(kept, undefined, true));
+  const stored = useKept<Draft>(entryDraft(group.id), form?.typed ?? null, (kept) => open(kept, undefined, true));
 
   const save = (draft: Draft, forAll = false) => {
     let first: string | null = null;

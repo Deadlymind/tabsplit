@@ -1,7 +1,7 @@
 "use client";
 
 import { Target } from "lucide-react";
-import { type CSSProperties, useId, useMemo, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { type BudgetState, budgetStates, usualPeriod } from "@/lib/split/budget";
 import { CATEGORIES, categoryOf } from "@/lib/split/categories";
@@ -40,14 +40,17 @@ function Platter({ stats, currency }: { stats: Stats; currency: string }) {
 }
 
 /** How far a budget is used up, as a bar and in words. */
-function BudgetLine({ state, currency }: { state: BudgetState; currency: string }) {
+function BudgetLine({ state, currency, part }: { state: BudgetState; currency: string; part: ReactNode }) {
   const amounts = { spent: formatMoney(state.spent, currency), budget: formatMoney(state.amount, currency) };
   const over = state.left < 0;
   return (
     <div className="budget" data-over={over || undefined}>
-      <span className="budget-bar" aria-hidden="true">
-        <span style={{ inlineSize: `${Math.min(100, Math.max(0, (state.spent / state.amount) * 100))}%` }} />
-      </span>
+      <div className="category-bar">
+        <span className="budget-bar" aria-hidden="true">
+          <span style={{ inlineSize: `${Math.min(100, Math.max(0, (state.spent / state.amount) * 100))}%` }} />
+        </span>
+        {part}
+      </div>
       <p>
         <span>{state.per === "month" ? t("{spent} of {budget} this month", amounts) : t("{spent} of {budget} for the whole group", amounts)}</span>{" "}
         <b>{over ? t("{amount} too much", { amount: formatMoney(-state.left, currency) }) : t("{amount} left", { amount: formatMoney(state.left, currency) })}</b>
@@ -153,21 +156,23 @@ function Categories({ group, stats, onBudget }: { group: Group; stats: Stats; on
       {rows.map(({ category, total }) => {
         const { label, color } = categoryOf(category);
         const budget = budgets.get(category);
+        const part = stats.total > 0 && total > 0 && <span className="muted">{(total / stats.total).toLocaleString(lang, { style: "percent" })}</span>;
         return (
           <li key={category} style={{ "--sign": color } as CSSProperties}>
             <EntrySign entry={{ kind: "expense", category }} />
             <div>
               <div className="category-line">
-                <b>{t(label)}</b>
-                {stats.total > 0 && total > 0 && <span className="muted">{(total / stats.total).toLocaleString(lang, { style: "percent" })}</span>}
-                <span className="sum">{formatMoney(total, currency)}</span>
+                <b>{t(label)}</b> <span className="sum">{formatMoney(total, currency)}</span>
               </div>
               {budget ? (
-                <BudgetLine state={budget} currency={currency} />
+                <BudgetLine state={budget} currency={currency} part={part} />
               ) : (
-                <span className="bar" aria-hidden="true">
-                  <span style={{ inlineSize: `${(Math.abs(total) / most) * 100}%` }} />
-                </span>
+                <div className="category-bar">
+                  <span className="bar" aria-hidden="true">
+                    <span style={{ inlineSize: `${(Math.abs(total) / most) * 100}%` }} />
+                  </span>
+                  {part}
+                </div>
               )}
             </div>
             <button type="button" className="icon-button" aria-label={budget ? t("Change the budget for {category}", { category: t(label) }) : t("Set a budget for {category}", { category: t(label) })} title={budget ? t("Change the budget") : t("Set a budget")} onClick={() => onBudget(category)}>
@@ -228,7 +233,7 @@ function Months({ months, currency, stats }: { months: MonthTotal[]; currency: s
             return (
               <tr key={month.month}>
                 <th scope="row" translate="no">
-                  {monthLabel(month.month, lang)}
+                  {monthLabel(month.month, lang, "short")}
                 </th>
                 <td className="months-chart" aria-hidden="true">
                   <span style={{ inlineSize: `${(Math.abs(month.total) / most) * 100}%` }}>

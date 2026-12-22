@@ -92,7 +92,7 @@ export function NewGroup() {
           {people.map((one, i) => (
             <li key={one.id} className="plate lit new-plate" data-named={one.name.trim() ? "" : undefined} style={{ "--angle": `${angles[i] ?? 0}deg` } as CSSProperties}>
               <div className="plate-text">
-                <input className="plate-name" value={one.name} maxLength={60} autoComplete="off" spellCheck={false} enterKeyHint="next" placeholder={t("Name")} aria-label={t("Name of person {number}", { number: i + 1 })} onChange={(event) => rename(one.id, event.target.value)} onKeyDown={(event) => onKeyDown(event, i)} />
+                <input className="plate-name" dir="auto" value={one.name} maxLength={60} autoComplete="off" spellCheck={false} enterKeyHint="next" placeholder={t("Name")} aria-label={t("Name of person {number}", { number: i + 1 })} onChange={(event) => rename(one.id, event.target.value)} onKeyDown={(event) => onKeyDown(event, i)} />
               </div>
               {people.length > 2 && (
                 <button type="button" className="plate-remove" aria-label={t("Remove {name}", { name: one.name.trim() || t("Person {number}", { number: i + 1 }) })} onClick={() => setPeople(people.filter((other) => other.id !== one.id))}>

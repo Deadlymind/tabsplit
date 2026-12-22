@@ -6,13 +6,13 @@ import { t } from "@/i18n";
 import { categoryOf } from "@/lib/split/categories";
 import { computeEntry } from "@/lib/split/compute";
 import { today } from "@/lib/split/ids";
-import { formatMoney } from "@/lib/split/money";
+import { formatMoney, signedMoney } from "@/lib/split/money";
 import { countPhrase } from "@/lib/split/presentation";
 import { type Stats, sortEntries } from "@/lib/split/stats";
 import type { Balances, Group, Transfer } from "@/lib/split/types";
 import { listOf, shortDay } from "@/parts/labels";
 import { useLocale } from "@/use-locale";
-import { entryLine, nameIn, signed } from "./words";
+import { entryLine, nameIn } from "./words";
 import "./print.css";
 
 /** True while the page is being printed, also by the menu of the browser. */
@@ -86,7 +86,7 @@ function Sheet({ group, balances, payments, stats }: Props) {
           {group.members.map((member) => (
             <tr key={member.id}>
               <td>{member.name}</td>
-              <td>{signed(balances[member.id] ?? 0, group.currency)}</td>
+              <td>{signedMoney(balances[member.id] ?? 0, group.currency)}</td>
             </tr>
           ))}
         </Table>
@@ -112,8 +112,7 @@ function Sheet({ group, balances, payments, stats }: Props) {
                 {entry.note && <span>{entry.note}</span>}
               </td>
               <td>
-                {entry.kind === "income" ? "−" : ""}
-                {formatMoney(entry.amount, entry.currency)}
+                {entry.kind === "income" ? signedMoney(-entry.amount, entry.currency) : formatMoney(entry.amount, entry.currency)}
                 {entry.currency !== group.currency && <span>{money(computeEntry(entry, group).totalGroup)}</span>}
               </td>
             </tr>

@@ -7,7 +7,7 @@ import { Knot } from "@/knot/Knot";
 import { knotOf } from "@/knot/shape";
 import { APP_PATH } from "@/lib/site";
 import { computeBalances } from "@/lib/split/compute";
-import { formatMoney } from "@/lib/split/money";
+import { formatMoney, signedMoney } from "@/lib/split/money";
 import { displayEntry } from "@/lib/split/presentation";
 import { sampleGroup } from "@/lib/split/sample";
 import { applyTransfers } from "@/lib/split/settle";
@@ -27,7 +27,6 @@ export function Weekend() {
   useLocale();
   const [loose, setLoose] = useState(false);
   const money = (amount: number) => formatMoney(amount, WEEKEND.currency);
-  const signed = (amount: number) => `${amount > 0 ? "+" : amount < 0 ? "−" : ""}${money(Math.abs(amount))}`;
   const name = (id: string) => WEEKEND.members.find((member) => member.id === id)?.name ?? "";
   return (
     <section className="weekend" aria-labelledby="weekend-title">
@@ -85,7 +84,7 @@ export function Weekend() {
                     </th>
                     <td>{money(paid)}</td>
                     <td>{money(share)}</td>
-                    <td>{signed(balances[memberId])}</td>
+                    <td>{signedMoney(balances[memberId], WEEKEND.currency)}</td>
                     <td>{money(after[memberId])}</td>
                   </tr>
                 ))}
@@ -100,7 +99,8 @@ export function Weekend() {
                 </tr>
               </tfoot>
             </table>
-            <p className="proof-note">Amounts are kept as whole cents, so what was paid and what was shared is always the same sum. An odd cent goes to a different person with each expense.</p>
+            <p className="proof-note">Amounts are kept as whole cents, so what was paid and what was shared is always the same sum. An odd cent does not always land on the same person.</p>
+            <p>The sample group goes on from here, with snacks in pounds, a deposit that came back and a first repayment.</p>
             <Link href={`${APP_PATH}?sample=1`} className="btn">
               Explore the sample group
             </Link>

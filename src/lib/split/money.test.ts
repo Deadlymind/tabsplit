@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "../../i18n";
 import { validateEntry } from "./compute";
-import { decimalMark, formatMoney, parseAmount, parseRate, shortMoney, toFieldText, wasRounded } from "./money";
+import { decimalMark, formatMoney, parseAmount, parseRate, shortMoney, signedMoney, toFieldText, wasRounded } from "./money";
 import type { Entry } from "./types";
 
 afterEach(() => setDictionary("en", {}));
@@ -56,6 +56,23 @@ describe("money on a small plate", () => {
   });
   it("leaves no invisible marks behind", () => {
     expect(shortMoney(1234567, "KWD", "ar-u-nu-latn")).toBe("1,234.567");
+  });
+});
+
+describe("balances", () => {
+  it("carry a plus or a true minus where the language puts it", () => {
+    expect(signedMoney(-18264, "EUR", { locale: "en" })).toBe("−€182.64");
+    expect(signedMoney(15370, "EUR", { locale: "en" })).toBe("+€153.70");
+    expect(signedMoney(-18264, "EUR", { locale: "de" })).toBe("−182,64\u00a0€");
+    expect(signedMoney(0, "EUR", { locale: "en" })).toBe("€0.00");
+    expect(formatMoney(-18264, "EUR", "en")).toBe("−€182.64");
+  });
+  it("lose a long currency together with its blank", () => {
+    expect(signedMoney(-823077, "KWD", { locale: "en", short: true })).toBe("−823.077");
+    expect(signedMoney(5000, "CAD", { locale: "nl", short: true })).toBe("+50,00");
+  });
+  it("keep the mark that holds the sign in front in Arabic", () => {
+    expect(signedMoney(-823077, "KWD", { locale: "ar-u-nu-latn", short: true })).toMatch(/\u200e−823\.077$/u);
   });
 });
 

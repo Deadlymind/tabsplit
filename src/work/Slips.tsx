@@ -5,7 +5,7 @@ import { useId, useMemo, useState } from "react";
 import { locale, plural, t } from "@/i18n";
 import { CATEGORIES } from "@/lib/split/categories";
 import { computeEntry } from "@/lib/split/compute";
-import { formatMoney } from "@/lib/split/money";
+import { formatMoney, signedMoney } from "@/lib/split/money";
 import { entryCount } from "@/lib/split/presentation";
 import { ruleOf } from "@/lib/split/draft";
 import { computeStats, type EntryFilter, filterEntries, sortEntries } from "@/lib/split/stats";
@@ -32,7 +32,7 @@ function Row({ entry, group, onEdit, onCopy, onDelete }: { entry: Entry; group: 
           <span translate="no">{entryLine(entry, group)}</span>
         </span>{" "}
         <span className="entry-sum">
-          <b className="sum">{`${entry.kind === "income" ? "−" : ""}${formatMoney(entry.amount, entry.currency)}`}</b>
+          <b className="sum">{entry.kind === "income" ? signedMoney(-entry.amount, entry.currency) : formatMoney(entry.amount, entry.currency)}</b>
           {converted !== null && <span className="sum">{formatMoney(converted, group.currency)}</span>}
         </span>
         {repeats && <Repeat2 className="entry-repeats" size={16} strokeWidth={2.4} aria-label={t("Repeats")} />}

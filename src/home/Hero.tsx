@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { t } from "@/i18n";
-import { toast, useCommands, useDraft, useHistory } from "@/kit";
+import { toast, useCommands, useHistory } from "@/kit";
 import { APP_PATH } from "@/lib/site";
 import { type Bill, billTotal, groupFromBill, serve, shareAmong } from "@/lib/split/bill";
 import { today } from "@/lib/split/ids";
 import { addGroup } from "@/lib/store";
+import { useKept } from "@/lib/use-kept";
 import { BillTable } from "@/table/BillTable";
 import { SAMPLE_BILL } from "./sample-bill";
 
@@ -20,7 +21,7 @@ export function Hero() {
   const [editing, setEditing] = useState(false);
   const bill = line.value;
   const changed = bill !== SAMPLE_BILL;
-  const draft = useDraft<Bill>("tabsplit.table", changed ? bill : null, line.reset);
+  const draft = useKept<Bill>("tabsplit.table", changed ? bill : null, line.reset);
 
   const layAgain = () => {
     line.set(SAMPLE_BILL);

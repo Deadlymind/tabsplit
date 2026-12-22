@@ -55,5 +55,8 @@ export const shortDay = (day: string, lang = locale()): string => inWords(day, l
 /** "October 2026" */
 export const monthLabel = (month: string, lang = locale(), length: "long" | "short" = "long"): string => capital(inWords(`${month}-15`, lang, { month: length, year: "numeric" }), lang);
 
+/** For the class "fit": how many letters have to find room. Marks for the direction of writing take none. */
+export const lettersOf = (text: string) => ({ "--chars": text.replace(/[\u200e\u200f\u061c]/gu, "").length || 1 }) as CSSProperties;
+
 /** "Ana, Tom and Jo" */
 export const listOf = (names: readonly string[], lang = locale()): string => new Intl.ListFormat(lang, { type: "conjunction" }).format(names);

@@ -105,6 +105,16 @@ export function EntryForm({ group, start, restored, onTyped, onSave, onDelete, o
       className="entry-dialog"
       title={d.isNew ? TITLES[d.kind]() : t("Edit entry")}
       onClose={() => onClose(changed ? d : null)}
+      tools={
+        <>
+          <button type="button" className="icon-button" aria-label={t("Undo")} title={t("Undo")} disabled={!line.canUndo} onClick={line.undo}>
+            <Undo2 size={20} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+          <button type="button" className="icon-button" aria-label={t("Redo")} title={t("Redo")} disabled={!line.canRedo} onClick={line.redo}>
+            <Redo2 size={20} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        </>
+      }
       footer={
         <>
           <button type="button" className="btn btn-main" onClick={() => save(false)}>
@@ -115,14 +125,6 @@ export function EntryForm({ group, start, restored, onTyped, onSave, onDelete, o
               Save and add another
             </button>
           )}
-          <span className="foot-steps" role="group" aria-label={t("Changes")}>
-            <button type="button" className="icon-button" aria-label={t("Undo")} title={t("Undo")} disabled={!line.canUndo} onClick={line.undo}>
-              <Undo2 size={20} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-            <button type="button" className="icon-button" aria-label={t("Redo")} title={t("Redo")} disabled={!line.canRedo} onClick={line.redo}>
-              <Redo2 size={20} strokeWidth={2.2} aria-hidden="true" />
-            </button>
-          </span>
           {!d.isNew && (
             <button type="button" className="btn btn-danger" onClick={onDelete}>
               <Trash2 size={18} strokeWidth={2.2} aria-hidden="true" />

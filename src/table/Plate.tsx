@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import type { Plate as Served } from "@/lib/split/bill";
 import { shortMoney } from "@/lib/split/money";
 import type { Member } from "@/lib/split/types";
+import { lettersOf } from "@/parts/labels";
 
 /** The colour a dish has on every plate. */
 export const dishColour = (index: number): string => `var(--dish-${(index % 9) + 1})`;
@@ -62,13 +63,13 @@ export function Plate({ person, served, most, currency, angle, choosing, chosen,
       <Food served={served} most={most} />
       <div className="plate-text">
         {onRename ? (
-          <input className="plate-name" value={person.name} maxLength={60} autoComplete="off" spellCheck={false} placeholder={t("Name")} aria-label={t("Name of person {number}", { number: place })} onChange={(event) => onRename(event.target.value)} onFocus={(event) => event.target.select()} />
+          <input className="plate-name" dir="auto" value={person.name} maxLength={60} autoComplete="off" spellCheck={false} placeholder={t("Name")} aria-label={t("Name of person {number}", { number: place })} onChange={(event) => onRename(event.target.value)} onFocus={(event) => event.target.select()} />
         ) : (
-          <span className="plate-name" data-user-content="" title={person.name}>
+          <span className="plate-name" data-user-content="" dir="auto" title={person.name}>
             {person.name}
           </span>
         )}
-        <span className="plate-sum sum fit" data-sum={served.total} style={{ "--chars": sum.length } as CSSProperties}>
+        <span className="plate-sum sum fit" data-sum={served.total} style={lettersOf(sum)}>
           {sum}
         </span>
       </div>

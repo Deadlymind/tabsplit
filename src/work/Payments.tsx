@@ -46,7 +46,7 @@ export function Payments({ group, payments }: { group: Group; payments: Transfer
           <li key={`${payment.from} ${payment.to}`}>
             <span translate="no">{t("{from} pays {to}", names)}</span>
             <b className="sum">{formatMoney(payment.amount, group.currency)}</b>
-            <button type="button" className="btn btn-small" aria-label={t("Mark {from} paying {to} as paid", names)} onClick={() => pay(payment)}>
+            <button type="button" className="btn btn-small" aria-label={`${t("Mark as paid")}: ${t("{from} pays {to}", names)}`} onClick={() => pay(payment)}>
               <Check size={17} strokeWidth={2.8} aria-hidden="true" />
               <span>Mark as paid</span>
             </button>

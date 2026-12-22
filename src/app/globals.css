@@ -348,7 +348,15 @@ svg {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--card);
+  /* The paper is painted again a little further in, so that a fine edge is left all along the teeth. */
+  --cut: color-mix(in srgb, var(--ink) 20%, var(--card));
+  background:
+    conic-gradient(from 135deg at 50% 1.5px, #0000, var(--card) 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
+    conic-gradient(from -45deg at 50% calc(100% - 1.5px), #0000, var(--card) 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x,
+    var(--cut);
+  box-shadow:
+    inset 1px 0 var(--cut),
+    inset -1px 0 var(--cut);
   mask:
     conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x;
@@ -489,6 +497,9 @@ svg {
   font-size: 1.62rem;
   line-height: 1;
   text-decoration: none;
+}
+/* language.css lets every link of a header break anywhere. */
+.site-head > .wrap > a.brand[translate="no"] {
   white-space: nowrap;
 }
 .brand img {
@@ -558,7 +569,8 @@ svg {
     padding-inline: 0;
   }
   .brand {
-    font-size: 1.2rem;
+    gap: 6px;
+    font-size: 1.16rem;
   }
 }
 .site-foot {
@@ -913,6 +925,14 @@ select.control {
 }
 .dialog-head h2 {
   font-size: 1.75rem;
+}
+.dialog-head h2:focus {
+  outline: none;
+}
+.dialog-tools {
+  display: flex;
+  flex: none;
+  gap: 2px;
 }
 .dialog-body {
   overflow: auto;

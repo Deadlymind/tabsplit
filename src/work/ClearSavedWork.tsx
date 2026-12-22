@@ -8,7 +8,7 @@ import { SAMPLE_GROUP_ID } from "@/lib/split/sample";
 import { clearGroups, getGroups, undo, useGroups, useHydrated, useUnreadable } from "@/lib/store";
 import { Dialog } from "@/parts/Dialog";
 import { useLocale } from "@/use-locale";
-import { entryDraft } from "./files";
+import { draftsOf } from "./files";
 
 /** Deletes everything TabSplit has stored in this browser, after asking. */
 export function ClearSavedWork() {
@@ -18,8 +18,8 @@ export function ClearSavedWork() {
   const [asking, setAsking] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const clear = () => {
-    // Besides the groups: the table of the front page, and entries that were begun.
-    const drafts = ["tabsplit.table", ...[SAMPLE_GROUP_ID, ...getGroups().map((group) => group.id)].map(entryDraft)];
+    // Besides the groups: the table of the front page, and what was begun and not finished.
+    const drafts = ["tabsplit.table", ...[SAMPLE_GROUP_ID, ...getGroups().map((group) => group.id)].flatMap(draftsOf)];
     clearGroups();
     setAsking(false);
     void Promise.allSettled(drafts.map((name) => removeKey(name))).then(() => {
@@ -50,7 +50,7 @@ export function ClearSavedWork() {
           }
         >
           <p translate="no">{count ? plural(count, "This removes {count} group from this browser, and everything you have started and not finished.", "This removes {count} groups from this browser, and everything you have started and not finished.") : t("This removes everything you have started and not finished.")}</p>
-          <p style={{ marginTop: 12 }}>You can take it back until you close this page. After that only a file you have saved brings a group back.</p>
+          <p style={{ marginTop: 12 }}>You can bring the groups back until you close this page. After that, only a file you have saved does.</p>
         </Dialog>
       )}
     </div>
