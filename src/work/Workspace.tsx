@@ -7,7 +7,7 @@ import { unreadableCount } from "@/lib/split/presentation";
 import { SAMPLE_GROUP_ID } from "@/lib/split/sample";
 import { decodeShare, ImportError, shareFromHash } from "@/lib/split/share";
 import type { Group } from "@/lib/split/types";
-import { catchUp, onLoadProblem, onSaveFailed, useGroup, useGroups, useUnreadable } from "@/lib/store";
+import { catchUp, onLoadProblem, onSaveFailed, useGroup, useGroups, useStored, useUnreadable } from "@/lib/store";
 import { dropHash, goTo, holdHash, useHash, useQuery } from "@/lib/use-url";
 import { Go } from "@/parts/Go";
 import { listOf } from "@/parts/labels";
@@ -73,6 +73,7 @@ export function Workspace() {
   const changed = plain && laid && groups.some((one) => one.id === SAMPLE_GROUP_ID);
   const group = found ?? (changed || (empty && (plain || gone)) ? sample : undefined);
   const tab = tabOf(query.get("tab"));
+  const stored = useStored();
 
   const intake = useIntake({
     accept: OPENS,
@@ -85,9 +86,19 @@ export function Workspace() {
   });
 
   useEffect(() => {
-    onSaveFailed((message) => toast.error(t(message), { id: "storage", duration: 20_000 }));
+    onSaveFailed((message) =>
+      requestAnimationFrame(() => {
+        // The warning is on the page by now. Where it is out of sight, a message says the same.
+        const warning = document.querySelector(".not-stored")?.getBoundingClientRect();
+        const inSight = warning && warning.bottom > 100 && warning.top < innerHeight - 40 && !document.querySelector("dialog[open]");
+        if (!inSight) toast.error(t(message), { id: "storage", duration: 20_000 });
+      }),
+    );
     onLoadProblem((count) => toast.error(unreadableCount(count), { id: "unreadable", description: t("The data is still kept in this browser and nothing was deleted. Download it to keep a copy.") }));
   }, []);
+  useEffect(() => {
+    if (stored) toast.dismiss("storage");
+  }, [stored]);
   useEffect(() => {
     addWhatIsDue();
     const look = () => {

@@ -564,6 +564,11 @@ input.plate-name:focus-visible {
   .plate-name {
     font-size: max(14px, calc(var(--plate) * 0.115));
   }
+  /* The middle of a plate chooses it. The field for the name ends above. */
+  .plate-face ~ .plate-text > input.plate-name {
+    min-height: 24px;
+    margin-top: -8px;
+  }
   .table-round :is(.dish-name, .dish-eaters:not(.dish-open)) {
     white-space: normal;
     overflow-wrap: anywhere;

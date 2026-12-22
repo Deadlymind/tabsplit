@@ -579,13 +579,26 @@ test("nothing is called saved while the browser refuses to store it", async ({ p
   expect(await page.getByText("Expense added").count()).toBe(0);
   expect(await kept(page)).toEqual([]);
   await picture(page, "tabsplit-not-stored");
+  // Said once where it can be seen, and with the way to keep the work.
+  await expect(page.getByText("Could not save to this device.")).toHaveCount(1);
+  const backup = await download(page, () => warning.getByRole("button", { name: "Save a backup of the group" }).click());
+  expect((await bytes(backup)).toString()).toContain('"description": "Pizza"');
+  // A window in front of it hides the warning, so there a message says the same.
+  await page.locator("body").press("n");
+  await expect(form(page).getByRole("textbox", { name: "What was it?" })).toBeFocused();
+  await page.keyboard.type("Beer");
+  await form(page).getByRole("textbox", { name: "How much?" }).fill("4");
+  await form(page).getByRole("button", { name: "Save and add another" }).click();
+  await expect(form(page).getByText("Could not save to this device.")).toBeVisible();
+  await form(page).getByRole("button", { name: "Close" }).first().click();
+  await expect(form(page)).toBeHidden();
   // As soon as there is room again, everything is stored and the warning goes.
   await page.evaluate(() => delete document.documentElement.dataset.full);
   await line(page).fill("tram 3 Theo");
   await page.keyboard.press("Enter");
   await expect(page.getByText("Expense added")).toBeVisible();
-  await expect(warning).toBeHidden();
-  expect((await kept(page))[0].entries).toHaveLength(14);
+  await expect(page.getByText("Could not save to this device.")).toHaveCount(0);
+  expect((await kept(page))[0].entries).toHaveLength(15);
 });
 
 test("everything that is stored goes with one button, and comes back with another", async ({ page }) => {
