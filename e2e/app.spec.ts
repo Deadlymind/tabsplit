@@ -858,6 +858,14 @@ test.describe("on a phone", () => {
   test("a dish finds its people by tapping", async ({ page }) => {
     await open(page, "/");
     const table = page.locator(".hero-table");
+    // Only the name is a field, and it keeps to its plate. The middle of the plate chooses it.
+    await plate(page, "Jo").locator("input").fill(long);
+    expect.soft(await spilt(page, ".hero-table .plate")).toEqual([]);
+    const ana = table.getByRole("button", { name: "What Ana had" });
+    await ana.tap();
+    await expect(ana).toHaveAttribute("aria-pressed", "true");
+    await ana.tap();
+    await expect(ana).toHaveAttribute("aria-pressed", "false");
     await table.locator('[data-dish="tiramisu"] button').tap();
     // The plates stay in sight while the bill moves on below them.
     await page.evaluate(() => window.scrollBy(0, 420));

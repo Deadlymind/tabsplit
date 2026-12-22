@@ -121,6 +121,7 @@
   position: relative;
   z-index: 1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   width: 62%;
   pointer-events: none;
@@ -145,6 +146,12 @@ input.plate-name {
   background: none;
   pointer-events: auto;
   transition: border-color var(--quick);
+}
+/* Around the name the plate is the button that chooses it, so the field is no wider than what it holds. */
+.plate-face ~ .plate-text > input.plate-name {
+  width: auto;
+  min-width: 56%;
+  field-sizing: content;
 }
 input.plate-name:not(:focus) {
   border-bottom-color: color-mix(in srgb, var(--edge) 60%, transparent);
