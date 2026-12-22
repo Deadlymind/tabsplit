@@ -165,8 +165,8 @@
   outline-width: 4px;
 }
 .small-name {
-  max-width: 100%;
-  overflow: hidden;
+  max-width: none;
+  overflow: visible;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1251,6 +1251,7 @@
 }
 @media (max-width: 999px) {
   .new-table {
+    order: 9;
     max-width: 640px;
     justify-self: center;
   }

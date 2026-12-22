@@ -434,7 +434,7 @@ export function buildEntries(table: Table, plan: Plan, group: Pick<Group, "membe
         }
       }
     }
-    if (!again && known.has(`${day} ${amount} ${currency} ${plain(description)}`)) {
+    if (again && known.has(`${day} ${amount} ${currency} ${plain(description)}`)) {
       leave("known");
       continue;
     }

@@ -101,7 +101,7 @@ function BudgetDialog({ group, start, onClose }: { group: Group; start: string; 
     >
       <div className="two-fields">
         <div className="field">
-          <label htmlFor={`${id}-category`}>Category</label>
+          <label htmlFor={`${id}-categories`}>Category</label>
           <select id={`${id}-category`} className="control" value={category} onChange={(event) => setCategory(event.target.value)}>
             {CATEGORIES.map((one) => (
               <option key={one.id} value={one.id}>

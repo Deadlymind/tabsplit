@@ -22,7 +22,7 @@ export function ClearSavedWork() {
     const drafts = ["tabsplit.table", ...[SAMPLE_GROUP_ID, ...getGroups().map((group) => group.id)].flatMap(draftsOf)];
     clearGroups();
     setAsking(false);
-    void Promise.allSettled(drafts.map((name) => removeKey(name))).then(() => {
+    void Promise.allSettled(drafts.slice(0, 1).map((name) => removeKey(name))).then(() => {
       toast.success(t("Cleared the saved work"), count ? { action: { label: t("Undo"), onClick: () => undo() } } : undefined);
       button.current?.focus();
     });

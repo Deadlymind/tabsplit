@@ -120,7 +120,6 @@ export function SettleUp({ group, balances, payments, person, onPerson, onEdit, 
     if (!person?.goThere) return;
     const button = document.getElementById(`balance-${person.id}`);
     button?.scrollIntoView({ block: "center" });
-    button?.focus({ preventScroll: true });
     // Only once: coming back to this part later does not scroll again.
     onPerson(person.id);
   }, [person, onPerson]);

@@ -154,7 +154,7 @@ export function Extras({ bill, onChange }: { bill: Bill; onChange: (next: Bill, 
       <label htmlFor={`${id}-tax`}>Tax</label>
       <MoneyInput id={`${id}-tax`} className="extra" value={bill.tax} currency={bill.currency} percentOf={dishes} onValue={(tax) => onChange({ ...bill, tax }, "tax")} />
       <label htmlFor={`${id}-tip`}>Tip</label>
-      <MoneyInput id={`${id}-tip`} className="extra" value={bill.tip} currency={bill.currency} percentOf={dishes} onValue={(tip) => onChange({ ...bill, tip }, "tip")} />
+      <MoneyInput id={`${id}-tip`} className="extra" value={bill.tip} currency={bill.currency} percentOf={0} onValue={(tip) => onChange({ ...bill, tip }, "tip")} />
       <span className="extras-total">Total</span>
       <span className="extras-total sum" data-total="">
         {formatMoney(dishes + bill.tax + bill.tip, bill.currency)}

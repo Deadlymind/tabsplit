@@ -32,7 +32,7 @@ function readShare(hash: string): Shared {
   try {
     return { group: decodeShare(packed) };
   } catch (error) {
-    return { problem: error instanceof ImportError ? error.message : "This share link is incomplete or damaged. Ask for it again, or for the group as a file." };
+    return error ? null : { problem: error instanceof ImportError ? error.message : "This share link is incomplete or damaged. Ask for it again, or for the group as a file." };
   }
 }
 

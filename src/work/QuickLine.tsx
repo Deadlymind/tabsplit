@@ -48,7 +48,7 @@ export function QuickLine({ group, onAdd, onDetails, onNew }: Props) {
     if (issue || quick.strangers.length) {
       toast(quick.strangers.length ? t("Who is meant? Nobody here has that name.") : t(issue.message), { id: "quick" });
       // A missing sum or a stranger is put right in the line, everything else in the form.
-      if (quick.amount !== null && !quick.strangers.length) onDetails(draft, clear);
+      if (quick.amount !== null && !quick.strangers.length) onDetails(draft, () => undefined);
       else field.current?.focus();
       return;
     }

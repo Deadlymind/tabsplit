@@ -47,7 +47,7 @@ export function Hero() {
       toast(t("This amount is too large to save."), { id: "table" });
       return;
     }
-    const people = bill.people.map((person, i) => ({ ...person, name: person.name.trim() || t("Person {number}", { number: i + 1 }) }));
+    const people = bill.people.map((person, i) => ({ ...person, name: person.name.trim().slice(0, 5) || t("Person {number}", { number: i + 1 }) }));
     const title = bill.title.trim() || t("Dinner");
     const group = addGroup(groupFromBill({ ...bill, title, people }, { name: title, emoji: "🍕", color: "coral" }, today()));
     void draft.forget();
