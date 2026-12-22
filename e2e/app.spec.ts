@@ -573,6 +573,52 @@ test("a list from another app is brought in", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+const german = `Datum;Was;Betrag;Bezahlt von;Bemerkung
+03.11.2026;Kaffee;12,40;Nina;
+04.11.2026;Seife;3,10;Omi;für die Küche
+05.11.2026;Lampe;;Nina;
+`;
+
+test("a list goes into a group that is there, and does not go in twice", async ({ page }) => {
+  const problems = watch(page);
+  await page.addInitScript((value) => {
+    if (!sessionStorage.getItem("put")) localStorage.setItem("tabsplit:v1", value);
+    sessionStorage.setItem("put", "yes");
+  }, JSON.stringify(stored));
+  await open(page, `/app/?g=${stored.groups[0].id}&tab=group`);
+  const dialog = page.getByRole("dialog", { name: "Bring in a list" });
+  const openFile = async () => {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Open a file" }).click()]);
+    await chooser.setFiles({ name: "flat.csv", mimeType: "text/csv", buffer: Buffer.from(german) });
+    await expect(dialog.getByRole("combobox", { name: "What the column Betrag holds" })).toHaveValue("amount");
+  };
+  await openFile();
+  await expect(dialog.getByRole("group", { name: "Which day is 03.11.2026?" }).getByRole("radio", { name: "Nov 3, 2026" })).toBeChecked();
+  await dialog.getByRole("combobox", { name: "What the column Bemerkung holds" }).selectOption("Note");
+  await dialog.getByRole("combobox", { name: "Omi" }).selectOption("Omar");
+  await expect(dialog.locator(".list-preview")).toContainText("£12.40");
+  await dialog.getByText("1 line is left out").click();
+  await expect(dialog.locator(".list-left")).toContainText("Lampe");
+  await expect(dialog.locator(".list-left")).toContainText("the amount cannot be read, or is zero");
+  await picture(page, "tabsplit-list-into");
+  await dialog.getByRole("button", { name: "Add 2 entries" }).click();
+  await expect(page.getByText("2 entries added")).toBeVisible();
+  const [flat] = await kept(page);
+  expect(flat.members).toHaveLength(3);
+  expect(flat.entries.slice(-2)).toMatchObject([{ description: "Kaffee", amount: 1240, date: "2026-11-03" }, { description: "Seife", amount: 310, date: "2026-11-04", note: "für die Küche" }]);
+
+  await tab(page, "Group");
+  await openFile();
+  await expect(dialog.getByText("Every line that can be read is already in the group.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Add the entries" })).toBeDisabled();
+  // A list that does not name its currency is in that of the group it goes into.
+  await dialog.getByRole("combobox", { name: "Put it into" }).selectOption("A new group");
+  await dialog.getByRole("combobox", { name: "Currency of the group" }).selectOption("EUR, Euro");
+  await expect(dialog.getByRole("textbox", { name: /^Exchange rate/ })).toHaveCount(0);
+  await expect(dialog.locator(".list-preview")).toContainText("€12.40");
+  expect(problems).toEqual([]);
+});
+
 test("a new group is laid out plate by plate, and comes back after it was deleted", async ({ page }) => {
   const problems = watch(page);
   await open(page, "/app/?new=1");
@@ -915,6 +961,8 @@ test("the front page and a new group hold in every width and language", async ({
       for (const [name, address] of [["home", "/?"], ["new", "/app/?new=1&"], ["faq", "/faq/?"], ["privacy", "/privacy/?"]]) {
         await open(page, `${address}lang=${lang}`);
         expect.soft(await overflow(page), `${name} in ${lang} at ${width}`).toEqual([]);
+        // The figures that prove the sums stay on their paper.
+        if (name === "home") expect.soft(await page.locator(".proof").evaluate((one) => one.scrollWidth - (one.parentElement?.clientWidth ?? 0)), `the proof in ${lang} at ${width}`).toBeLessThanOrEqual(0);
         if (pictures.includes(`${name}-${width}-${lang}`)) await picture(page, `tabsplit-${name}-${width}-${lang}`, true);
       }
     }

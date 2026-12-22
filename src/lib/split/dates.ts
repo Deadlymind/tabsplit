@@ -18,6 +18,11 @@ export function isDay(value: string): boolean {
   return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(year, month);
 }
 
+/** The days a form or a list may give. A year that is only half typed, such as 0202, is none of them. */
+export const FIRST_DAY = "1900-01-01";
+export const LAST_DAY = "2999-12-31";
+export const isLikelyDay = (value: string): boolean => isDay(value) && value >= FIRST_DAY && value <= LAST_DAY;
+
 /** The nearest day that exists: "2026-02-31" becomes the 28th. Null when it is not written like a day at all. */
 export function repairDay(value: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;

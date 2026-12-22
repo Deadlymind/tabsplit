@@ -193,6 +193,12 @@
   max-width: 34em;
   margin-bottom: 20px;
 }
+/* Two names on one line, where the list is wide enough for them. */
+@media (min-width: 561px) and (max-width: 959px), (min-width: 1200px) {
+  .weekend-list li {
+    grid-template-columns: minmax(0, 1fr) 5.8em auto;
+  }
+}
 @media (max-width: 560px) {
   .weekend-slip {
     margin-inline: calc(6px - var(--side));
@@ -214,6 +220,20 @@
   .proof thead th {
     font-size: 0.82rem;
   }
+}
+@media (max-width: 340px) {
+  .proof {
+    font-size: 0.8rem;
+  }
+  .proof thead th {
+    font-size: 0.76rem;
+  }
+  .proof :is(td, thead th) {
+    padding-inline-start: 4px;
+  }
+}
+.proof thead th:first-child {
+  padding-inline-start: 0;
 }
 
 /* The sentence */

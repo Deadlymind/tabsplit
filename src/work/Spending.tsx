@@ -102,15 +102,7 @@ function BudgetDialog({ group, start, onClose }: { group: Group; start: string; 
       <div className="two-fields">
         <div className="field">
           <label htmlFor={`${id}-category`}>Category</label>
-          <select
-            id={`${id}-category`}
-            className="control"
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-              setOwn({});
-            }}
-          >
+          <select id={`${id}-category`} className="control" value={category} onChange={(event) => setCategory(event.target.value)}>
             {CATEGORIES.map((one) => (
               <option key={one.id} value={one.id}>
                 {one.label}
@@ -156,7 +148,9 @@ function Categories({ group, stats, onBudget }: { group: Group; stats: Stats; on
       {rows.map(({ category, total }) => {
         const { label, color } = categoryOf(category);
         const budget = budgets.get(category);
-        const part = stats.total > 0 && total > 0 && <span className="muted">{(total / stats.total).toLocaleString(lang, { style: "percent" })}</span>;
+        // Less than one in a hundred is not nothing.
+        const share = stats.total > 0 && total > 0 ? total / stats.total : 0;
+        const part = share > 0 && <span className="muted">{share.toLocaleString(lang, { style: "percent", maximumSignificantDigits: share < 0.01 ? 1 : 2 })}</span>;
         return (
           <li key={category} style={{ "--sign": color } as CSSProperties}>
             <EntrySign entry={{ kind: "expense", category }} />
@@ -278,14 +272,17 @@ export function Spending({ group, stats }: { group: Group; stats: Stats }) {
   const free = CATEGORIES.find((category) => !group.budgets?.[category.id])?.id ?? CATEGORIES[0].id;
   if (stats.count === 0)
     return (
-      <div className="empty">
-        <h2>Nothing spent yet</h2>
-        <p>Totals and charts appear once the group has expenses.</p>
-        <button type="button" className="btn" onClick={() => setBudgeting(free)}>
-          Set a budget
-        </button>
+      <>
+        <div className="empty">
+          <h2>Nothing spent yet</h2>
+          <p>Totals and charts appear once the group has expenses.</p>
+          <button type="button" className="btn" onClick={() => setBudgeting(free)}>
+            Set a budget
+          </button>
+        </div>
+        {Object.keys(group.budgets ?? {}).length > 0 && <Categories group={group} stats={stats} onBudget={setBudgeting} />}
         {budgeting && <BudgetDialog group={group} start={budgeting} onClose={() => setBudgeting(null)} />}
-      </div>
+      </>
     );
   return (
     <div className="spending">

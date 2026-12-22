@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
 import { isDay, repairDay } from "./dates";
+import { MOST_MONEY } from "./money";
 import type { Budget, Entry, Every, Group, ItemLine, Member, Payer, Repeat, Split } from "./types";
 
 export const FILE_APP = "tabsplit";
@@ -12,9 +13,10 @@ export const SHARE_WARN_LENGTH = 2000;
 export const SHARE_MAX_LENGTH = 30000;
 export const SHARE_PARAM = "g";
 
-const MAX_MEMBERS = 100;
-const MAX_ENTRIES = 5000;
-const MAX_ITEMS = 200;
+/** Far more than the storage of a browser holds, so that a backup of the app always opens again. */
+const MAX_MEMBERS = 1000;
+const MAX_ENTRIES = 50_000;
+const MAX_ITEMS = 5000;
 const MAX_REPEATS = 100;
 
 export class ImportError extends Error {}
@@ -30,7 +32,7 @@ function text(v: unknown, max: number, fallback = ""): string {
 }
 
 function amount(v: unknown): number {
-  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= 1e13 ? v : fail("An amount in this file is not a whole number of cents.");
+  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 && v <= MOST_MONEY ? v : fail("An amount in this file is not a whole number of cents.");
 }
 
 function time(v: unknown, fallback: number): number {
@@ -144,7 +146,7 @@ function sanitizeBudgets(v: unknown): Record<string, Budget> {
   if (!isObject(v)) return out;
   for (const [category, raw] of Object.entries(v)) {
     if (!/^[a-z]{1,20}$/.test(category) || !isObject(raw)) continue;
-    if (typeof raw.amount === "number" && Number.isSafeInteger(raw.amount) && raw.amount > 0 && raw.amount <= 1e13) out[category] = { amount: raw.amount, per: raw.per === "month" ? "month" : "group" };
+    if (typeof raw.amount === "number" && Number.isSafeInteger(raw.amount) && raw.amount > 0 && raw.amount <= MOST_MONEY) out[category] = { amount: raw.amount, per: raw.per === "month" ? "month" : "group" };
   }
   return out;
 }
@@ -161,8 +163,7 @@ function withExtras(group: Group, repeats: Repeat[], budgets: Record<string, Bud
 export function sanitizeGroup(v: unknown, now: number = Date.now(), ownData = false): Group {
   if (!isObject(v)) fail("This does not look like a TabSplit group.");
   if (!Array.isArray(v.members) || !Array.isArray(v.entries)) fail("This does not look like a TabSplit group.");
-  if (!ownData && v.members.length > MAX_MEMBERS) fail(`A group can have at most ${MAX_MEMBERS} members.`);
-  if (!ownData && v.entries.length > MAX_ENTRIES) fail(`A group can have at most ${MAX_ENTRIES} entries.`);
+  if (!ownData && (v.members.length > MAX_MEMBERS || v.entries.length > MAX_ENTRIES)) fail("That file is too large to be a TabSplit group.");
   const members: Member[] = [];
   const known = new Set<string>();
   for (const raw of v.members as unknown[]) {
@@ -256,6 +257,8 @@ export function encodeShare(group: Group): string {
 export function decodeShare(payload: string): Group {
   let data: unknown;
   try {
+    // Nobody gets a link of this length from TabSplit. Unpacked it could fill the memory.
+    if (payload.length > 4 * SHARE_MAX_LENGTH) throw new Error("too long");
     data = JSON.parse(strFromU8(inflateSync(fromBase64Url(payload))));
   } catch {
     fail("This share link is incomplete or damaged. Ask for it again, or for the group as a file.");

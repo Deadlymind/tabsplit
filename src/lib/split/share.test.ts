@@ -29,6 +29,13 @@ describe("JSON export and import", () => {
     expect(restored).toEqual(g);
     expect(computeBalances(restored)).toEqual(computeBalances(g));
   });
+  it("opens its own backup, however long the list has grown", () => {
+    const group = sample();
+    const [entry] = group.entries;
+    const members = [...group.members, ...Array.from({ length: 120 }, (_, i) => ({ id: `x${i}`, name: `Guest ${i}` }))];
+    const long = { ...group, members, entries: Array.from({ length: 6000 }, (_, i) => ({ ...entry, id: `e${i}` })) };
+    expect(parseGroupFile(serializeGroup(long))).toEqual(long);
+  });
   it("rejects files that are not groups", () => {
     expect(() => parseGroupFile("not json")).toThrow(ImportError);
     expect(() => parseGroupFile("[1,2,3]")).toThrow(ImportError);

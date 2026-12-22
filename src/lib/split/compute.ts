@@ -1,4 +1,4 @@
-import { allocate, convertMinor, currencyDecimals, seedFromId } from "./money";
+import { allocate, convertMinor, currencyDecimals, MOST_MONEY, seedFromId } from "./money";
 import type { Balances, Entry, Group, ItemLine, Split } from "./types";
 
 export type Amounts = Record<string, number>;
@@ -211,8 +211,7 @@ export function validateEntry(entry: Entry, group: Pick<Group, "currency" | "mem
   const known = new Set(group.members.map((m) => m.id));
   if (!Number.isSafeInteger(entry.amount) || entry.amount <= 0) {
     issues.push({ code: "amount", message: "Enter an amount greater than zero." });
-  } else if (entry.amount > 1e13) {
-    // The same limit the saved data is checked against on the next visit.
+  } else if (entry.amount > MOST_MONEY) {
     issues.push({ code: "amount", message: "This amount is too large to save." });
   }
   if (entry.currency !== group.currency) {
@@ -220,7 +219,7 @@ export function validateEntry(entry: Entry, group: Pick<Group, "currency" | "mem
     else if (entry.amount > 0 && issues.length === 0) {
       // An entry that counts for nothing, or for more than can be stored, would change no balance without a word.
       const converted = convertMinor(entry.amount, entry.rate, currencyDecimals(entry.currency), currencyDecimals(group.currency));
-      if (converted === 0 || converted > 1e13) issues.push({ code: "rate", message: "At this rate the amount is too small or too large to count. Check the rate." });
+      if (converted === 0 || converted > MOST_MONEY) issues.push({ code: "rate", message: "At this rate the amount is too small or too large to count. Check the rate." });
     }
   }
   const payers = entry.payers.filter((p) => p.amount > 0);

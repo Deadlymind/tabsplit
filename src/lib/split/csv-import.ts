@@ -1,9 +1,9 @@
 import { t } from "../../i18n";
 import { CATEGORIES, guessCategory } from "./categories";
 import { splitShares } from "./compute";
-import { isDay } from "./dates";
+import { isLikelyDay } from "./dates";
 import { newId } from "./ids";
-import { allocate, CURRENCIES, convertMinor, currencyDecimals, isKnownCurrency, parseAmount, parseRate, seedFromId } from "./money";
+import { allocate, CURRENCIES, convertMinor, currencyDecimals, isKnownCurrency, MOST_MONEY, parseAmount, parseRate, seedFromId } from "./money";
 import type { Entry, Group, Member } from "./types";
 
 /**
@@ -148,7 +148,7 @@ export function readDay(cell: string, dayFirst: boolean): DateParts {
   const make = (y: string | number, m: string | number, d: string | number, unsure = false): DateParts => {
     const year = Number(y) < 100 ? 2000 + Number(y) : Number(y);
     const day = `${String(year).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-    return isDay(day) ? { day, unsure } : null;
+    return isLikelyDay(day) ? { day, unsure } : null;
   };
   const iso = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/.exec(cell);
   if (iso) return make(iso[1], iso[2], iso[3]);
@@ -348,7 +348,9 @@ export function buildEntries(table: Table, plan: Plan, group: Pick<Group, "membe
       continue;
     }
     const rate = currency === group.currency ? 1 : (parseRate(cell(cells, "rate"), plan.mark) ?? rates[currency]);
-    if (!rate || (currency !== group.currency && convertMinor(Math.abs(total), rate, decimals, currencyDecimals(group.currency)) === 0)) {
+    // At a wrong rate an entry would count for nothing, or for more than can be kept.
+    const counts = rate ? convertMinor(Math.abs(total), rate, decimals, currencyDecimals(group.currency)) : 0;
+    if (!rate || counts === 0 || counts > MOST_MONEY) {
       leave("rate");
       continue;
     }

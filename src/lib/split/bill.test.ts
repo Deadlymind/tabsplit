@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDish, type Bill, billInCurrency, billTotal, changeDish, giveTo, groupFromBill, readLines, removeDish, removePerson, serve, shareAmong, splitOf, toggleShare } from "./bill";
 import { computeBalances, computeEntry, validateEntry } from "./compute";
-import { sanitizeGroup } from "./share";
+import { parseGroupFile, sanitizeGroup, serializeGroup } from "./share";
 
 const people = [
   { id: "a", name: "Ana" },
@@ -99,6 +99,13 @@ describe("a bill on the table", () => {
     expect(computeBalances(group)).toEqual({ a: 2200, t: -1650, m: -550 });
     expect(sanitizeGroup(JSON.parse(JSON.stringify(group)))).toEqual(group);
     expect(splitOf({ ...done, dishes: [...done.dishes, { id: "d9", name: " ", amount: 0, members: [] }] }).items).toHaveLength(3);
+  });
+  it("can be read again however long it is", () => {
+    const everyone = people.map(({ id }) => id);
+    const dishes = Array.from({ length: 300 }, (_, i) => ({ id: `d${i}`, name: `Dish ${i}`, amount: 100 + i, members: everyone }));
+    const group = groupFromBill(bill({ dishes }), { name: "Banquet", emoji: "🍕", color: "coral" }, "2026-12-22", 5);
+    expect(sanitizeGroup(JSON.parse(JSON.stringify(group)), 0, true)).toEqual(group);
+    expect(parseGroupFile(serializeGroup(group))).toEqual(group);
   });
 });
 

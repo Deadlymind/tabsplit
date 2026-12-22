@@ -5,6 +5,9 @@ import { locale as selectedLocale } from "../../i18n";
  * (cents for USD, whole yen for JPY, fils for KWD), so sums never drift.
  */
 
+/** The largest amount. Everything that is saved keeps to it, because a group with more could not be read again. */
+export const MOST_MONEY = 1e13;
+
 export type CurrencyInfo = { code: string; name: string; decimals: number };
 
 export const CURRENCIES: CurrencyInfo[] = [

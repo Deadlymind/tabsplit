@@ -1,7 +1,7 @@
 "use client";
 
 import { FolderOpen, Trash2, X } from "lucide-react";
-import { type FormEvent, useId, useMemo, useState } from "react";
+import { type FormEvent, useId, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { removeKey, toast } from "@/kit";
 import { today } from "@/lib/split/ids";
@@ -54,7 +54,7 @@ function Person({ group, member, place }: { group: Group; member: Member; place:
       />
       {used ? (
         <span className="muted" translate="no">
-          {t("In {entries}", { entries: entryCount(entries) })}
+          {entries ? t("In {entries}", { entries: entryCount(entries) }) : t("In a repeating entry")}
         </span>
       ) : (
         <button
@@ -76,11 +76,12 @@ function Person({ group, member, place }: { group: Group; member: Member; place:
 
 function People({ group }: { group: Group }) {
   useLocale();
+  const field = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const add = (event: FormEvent) => {
     event.preventDefault();
     const next = name.trim();
-    if (!next) return;
+    if (!next) return field.current?.focus();
     if (group.members.some((member) => same(member.name, next))) return already(next);
     addMember(group.id, next);
     setName("");
@@ -95,7 +96,7 @@ function People({ group }: { group: Group }) {
         ))}
       </ul>
       <form className="people-add" onSubmit={add}>
-        <input className="control" value={name} maxLength={60} autoComplete="off" spellCheck={false} placeholder={t("Another name")} aria-label={t("Name of the person to add")} onChange={(event) => setName(event.target.value)} />
+        <input ref={field} className="control" value={name} maxLength={60} autoComplete="off" spellCheck={false} placeholder={t("Another name")} aria-label={t("Name of the person to add")} onChange={(event) => setName(event.target.value)} />
         <button type="submit" className="btn">
           Add
         </button>

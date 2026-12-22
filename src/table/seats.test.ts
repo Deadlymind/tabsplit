@@ -14,9 +14,10 @@ describe("seats around the table", () => {
   it("has a place for everyone, with room between the plates and beside the bill", () => {
     for (let count = 1; count <= MOST_AROUND; count += 1) {
       // The measures of table.css, in hundredths of the table: the plates, and the bill, which is wider while it is written.
+      // On a laptop with little height the table is 624 pixels wide, and the bill does not get narrower than 232 and 290.
       const states = [
-        { size: count <= 4 ? 20 : count <= 6 ? 17.2 : 15.2, bill: count <= 4 ? 40 : 36 },
-        { size: count <= 6 ? 15 : 12, bill: 39 },
+        { size: count <= 4 ? 20 : count <= 6 ? 17.2 : 15.2, bill: count <= 4 ? 40 : 37.2 },
+        { size: count <= 6 ? 15 : 12, bill: 46.5 },
       ];
       for (const { size, bill } of states) {
         const places = seats(count).map((angle) => at(angle, 50 - size / 2 - 2.2));

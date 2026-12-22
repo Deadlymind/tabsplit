@@ -9,6 +9,7 @@ import { toast, useCommands, useHistory } from "@/kit";
 import { APP_PATH } from "@/lib/site";
 import { type Bill, billTotal, groupFromBill, serve, shareAmong } from "@/lib/split/bill";
 import { today } from "@/lib/split/ids";
+import { MOST_MONEY } from "@/lib/split/money";
 import { addGroup } from "@/lib/store";
 import { useKept } from "@/lib/use-kept";
 import { BillTable } from "@/table/BillTable";
@@ -40,6 +41,10 @@ export function Hero() {
     }
     if (billTotal(bill) === 0) {
       toast(t("Write down what is on the bill first."), { id: "table" });
+      return;
+    }
+    if (billTotal(bill) > MOST_MONEY) {
+      toast(t("This amount is too large to save."), { id: "table" });
       return;
     }
     const people = bill.people.map((person, i) => ({ ...person, name: person.name.trim() || t("Person {number}", { number: i + 1 }) }));

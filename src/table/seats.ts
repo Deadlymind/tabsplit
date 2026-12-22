@@ -6,7 +6,7 @@ export const MOST_IN_A_FORM = 6;
 export const MOST_IN_THE_MIDDLE = 8;
 
 /** Degrees above (−) and below (+) the middle of one side. Nobody sits at the top or the bottom, where the bill lies. */
-const SIDE: readonly (readonly number[])[] = [[], [0], [-35, 35], [-42, 0, 42], [-50, -17, 17, 50]];
+const SIDE: readonly (readonly number[])[] = [[], [0], [-35, 35], [-38, 0, 38], [-44, -15, 15, 44]];
 
 /** The angle of every seat, clockwise from the top left. Zero degrees is on the right. */
 export function seats(count: number): number[] {

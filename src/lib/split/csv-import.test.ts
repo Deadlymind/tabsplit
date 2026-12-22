@@ -50,7 +50,18 @@ describe("days", () => {
     expect(readDay("8 Oct 2026", true)?.day).toBe("2026-10-08");
     expect(readDay("October 8, 2026", true)?.day).toBe("2026-10-08");
     expect(readDay("31/02/2026", true)).toBeNull();
+    expect(readDay("0202-10-08", true)).toBeNull();
     expect(readDay("soon", true)).toBeNull();
+  });
+});
+
+describe("amounts that cannot be meant", () => {
+  it("are left out with the reason, so that the group can always be read again", () => {
+    const list = "Date,What,Amount,Currency,Paid by\n2026-10-08,Bread,3.00,EUR,Ana\n2026-10-08,Villa,90000000000.00,USD,Ana\n2026-10-08,Island,99999999999999.00,EUR,Tom";
+    const { group, left } = bring(list, empty(), { rates: { USD: 900 } });
+    expect(reasons(left)).toEqual(["3 rate", "4 amount"]);
+    expect(group.entries.map((entry) => entry.description)).toEqual(["Bread"]);
+    expect(() => sanitizeGroup(group, 0, true)).not.toThrow();
   });
 });
 

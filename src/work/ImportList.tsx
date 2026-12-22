@@ -38,9 +38,10 @@ const WHY: Record<LeftReason, () => string> = {
   nothing: () => t("nobody owes anything for it"),
   known: () => t("already in the group"),
 };
-/** Rows of the list to look at while choosing the columns, and entries in the preview. */
+/** Rows of the list to look at while choosing the columns, entries in the preview, and lines that are left out. */
 const ROWS = 3;
 const PREVIEW = 6;
+const LEFT = 100;
 
 type Props = {
   list: string;
@@ -150,6 +151,10 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
   const count = result.entries.length;
   const label = plural(count, "Add {count} entry", "Add {count} entries");
   const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  // A list that does not name its currency goes along with the group, until another one is chosen for it.
+  const follow = (currency: string) => {
+    if (plan.roles.currency === undefined && plan.currency === base.currency) setPlan({ ...plan, currency });
+  };
 
   const add = () => {
     if (!count) return;
@@ -185,7 +190,16 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
       <div className="list-into">
         <div className="field">
           <label htmlFor={`${id}-into`}>Put it into</label>
-          <select id={`${id}-into`} className="control" value={target} onChange={(event) => setTarget(event.target.value)}>
+          <select
+            id={`${id}-into`}
+            className="control"
+            value={target}
+            onChange={(event) => {
+              const to = event.target.value;
+              follow(groups.find((group) => group.id === to)?.currency ?? homeCurrency);
+              setTarget(to);
+            }}
+          >
             <option value="">A new group</option>
             {groups.map((group) => (
               <option key={group.id} value={group.id} translate="no">
@@ -200,7 +214,14 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
               <label htmlFor={`${id}-title`}>What is it called?</label>
               <input id={`${id}-title`} className="control" value={title} maxLength={80} autoComplete="off" onChange={(event) => setTitle(event.target.value)} />
             </div>
-            <CurrencyField label={t("Currency of the group")} value={homeCurrency} onChange={setHomeCurrency} />
+            <CurrencyField
+              label={t("Currency of the group")}
+              value={homeCurrency}
+              onChange={(currency) => {
+                follow(currency);
+                setHomeCurrency(currency);
+              }}
+            />
           </>
         )}
       </div>
@@ -291,12 +312,12 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
         <section>
           <h3>Who is who</h3>
           <ul className="list-people">
-            {names.map((one) => (
+            {names.map((one, i) => (
               <li key={one}>
-                <label htmlFor={`${id}-who-${one}`} data-user-content="">
+                <label htmlFor={`${id}-who-${i}`} data-user-content="">
                   {one}
                 </label>
-                <select id={`${id}-who-${one}`} className="control" value={people[one] ?? own.members.find((member) => same(member.name, one))?.id ?? ""} onChange={(event) => setPeople({ ...people, [one]: event.target.value })}>
+                <select id={`${id}-who-${i}`} className="control" value={people[one] ?? own.members.find((member) => same(member.name, one))?.id ?? ""} onChange={(event) => setPeople({ ...people, [one]: event.target.value })}>
                   {/* The same name is the same person: two of them would be hard to tell apart. */}
                   {!own.members.some((member) => same(member.name, one)) && <option value="">A new person</option>}
                   {own.members.map((member) => (
@@ -315,7 +336,7 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
         <h3>What will be added</h3>
         {count === 0 ? (
           <p id={`${id}-none`} className="problem">
-            {known && known === result.left.length ? t("Everything in this list is already in the group.") : t("No line can be read yet. Choose the columns with the date, the amount and who paid.")}
+            {known ? t("Every line that can be read is already in the group.") : t("No line can be read yet. Choose the columns with the date, the amount and who paid.")}
           </p>
         ) : (
           <ul className="list-preview">
@@ -338,12 +359,13 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
           <details className="list-left">
             <summary translate="no">{plural(result.left.length, "{count} line is left out", "{count} lines are left out")}</summary>
             <ul>
-              {result.left.slice(0, 100).map((line) => (
+              {result.left.slice(0, LEFT).map((line) => (
                 <li key={line.line} translate="no">
                   <span>{t("Line {number}", { number: line.line.toLocaleString(locale()) })}</span> <span>{line.text}</span> <b>{WHY[line.why]()}</b>
                 </li>
               ))}
             </ul>
+            {result.left.length > LEFT && <p className="hint">{t("and {count} more", { count: (result.left.length - LEFT).toLocaleString(locale()) })}</p>}
           </details>
         )}
         {(known > 0 || again) && (
