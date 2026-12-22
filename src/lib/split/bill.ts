@@ -107,7 +107,7 @@ export function readLines(text: string, decimals: number): Pick<ItemLine, "name"
 /** The same bill in another currency: what was typed stays, whether that one has cents or not. */
 export function billInCurrency(bill: Bill, currency: string): Bill {
   const move = (value: number) => sameFigures(value, bill.currency, currency);
-  return { ...bill, currency, tax: move(bill.tax), tip: move(bill.tip), dishes: bill.dishes.map((dish) => ({ ...dish, amount: dish.amount })) };
+  return { ...bill, currency, tax: move(bill.tax), tip: move(bill.tip), dishes: bill.dishes.map((dish) => ({ ...dish, amount: move(dish.amount) })) };
 }
 
 export const removeDish = <T extends Pick<Bill, "dishes">>(bill: T, dishId: string): T => ({ ...bill, dishes: bill.dishes.filter((dish) => dish.id !== dishId) });

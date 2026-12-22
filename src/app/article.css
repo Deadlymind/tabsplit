@@ -5,7 +5,6 @@
   padding-block: clamp(28px, 5vw, 76px) clamp(72px, 9vw, 130px);
 }
 .article h1 {
-  white-space: nowrap;
   font-size: clamp(2.6rem, 1.7rem + 3.4vw, 4.6rem);
 }
 .article-head {

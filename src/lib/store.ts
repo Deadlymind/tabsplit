@@ -141,7 +141,7 @@ function ensureLoaded() {
   state = read();
   window.addEventListener("storage", (event) => {
     // The key is null when everything of the site was cleared at once.
-    if (event.key !== null) return;
+    if (event.key !== STORAGE_KEY && event.key !== null) return;
     adopt();
     tell();
   });
@@ -458,12 +458,12 @@ export function importGroup(incoming: Group, mode: ImportMode): string {
   const existing = getGroups().find((g) => g.id === incoming.id);
   const name = groupName(incoming);
   if (existing && (mode === "merge" || mode === "replace")) {
-    const next = (now: Group) => (mode === "merge" ? { ...mergeGroups(now, incoming), entries: incoming.entries } : { ...incoming, updatedAt: Date.now() });
+    const next = (now: Group) => (mode === "merge" ? mergeGroups(now, incoming) : { ...incoming, updatedAt: Date.now() });
     commit((groups) => groups.map((g) => (g.id === existing.id ? next(g) : g)), () => t(mode === "merge" ? "Groups merged" : "Group replaced"));
     return existing.id;
   }
   const source = existing ? displayGroup(incoming) : incoming;
-  const added: Group = existing ? { ...source, id: existing.id, name: `${source.name} ${t("(copy)")}` } : incoming;
+  const added: Group = existing ? { ...source, id: newId(), name: `${source.name} ${t("(copy)")}` } : incoming;
   commit((groups) => [added, ...groups], () => t("{name} added", { name }));
   return added.id;
 }

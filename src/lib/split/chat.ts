@@ -27,7 +27,7 @@ export function chatText(group: Group, withBalances = false): string {
   if (!payments.length) lines.push(t("Everyone is settled up."));
   else {
     lines.push(plural(payments.length, "{count} payment settles everything", "{count} payments settle everything"));
-    for (const { from, to, amount } of payments.slice(1)) lines.push(t("{from} pays {to} {amount}", { from: name(from), to: name(to), amount: money(amount) }));
+    for (const { from, to, amount } of payments) lines.push(t("{from} pays {to} {amount}", { from: name(from), to: name(to), amount: money(amount) }));
   }
   return lines.join("\n");
 }

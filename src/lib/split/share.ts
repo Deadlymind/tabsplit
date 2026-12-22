@@ -74,7 +74,7 @@ function sanitizeSplit(v: unknown, known: Set<string>): Split {
     case "percent":
       return { type: "percent", percents: amountMap(v.percents, known) };
     case "shares":
-      return { type: "shares", shares: Object.fromEntries(Object.entries(amountMap(v.shares, known)).map(([k, n]) => [k, Math.ceil(n / 100) * 100])) };
+      return { type: "shares", shares: amountMap(v.shares, known) };
     case "itemized": {
       if (!Array.isArray(v.items) || v.items.length > MAX_ITEMS) fail("A receipt in this file is not valid.");
       const items: ItemLine[] = (v.items as unknown[]).map((raw) => {

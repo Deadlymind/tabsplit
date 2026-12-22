@@ -223,7 +223,7 @@
 }
 @media (max-width: 340px) {
   .proof {
-    font-size: 1.1rem;
+    font-size: 0.8rem;
   }
   .proof thead th {
     font-size: 0.76rem;

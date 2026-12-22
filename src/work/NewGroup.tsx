@@ -33,7 +33,7 @@ export function NewGroup() {
   }, [people]);
 
   const named = people.filter((one) => one.name.trim());
-  const plain = (name: string) => name.trim();
+  const plain = (name: string) => name.trim().toLocaleLowerCase();
   const twice = named.find((one, i) => named.some((other, j) => j < i && plain(other.name) === plain(one.name)));
   const problem = twice ? t("There are two people called {name}. Give one of them a longer name.", { name: twice.name.trim() }) : named.length < 2 ? t("Write at least two names, one on each plate.") : null;
 

@@ -150,7 +150,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 500 1.0625rem/1.55 var(--text);
-  font-variant-numeric: proportional-nums;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
 main {

@@ -262,7 +262,7 @@ export function draftIssues(d: Draft, group: Group): Issue[] {
   const begins = d.every !== "" && d.kind !== "transfer" && !ruleOf(group, d.id);
   if (!isLikelyDay(d.date)) issues.push({ code: "date", message: "Choose a date." });
   // The rule adds the entry itself: with an end before the first day there would be no entry at all.
-  else if (begins && d.until === "never" && !(isLikelyDay(d.until) && d.until >= d.date)) issues.push({ code: "until", message: "The last day lies before the first one. Choose a later one." });
+  else if (begins && d.until && !(isLikelyDay(d.until) && d.until >= d.date)) issues.push({ code: "until", message: "The last day lies before the first one. Choose a later one." });
   return issues;
 }
 

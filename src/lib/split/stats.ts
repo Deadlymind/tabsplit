@@ -121,6 +121,7 @@ export function filterEntries(group: Group, filter: EntryFilter): Entry[] {
         e.description,
         e.note ?? "",
         ...e.payers.map((p) => names.get(p.memberId) ?? ""),
+        ...(e.split.type === "itemized" ? e.split.items.map((i) => i.name) : []),
       ]
         .join(" ")
         .toLowerCase();
