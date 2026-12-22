@@ -363,12 +363,15 @@ input.plate-name:focus-visible {
 .slip-fields {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 5.4em;
-  gap: 10px;
+  gap: 5px;
   align-items: end;
-  margin-bottom: 14px;
+  margin: 0 -8px 14px;
 }
 .slip-fields .control {
-  padding-inline-start: 11px;
+  padding-inline-start: 9px;
+}
+.slip-fields input {
+  padding-inline-end: 9px;
 }
 .slip-add {
   display: inline-flex;
