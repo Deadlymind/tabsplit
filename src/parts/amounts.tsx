@@ -1,7 +1,9 @@
 "use client";
 
 import { type ComponentProps, useState } from "react";
-import { currencyDecimals, decimalMark, normalizeNumberInput, parseAmount, parseRate, toFieldText } from "@/lib/split/money";
+import { t } from "@/i18n";
+import { toast } from "@/kit";
+import { currencyDecimals, decimalMark, normalizeNumberInput, parseAmount, parseRate, toFieldText, wasRounded } from "@/lib/split/money";
 import { useLocale } from "@/use-locale";
 
 type InputProps = Omit<ComponentProps<"input">, "value" | "onChange">;
@@ -45,15 +47,29 @@ function Typed({ value, onValue, read, write, className = "control", onBlur, ...
 }
 
 /** An amount in minor units of a currency. With `percentOf`, "10%" stands for that part of it. */
-export function MoneyInput({ currency, percentOf, ...props }: Props & { currency: string; percentOf?: number }) {
+export function MoneyInput({ currency, percentOf, onBlur, ...props }: Props & { currency: string; percentOf?: number }) {
   const decimals = currencyDecimals(currency);
+  const amount = toFieldText(props.value, decimals);
   const read = (text: string) => {
     const percent = percentOf === undefined ? null : /^\s*([\d.,\s]+)[%٪]\s*$/.exec(normalizeNumberInput(text));
     if (!percent || percentOf === undefined) return parseAmount(text, decimals);
     const part = parseRate(percent[1]);
     return part === null || part > 1000 ? null : Math.floor((percentOf * Math.round(part * 100) + 5000) / 10_000);
   };
-  return <Typed placeholder={toFieldText(0, decimals)} {...props} read={read} write={(value) => toFieldText(value, decimals)} />;
+  return (
+    <Typed
+      placeholder={toFieldText(0, decimals)}
+      {...props}
+      read={read}
+      write={(value) => toFieldText(value, decimals)}
+      onBlur={(event) => {
+        const typed = event.target.value.trim();
+        // "1.234" is a thousand to a German and a little more than one here: the field must not change without a word.
+        if (!/[%٪]/.test(typed) && wasRounded(typed, decimals)) toast(t("“{typed}” was rounded to {amount}.", { typed, amount }), { id: "rounded" });
+        onBlur?.(event);
+      }}
+    />
+  );
 }
 
 /** A percentage or a number of shares, kept in hundredths: 12.5 is 1250. */

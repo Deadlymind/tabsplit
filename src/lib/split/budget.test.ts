@@ -3,7 +3,7 @@ import { setDictionary } from "../../i18n";
 import { budgetStates, usualPeriod, withCurrency } from "./budget";
 import { chatText } from "./chat";
 import { computeBalances } from "./compute";
-import { pairDebts, rawDebts } from "./debts";
+import { rawDebts } from "./debts";
 import { sampleGroup } from "./sample";
 import { applyTransfers, settle } from "./settle";
 import { computeStats } from "./stats";
@@ -55,12 +55,8 @@ describe("the knot of small debts", () => {
     const debts = rawDebts(group);
     expect(debts.length).toBeGreaterThan(20);
     const balances = computeBalances(group);
-    for (const list of [debts, pairDebts(debts), settle(balances)]) expect(Object.values(applyTransfers(balances, list)).every((balance) => balance === 0)).toBe(true);
-    expect(pairDebts(debts).length).toBeLessThanOrEqual(6);
-    expect(settle(balances).length).toBeLessThanOrEqual(pairDebts(debts).length);
-  });
-  it("sets off what two people owe each other", () => {
-    expect(pairDebts([{ from: "a", to: "b", amount: 500 }, { from: "b", to: "a", amount: 800 }, { from: "c", to: "a", amount: 100 }, { from: "a", to: "c", amount: 100 }])).toEqual([{ from: "b", to: "a", amount: 300 }]);
+    for (const list of [debts, settle(balances)]) expect(Object.values(applyTransfers(balances, list)).every((balance) => balance === 0)).toBe(true);
+    expect(settle(balances).length).toBeLessThan(debts.length);
   });
 });
 

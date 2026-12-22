@@ -161,19 +161,23 @@ export function draftFromQuick(quick: QuickEntry, group: Group): Draft {
   const amount = quick.amount ?? 0;
   const base = newDraft(group, quick.kind);
   const paid = allocate(amount, quick.payers.map(() => 1));
+  const ids = group.members.map((member) => member.id);
+  const payerId = quick.payers[0] ?? base.payerId;
+  // "With Tom" and "for all but me" are about whoever paid, also when that is a guess.
+  const people = quick.payerToo === null ? quick.people : ids.filter((id) => (id === payerId ? quick.payerToo : (quick.people?.includes(id) ?? !quick.payerToo)));
   return newDraft(group, quick.kind, {
     description: quick.description,
     amount,
     currency: quick.currency,
     rate: lastRate(group, quick.currency),
     category: likelyCategory(group, quick.description),
-    payerId: quick.payers[0] ?? base.payerId,
+    payerId,
     payerMode: quick.kind !== "transfer" && quick.payers.length > 1 ? "multi" : "single",
     payerAmounts: Object.fromEntries(quick.payers.map((id, i) => [id, paid[i]])),
     ...(quick.to ? { toId: quick.to } : {}),
     ...(quick.day ? { date: quick.day } : {}),
-    ...(quick.people ? { equalMembers: quick.people } : {}),
-    ...(quick.weights ? { splitType: "shares" as const, shares: Object.fromEntries((quick.people ?? group.members.map((member) => member.id)).map((id) => [id, Math.round((quick.weights?.[id] ?? 1) * 100)])) } : {}),
+    ...(people ? { equalMembers: people } : {}),
+    ...(quick.weights ? { splitType: "shares" as const, shares: Object.fromEntries((people ?? ids).map((id) => [id, quick.weights?.[id] ?? 100])) } : {}),
     every: quick.kind === "transfer" ? "" : (quick.every ?? ""),
   });
 }

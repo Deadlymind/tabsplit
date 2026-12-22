@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { computeBalances } from "./compute";
-import { balanceRows, entryRows, fileStem, groupSheets, settlementRows, toCsv, toXlsx } from "./export";
+import { balanceRows, entryRows, groupSheets, settlementRows, toCsv, toXlsx } from "./export";
 import { sampleGroup } from "./sample";
 import {
   ImportError,
@@ -181,10 +181,6 @@ describe("CSV and XLSX", () => {
     expect(sheet).toContain("Seafood dinner");
     expect(sheet).toContain("<v>133.48</v>");
     expect(sheet).toContain("Pastéis de nata");
-  });
-  it("makes safe file names", () => {
-    expect(fileStem("Lisbon long weekend!")).toBe("lisbon-long-weekend");
-    expect(fileStem("🏖️")).toBe("group");
   });
 });
 

@@ -227,7 +227,8 @@ export function useTimeline(): { undo?: Words; redo?: Words } {
 }
 
 /** False while the last change could not be written into the storage of the browser. */
-export const useStored = (): boolean => useSyncExternalStore(subscribe, () => stored, () => true);
+export const isStored = (): boolean => stored;
+export const useStored = (): boolean => useSyncExternalStore(subscribe, isStored, () => true);
 
 /** Lets the UI show a message when the browser refuses to store data. */
 export function onSaveFailed(handler: (message: string) => void) {

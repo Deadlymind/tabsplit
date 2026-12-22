@@ -215,6 +215,11 @@ test("one line knows strangers, transfers and other currencies, and waits for wh
   await expect(balance(page, "Zoe is all square")).toBeVisible();
   await expect(slip(page)).toContainText("€1,242.48 spent");
 
+  // A small sum and uneven shares: everybody's part is there to read before it is saved.
+  await line(page).fill("groceries 4 x 10 Maya for Maya, Jonas x2 and Priya");
+  await expect(read).toContainText("€40.00");
+  await expect(read).toContainText("Maya €10.00, Jonas €20.00, Priya €10.00");
+
   // Another currency needs a rate: the form opens with all that was understood.
   await line(page).fill("museum $30 Theo");
   await page.keyboard.press("Enter");
@@ -302,6 +307,11 @@ test("splits by amounts, percent and shares add up before they are saved", async
   await page.locator("body").press("n");
   const dialog = form(page);
   await page.keyboard.type("Boat");
+  // A thousand in German is a little more than one in English: the field does not change without a word.
+  await dialog.getByRole("textbox", { name: "How much?" }).fill("1.234");
+  await page.keyboard.press("Tab");
+  await expect(dialog.getByRole("textbox", { name: "How much?" })).toHaveValue("1.23");
+  await expect(page.getByText("“1.234” was rounded to 1.23.")).toBeVisible();
   await dialog.getByRole("textbox", { name: "How much?" }).fill("100");
   await dialog.getByRole("radio", { name: "Amounts" }).check({ force: true });
   await dialog.locator(".split").getByRole("textbox", { name: "Maya" }).fill("40");
@@ -507,6 +517,33 @@ test("two tabs show the same groups, and neither wipes what the other has saved"
   await page.keyboard.press("Enter");
   await expect(slip(other)).toContainText("€1,248.48 spent");
   expect((await kept(page))[0].entries).toHaveLength(15);
+});
+
+test("nothing is called saved while the browser refuses to store it", async ({ page }) => {
+  await open(page, "/app/?sample=1");
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key: string, value: string) {
+      if (key === "tabsplit:v1" && document.documentElement.dataset.full) throw new DOMException("full", "QuotaExceededError");
+      set.call(this, key, value);
+    };
+    document.documentElement.dataset.full = "yes";
+  });
+  await line(page).fill("pizza 9 Maya");
+  await page.keyboard.press("Enter");
+  await expect(slip(page)).toContainText("€1,233.48 spent");
+  const warning = page.locator(".not-stored");
+  await expect(warning).toContainText("Could not save to this device.");
+  await expect(page.getByText("Expense added")).toHaveCount(0);
+  expect(await kept(page)).toEqual([]);
+  await picture(page, "tabsplit-not-stored");
+  // As soon as there is room again, everything is stored and the warning goes.
+  await page.evaluate(() => delete document.documentElement.dataset.full);
+  await line(page).fill("tram 3 Theo");
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Expense added")).toBeVisible();
+  await expect(warning).toBeHidden();
+  expect((await kept(page))[0].entries).toHaveLength(14);
 });
 
 test("everything that is stored goes with one button, and comes back with another", async ({ page }) => {

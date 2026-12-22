@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "../../i18n";
-import { computeBalances, validateEntry } from "./compute";
+import { computeBalances, computeEntry, validateEntry } from "./compute";
 import { draftAmount, draftFromCopy, draftFromEntry, draftFromQuick, draftIssues, entryFromDraft, inCurrency, lastRate, likelyCategory, newDraft, repeatFrom, ruleOf, saveDraft } from "./draft";
 import { readQuick } from "./quick-entry";
 import { addDue } from "./repeat";
@@ -77,6 +77,20 @@ describe("one line becomes an entry", () => {
     expect(entryFromDraft(quick("tea £4 Priya"), group)).toMatchObject({ currency: "GBP", rate: 1.17, amount: 400 });
     // A currency that is new needs a rate first, and says so.
     expect(validateEntry(entryFromDraft(quick("tea $4 Priya"), group), group).map((issue) => issue.code)).toEqual(["rate"]);
+  });
+  it("with what everybody owes for it", () => {
+    const owed = (line: string) => computeEntry(entryFromDraft(quick(line), group), group).shares;
+    expect(owed("groceries 40 Maya for Maya, Jonas x2 and Priya")).toEqual({ "m-maya": 1000, "m-jonas": 2000, "m-priya": 1000 });
+    expect(owed("groceries 50 Maya, Jonas x1.5")).toEqual({ "m-maya": 2000, "m-jonas": 3000 });
+    expect(owed("pizza 24 Maya for all but me")).toEqual({ "m-jonas": 800, "m-priya": 800, "m-theo": 800 });
+  });
+  it("with the one who is guessed to have paid, where the line speaks of them", () => {
+    const { payerId } = newDraft(group);
+    const other = group.members.find((member) => member.id !== payerId)!;
+    const who = (line: string) => computeEntry(entryFromDraft(quick(line), group), group).shares;
+    expect(who(`pizza 24 with ${other.name}`)).toEqual({ [payerId]: 1200, [other.id]: 1200 });
+    expect(who("pizza 24 for me")).toEqual({ [payerId]: 2400 });
+    expect(Object.keys(who("pizza 24 for all but me"))).toEqual(group.members.map((member) => member.id).filter((id) => id !== payerId));
   });
   it("with two people who both paid", () => {
     const entry = entryFromDraft(quick("tickets 60.01 Maya and Jonas paid"), group);

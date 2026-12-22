@@ -18,7 +18,6 @@
   --on-olive: #ffffff;
   --mustard: #dfa21c;
   --mustard-wash: #fbe9bd;
-  --on-mustard: #2c1512;
   --shade: 44 21 18;
 
   /* The cloth. A group can have one in another colour. */
@@ -418,9 +417,6 @@ svg {
   min-height: 40px;
   padding: 6px 17px;
   font-size: 0.97rem;
-}
-.btn-quiet {
-  border-color: transparent;
 }
 .btn-danger {
   border-color: var(--red-ink);

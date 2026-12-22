@@ -1,6 +1,8 @@
-import { addDays, daysBetween, isDay, weekday } from "./dates";
-import { CURRENCIES, currencyDecimals, decimalMark, normalizeNumberInput, parseAmount } from "./money";
-import { quickWords } from "./quick-words";
+import { addDays, weekday } from "./dates";
+import { normalizeNumberInput } from "./money";
+import { calendarWords, dateInFigures, nearestYear } from "./quick-day";
+import { findMoney } from "./quick-money";
+import { plain, quickWords } from "./quick-words";
 import type { EntryKind, Every, Group } from "./types";
 
 /**
@@ -18,7 +20,12 @@ export type QuickEntry = {
   payers: string[];
   /** Who it is for. Null when nobody is named: then it is for everyone. */
   people: string[] | null;
-  /** "Tom x2" */
+  /**
+   * Whether the one who paid takes part, when that was said and nobody is named as the payer: "pizza 24 with Tom",
+   * "for me", "for all but me". Null when the line does not say.
+   */
+  payerToo: boolean | null;
+  /** "Tom x2", in hundredths of a share. Everybody else has one share. */
   weights: Record<string, number> | null;
   /** For a repayment: who gets the money. */
   to: string | null;
@@ -33,85 +40,6 @@ export type QuickEntry = {
 
 type Token = { text: string; plain: string; from: number; to: number; used?: QuickPart | "word" };
 
-/** Lower case and without accents, so that "zoe" finds "Zoë". */
-const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("’", "'").replaceAll("ı", "i").replaceAll("ß", "ss");
-
-const SYMBOLS: Record<string, string> = { "€": "EUR", "£": "GBP", "¥": "JPY", "₹": "INR", "₩": "KRW", "₺": "TRY", "₴": "UAH", "₫": "VND", "₪": "ILS", "₱": "PHP", "฿": "THB", "₦": "NGN", "৳": "BDT", "zł": "PLN", "kč": "CZK", "r$": "BRL", $: "USD" };
-const SHARED: Record<string, string[]> = { $: ["USD", "CAD", "AUD", "NZD", "SGD", "HKD", "TWD", "MXN", "ARS", "CLP", "COP"], "¥": ["JPY", "CNY"], kr: ["SEK", "NOK", "DKK", "ISK"] };
-const CODES = new Set(CURRENCIES.map((currency) => currency.code));
-
-/** The currency a sign stands for. A dollar sign means the dollar of the group, if it has one. */
-function currencyOf(sign: string, home: string): string | null {
-  const low = sign.toLowerCase();
-  if (SHARED[low]?.includes(home)) return home;
-  if (SYMBOLS[low]) return SYMBOLS[low];
-  const code = sign.toUpperCase();
-  return CODES.has(code) ? code : null;
-}
-
-const NUMBER = /\d+(?:[.,'’\u00a0\u202f]\d+)*/g;
-const SIGN = String.raw`[€£¥₹₩₺₴₫₪₱฿₦৳$]|R\$`;
-
-type Money = { from: number; to: number; amount: number; currency: string; score: number };
-
-/** Finds the number that is the price: the one with a currency, else the one that is not counting anything. */
-function findMoney(line: string, home: string, taken: (from: number, to: number) => boolean, nameAt: (index: number) => boolean, words: Set<string>): Money | null {
-  const mark = decimalMark();
-  let best: Money | null = null;
-  // Thousands with a space, as they are written in French, Polish or Russian: "1 200 Ana".
-  const text = mark === "," ? line.replace(/(\d) (?=\d{3}(?!\d))/g, "$1\u00a0") : line;
-  for (const match of text.matchAll(NUMBER)) {
-    let from = match.index;
-    let to = from + match[0].length;
-    if (taken(from, to)) continue;
-    const before = text.slice(0, from);
-    const after = text.slice(to);
-    const signBefore = new RegExp(`(${SIGN}|(?<![\\p{L}])[A-Z]{3})\\s?$`, "u").exec(before);
-    const signAfter = new RegExp(`^\\s?(${SIGN}|zł|Kč|kr|[A-Za-z]{3}(?![\\p{L}\\p{N}]))`, "u").exec(after);
-    const currency = (signBefore && currencyOf(signBefore[1], home)) || (signAfter && currencyOf(signAfter[1], home)) || null;
-    if (currency && signBefore && currencyOf(signBefore[1], home)) from -= signBefore[0].length;
-    else if (currency && signAfter) to += signAfter[0].length;
-    // "7up", "A4", "x2" and "10%" are not prices.
-    else if (/[\p{L}]$/u.test(before) || /^(?:[\p{L}%°:]|\s?%)/u.test(after)) continue;
-    const amount = parseAmount(match[0], currencyDecimals(currency ?? home), mark);
-    if (amount === null || amount === 0) continue;
-    const next = /^[\s,;.]*([\p{L}\p{M}&'’]+)?/u.exec(text.slice(to));
-    const free = !next?.[1] || nameAt(to + next[0].length - next[1].length) || words.has(plain(next[1]));
-    const score = (currency ? 4 : 0) + (/[.,]\d{1,2}$/.test(match[0]) ? 2 : 0) + (free ? 1 : 0);
-    if (!best || score >= best.score) best = { from, to, amount, currency: currency ?? home, score };
-  }
-  return best;
-}
-
-/** Names of the months and days in the language of the page and in English, without the short ones that are also words. */
-function calendarWords(lang: string): { months: Map<string, number>; days: Map<string, number> } {
-  const months = new Map<string, number>();
-  const days = new Map<string, number>();
-  for (const one of new Set(["en", lang])) {
-    for (let i = 0; i < 12; i += 1) {
-      const date = new Date(Date.UTC(2026, i, 15));
-      for (const month of ["long", "short"] as const) {
-        const written = new Intl.DateTimeFormat(one, { month, day: "numeric", timeZone: "UTC" }).formatToParts(date).find((part) => part.type === "month")?.value;
-        const word = plain(written ?? "").replace(/\.$/, "");
-        if (word.length >= 3 && !/\d/.test(word)) months.set(word, i + 1);
-      }
-    }
-    for (let i = 0; i < 7; i += 1) {
-      // The fourth of January 2026 was a Sunday.
-      const word = plain(new Intl.DateTimeFormat(one, { weekday: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, 4 + i))));
-      if (word.length >= 3) days.set(word, i);
-    }
-  }
-  return { months, days };
-}
-
-/** The year is left out when people write a date. The nearest one is meant, and rarely one far ahead. */
-function nearestYear(month: number, day: number, today: string): string | null {
-  const year = Number(today.slice(0, 4));
-  const found = [year - 1, year, year + 1].map((y) => `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`).filter((one) => isDay(one) && daysBetween(today, one) <= 31);
-  return found.at(-1) ?? null;
-}
-
 export function readQuick(input: string, group: Pick<Group, "members" | "currency">, options: { today: string; lang?: string }): QuickEntry {
   const { today, lang = "en" } = options;
   const words = quickWords(lang);
@@ -125,6 +53,18 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
   const matches = (at: number, phrase: string) => {
     const parts = plain(phrase).split(" ");
     return parts.every((part, i) => tokens[at + i] && !tokens[at + i].used && tokens[at + i].plain === part) ? parts.length : 0;
+  };
+  /** The places of the words of a phrase, also with the price between them: "got 40 back". */
+  const apart = (at: number, phrase: string): number[] => {
+    const places: number[] = [];
+    let i = at;
+    for (const part of plain(phrase).split(" ")) {
+      while (places.length && tokens[i]?.used === "amount") i += 1;
+      if (!tokens[i] || tokens[i].used || tokens[i].plain !== part) return [];
+      places.push(i);
+      i += 1;
+    }
+    return places;
   };
   /** How many tokens one of the phrases takes up here. The longest wins. */
   const says = (at: number, phrases: readonly string[] = []) => Math.max(0, ...phrases.map((phrase) => matches(at, phrase)));
@@ -159,17 +99,20 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     if (part !== "word") read.push({ part, text: line.slice(tokens[at].from, tokens[at + count - 1].to), from: tokens[at].from });
   };
 
+  const keywords = new Set([...words.for, ...words.with, ...words.by, ...words.paid, ...words.and, ...words.but, ...(words.on ?? []), ...words.all, ...words.today, ...words.yesterday].map(plain));
+  const moneyBeside = (other?: Token) =>
+    findMoney(line, group.currency, {
+      taken: (from, to) => tokens.some((token) => (token.used || token === other) && token.from < to && token.to > from),
+      nameAt: (index) => tokens.some((token, i) => token.from === index && nameAt(i) !== null),
+      known: (word) => keywords.has(plain(word)),
+    });
+
   // 1. The day, because it can hold a number.
   let day: string | null = null;
   const calendar = calendarWords(lang);
   for (let at = 0; at < tokens.length && !day; at += 1) {
     const numberAt = (i: number) => (tokens[i] && /^\d{1,2}(?:st|nd|rd|th|\.|er)?$/.test(tokens[i].plain) ? Number.parseInt(tokens[i].plain, 10) : 0);
     const monthAt = (i: number) => (tokens[i] && !nameAt(i) ? (calendar.months.get(tokens[i].plain) ?? 0) : 0);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(tokens[at].plain) && isDay(tokens[at].plain)) {
-      day = tokens[at].plain;
-      take(at, 1, "day");
-      break;
-    }
     const wordsForYesterday = says(at, words.yesterday);
     const wordsForToday = says(at, words.today);
     if (wordsForYesterday || wordsForToday) {
@@ -179,6 +122,13 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     }
     const lead = says(at, words.on);
     const start = at + lead;
+    const figures = tokens[start] ? dateInFigures(tokens[start].plain, line[tokens[start].to] === ".", today, lang) : null;
+    // What can be a price as well is a date only beside another price: "dinner 45 Mira 24.12."
+    if (figures && (figures.sure || (moneyBeside(tokens[start])?.score ?? 0) >= 1)) {
+      day = figures.day;
+      take(at, lead + 1, "day");
+      break;
+    }
     const [d, m, step] = monthAt(start + 1) && numberAt(start) ? [numberAt(start), monthAt(start + 1), 2] : monthAt(start) && numberAt(start + 1) ? [numberAt(start + 1), monthAt(start), 2] : [0, 0, 0];
     const dated = step ? nearestYear(m, d, today) : null;
     if (dated) {
@@ -207,14 +157,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
   }
 
   // 2. The amount.
-  const keywords = new Set([...words.for, ...words.with, ...words.by, ...words.paid, ...words.and, ...words.but, ...(words.on ?? []), ...words.all, ...words.today, ...words.yesterday].map(plain));
-  const money = findMoney(
-    line,
-    group.currency,
-    (from, to) => tokens.some((token) => token.used && token.from < to && token.to > from),
-    (index) => tokens.some((token, i) => token.from === index && nameAt(i) !== null),
-    keywords,
-  );
+  const money = moneyBeside();
   if (money) {
     const at = tokens.findIndex((token) => token.to > money.from);
     const count = tokens.filter((token) => token.to > money.from && token.from < money.to).length;
@@ -230,6 +173,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
   const weights: Record<string, number> = {};
   let everyone = false;
   let shared = false;
+  let without = false;
   let handed: "gave" | "owes" | null = null;
   /** "Ana and Tom paid": all of them, not only the first. */
   let together = false;
@@ -250,7 +194,9 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     const name = nameAt(at);
     if (name) {
       const paidNext = says(at + name.length, words.paid);
-      const factor = /^(?:x|×)(\d+(?:[.,]\d+)?)$/.exec(tokens[at + name.length]?.plain ?? "");
+      // "Tom x2", also with a space.
+      const spaced = /^[x×]$/.test(tokens[at + name.length]?.plain ?? "") ? 1 : 0;
+      const factor = /^[x×]?(\d+(?:[.,]\d+)?)$/.exec((spaced || /^[x×]/.test(tokens[at + name.length]?.plain ?? "")) ? (tokens[at + name.length + spaced]?.plain ?? "") : "");
       const after = says(at + name.length, words.butAfter);
       if (after) {
         left.push(name.id);
@@ -268,15 +214,16 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
       at += name.length;
       if (factor) {
         weights[name.id] = Math.round(Number(factor[1].replace(",", ".")) * 100);
-        take(at, 1, "people");
-        at += 1;
+        take(at, 1 + spaced, "people");
+        at += 1 + spaced;
       }
       continue;
     }
     // "for Tom, Jo and me": the one who paid is speaking.
-    const me = mode === "for" ? says(at, words.me) : 0;
+    const me = mode === "for" || mode === "but" ? says(at, words.me) : 0;
     if (me) {
-      shared = true;
+      if (mode === "for") shared = true;
+      else without = true;
       take(at, me, "people");
       at += me;
       continue;
@@ -291,7 +238,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
       continue;
     }
     const but = says(at, words.but);
-    if (but && (nameAt(at + but) || strangerAt(at + but))) {
+    if (but && (nameAt(at + but) || strangerAt(at + but) || says(at + but, words.me))) {
       mode = "but";
       take(at, but, "word");
       at += but;
@@ -338,7 +285,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
       continue;
     }
     const and = says(at, words.and);
-    if (and && lastName && (nameAt(at + and) || (mode === "for" && says(at + and, words.me)) || (mode !== "free" && strangerAt(at + and)))) {
+    if (and && lastName && (nameAt(at + and) || (mode !== "free" && says(at + and, words.me)) || (mode !== "free" && strangerAt(at + and)))) {
       take(at, and, "word");
       at += and;
       continue;
@@ -371,6 +318,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     }
   }
   if (shared) listed.unshift(...payers);
+  if (without) left.push(...payers);
   const order = group.members.map((member) => member.id);
   const named = new Set(everyone || (left.length && !listed.length) ? order : listed);
   for (const id of left) named.delete(id);
@@ -380,13 +328,13 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
 
   // 5. What is left over says what it was.
   for (let at = 0; at < tokens.length && kind === "expense"; at += 1) {
-    const refund = says(at, words.refund);
-    if (!refund) continue;
+    const refund = words.refund.map((phrase) => apart(at, phrase)).sort((a, b) => b.length - a.length)[0] ?? [];
+    if (!refund.length) continue;
     kind = "income";
     // "Ana got back 40 for the deposit" is about the deposit, "refund" alone about a refund.
-    if (refund > 1 && tokens.some((other, i) => !other.used && (i < at || i >= at + refund) && /\p{L}/u.test(other.plain))) take(at, refund, "word");
+    if (refund.length > 1 && tokens.some((other, i) => !other.used && !refund.includes(i) && /\p{L}/u.test(other.plain))) for (const i of refund) take(i, 1, "word");
   }
-  const small = new Set([...words.for, ...words.by, ...words.paid, ...words.and, ...(words.on ?? []), ...words.with, "→", "to", "-", ":", ";", "."].map(plain));
+  const small = new Set([...words.for, ...words.by, ...words.paid, ...words.and, ...(words.on ?? []), ...words.with, "→", "to", "-", ":", ";", ".", ...(kind === "transfer" ? ["back"] : [])].map(plain));
   const articles = new Set((words.articles ?? []).map(plain));
   let rest = tokens.map((token, i) => ({ token, i })).filter(({ token }) => !token.used);
   while (rest.length && (small.has(rest[0].token.plain) || (rest.length > 1 && articles.has(rest[0].token.plain)))) rest = rest.slice(1);
@@ -407,6 +355,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     currency: money?.currency ?? group.currency,
     payers: [...new Set(payers)],
     people: kind === "transfer" ? null : people,
+    payerToo: kind === "transfer" || payers.length || !(shared || without) ? null : !without,
     weights: weighted && kind !== "transfer" ? weights : null,
     to,
     day,

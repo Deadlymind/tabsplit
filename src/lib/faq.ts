@@ -70,7 +70,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What can I write in the line for a new expense?",
-    a: "What it was, how much, who paid and who it was for, such as “pizza 24 Ana for all but Tom”. Currencies, days like “yesterday” and “every month” are understood as well. Whatever you leave out is guessed from the last entries, and you see the result before it is saved.",
+    a: "What it was, how much, who paid and who it was for, such as “pizza 24 Ana for all but Tom”. Currencies, small sums such as “4 x 12.50”, days like “yesterday” and “every month” are understood as well. Whatever you leave out is guessed from the last entries, and you see the result before it is saved.",
   },
   {
     q: "How do repeating expenses work?",

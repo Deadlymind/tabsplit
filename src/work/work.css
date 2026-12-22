@@ -1384,6 +1384,12 @@
   border-inline-start: 6px solid var(--mustard);
   background: var(--mustard-wash);
 }
+.not-stored {
+  padding-block: 16px;
+}
+.overview .not-stored {
+  padding: 0;
+}
 .notice-do {
   display: flex;
   flex-wrap: wrap;

@@ -17,6 +17,7 @@ import { Band, GroupBar } from "./Band";
 import { type Desk, EntryDesk } from "./EntryDesk";
 import { GroupTab } from "./GroupTab";
 import { Keys } from "./Keys";
+import { NotStored } from "./NotStored";
 import { Payments } from "./Payments";
 import { PrintSheet } from "./PrintSheet";
 import { QuickLine } from "./QuickLine";
@@ -74,6 +75,7 @@ export function GroupView({ group: stored, tab, others, onlySample, onOpenFile }
         </p>
       )}
       <GroupBar group={group} back={others} share={<ShareMenu group={group} onChat={() => setShown("chat")} onLink={() => setShown("link")} />} />
+      <NotStored />
       <Band
         group={group}
         balances={balances}

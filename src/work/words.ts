@@ -7,11 +7,13 @@ import { computeEntry } from "@/lib/split/compute";
 import { formatMoney } from "@/lib/split/money";
 import { countPhrase, peopleCount } from "@/lib/split/presentation";
 import type { Entry, Group, SplitType } from "@/lib/split/types";
-import { undo } from "@/lib/store";
+import { isStored, undo } from "@/lib/store";
 import { listOf } from "@/parts/labels";
 
 /** Says what was just done to the groups, with the way back. */
 export function done(text: string, description?: ReactNode) {
+  // What the browser refused to store is not saved. The warning about that stands alone.
+  if (!isStored()) return;
   toast.success(text, { id: "done", description, duration: 8000, action: { label: t("Undo"), onClick: () => void undo() } });
 }
 

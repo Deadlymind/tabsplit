@@ -150,7 +150,7 @@ function Categories({ group, stats, onBudget }: { group: Group; stats: Stats; on
         const budget = budgets.get(category);
         // Less than one in a hundred is not nothing.
         const share = stats.total > 0 && total > 0 ? total / stats.total : 0;
-        const part = share > 0 && <span className="muted">{share.toLocaleString(lang, { style: "percent", maximumSignificantDigits: share < 0.01 ? 1 : 2 })}</span>;
+        const part = share > 0 && <span className="muted">{share.toLocaleString(lang, { style: "percent", ...(share < 0.01 ? { maximumSignificantDigits: 1 } : { maximumFractionDigits: 0 }) })}</span>;
         return (
           <li key={category} style={{ "--sign": color } as CSSProperties}>
             <EntrySign entry={{ kind: "expense", category }} />

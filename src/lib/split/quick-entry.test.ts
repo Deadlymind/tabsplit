@@ -70,12 +70,66 @@ describe("one line becomes an entry", () => {
   it("reads currencies as signs and codes, and takes a dollar for the dollar of the group", () => {
     expect(read("taxi £20 Tom")).toMatchObject({ amount: 2000, currency: "GBP", description: "Taxi" });
     expect(read("ramen 1,200 JPY Ana")).toMatchObject({ amount: 1200, currency: "JPY", description: "Ramen" });
-    expect(read("ramen 1200 yen Ana")).toMatchObject({ currency: "EUR", description: "Ramen yen" });
     expect(read("coffee 4.5 usd")).toMatchObject({ amount: 450, currency: "USD" });
     expect(read("coffee $4.5", { currency: "AUD" })).toMatchObject({ amount: 450, currency: "AUD" });
     expect(read("coffee $4.5")).toMatchObject({ amount: 450, currency: "USD" });
     // Three small letters in front of a number are a word, not a currency.
     expect(read("pen 3 Ana")).toMatchObject({ description: "Pen", amount: 300, currency: "EUR" });
+  });
+  it("reads the words people use for money", () => {
+    expect(read("ramen 1200 yen Ana")).toMatchObject({ amount: 1200, currency: "JPY", description: "Ramen", payers: ["ana"] });
+    expect(read("taxi 20 euros Tom", { currency: "USD" })).toMatchObject({ amount: 2000, currency: "EUR", description: "Taxi" });
+    expect(read("coffee 4 dollars", { currency: "AUD" })).toMatchObject({ amount: 400, currency: "AUD", description: "Coffee" });
+    expect(read("taxi A$20 Tom")).toMatchObject({ amount: 2000, currency: "AUD", description: "Taxi" });
+    expect(read("thali Rs. 500 Ana")).toMatchObject({ amount: 50000, currency: "INR", description: "Thali" });
+    // Pounds are also a weight, and the Euro is also a tournament.
+    expect(read("pie 12 pounds Ana")).toMatchObject({ amount: 1200, currency: "GBP", description: "Pie" });
+    expect(read("beef 2 pounds 12 Ana")).toMatchObject({ amount: 1200, currency: "EUR", description: "Beef 2 pounds" });
+    expect(read("Euro 2028 tickets 60 Ana")).toMatchObject({ amount: 6000, currency: "EUR", description: "Euro 2028 tickets" });
+    // "Fr." is a Friday, unless the group counts in francs.
+    expect(read("Taxi Fr. 24 Ana", { currency: "CHF" }, "de")).toMatchObject({ amount: 2400, currency: "CHF", description: "Taxi" });
+    expect(read("Kino Fr. 24 Ana", {}, "de")).toMatchObject({ amount: 2400, currency: "EUR" });
+  });
+  it("works out a small sum", () => {
+    expect(short("tickets 4 x 12.50 Tom")).toBe("expense | Tickets | 5000 | tom | all");
+    expect(short("tickets 4x12.50 Tom")).toBe("expense | Tickets | 5000 | tom | all");
+    expect(short("snacks 12 + 8.50 + 3 Ana")).toBe("expense | Snacks | 2350 | ana | all");
+    expect(short("cheese 0.35 x 3.30 Ana")).toBe("expense | Cheese | 116 | ana | all");
+    expect(read("museum 4 x €12.50 Ana", { currency: "USD" })).toMatchObject({ amount: 5000, currency: "EUR", description: "Museum" });
+    expect(short("2x4 planks 12 Ana")).toBe("expense | 2x4 planks | 1200 | ana | all");
+    expect(short("3 x beer 4.50 Ana")).toBe("expense | 3 x beer | 450 | ana | all");
+    expect(read("999999999 x 999999999 Ana").amount).toBeNull();
+    setDictionary("de", {});
+    expect(read("Kino 3 x 9,90 Ana", {}, "de")).toMatchObject({ amount: 2970, description: "Kino" });
+  });
+  it("knows who is meant by with, me and only", () => {
+    expect(short("pizza 24 Ana with Tom")).toBe("expense | Pizza | 2400 | ana | ana tom");
+    expect(short("pizza 24 Ana for all but me")).toBe("expense | Pizza | 2400 | ana | tom mira jo");
+    expect(short("pizza 24 Ana for everyone except Tom and me")).toBe("expense | Pizza | 2400 | ana | mira jo");
+    expect(short("pizza 24 Ana only Tom")).toBe("expense | Pizza | 2400 | ana | tom");
+    // Nobody is named as the payer: the guess that follows has to count them in, or out.
+    expect(read("pizza 24 with Tom")).toMatchObject({ payers: [], people: ["tom"], payerToo: true });
+    expect(read("pizza 24 for me")).toMatchObject({ payers: [], people: null, payerToo: true });
+    expect(read("pizza 24 for all but me")).toMatchObject({ payers: [], payerToo: false });
+    expect(read("pizza 24 Ana with Tom").payerToo).toBeNull();
+    setDictionary("de", {});
+    expect(read("Pizza 24 Ana für alle außer mir", {}, "de")).toMatchObject({ people: ["tom", "mira", "jo"], description: "Pizza" });
+  });
+  it("reads dates in figures, and leaves alone what can mean two days", () => {
+    expect(read("dinner 45 Mira 24/12")).toMatchObject({ day: "2026-12-24", amount: 4500, description: "Dinner" });
+    expect(read("dinner 45 Mira 12/24/2026")).toMatchObject({ day: "2026-12-24", amount: 4500 });
+    expect(read("dinner 12.12. 45 Mira")).toMatchObject({ day: "2026-12-12", amount: 4500, description: "Dinner" });
+    expect(read("dinner 45 Mira 3/4")).toMatchObject({ day: null, amount: 4500, description: "Dinner 3/4" });
+    expect(read("24/7 parking 12 Jo")).toMatchObject({ day: null, amount: 1200, description: "24/7 parking" });
+    // A price at the end of a sentence stays a price.
+    expect(read("pizza 12.10. Ana paid")).toMatchObject({ day: null, amount: 1210, payers: ["ana"] });
+    expect(read("room 45 12.10 Tom")).toMatchObject({ day: null, amount: 1210, description: "Room 45" });
+    setDictionary("de", {});
+    expect(read("Essen 45 Mira 24.12", {}, "de")).toMatchObject({ day: "2026-12-24", amount: 4500, description: "Essen" });
+    expect(read("Essen 12.12. 45,50 Mira", {}, "de")).toMatchObject({ day: "2026-12-12", amount: 4550 });
+    expect(read("2 Pizzen 24.12 Ana", {}, "de")).toMatchObject({ day: null, amount: 2412, description: "2 Pizzen" });
+    setDictionary("ja", {});
+    expect(read("ラーメン 1200 Ana 12/24", { currency: "JPY" }, "ja")).toMatchObject({ day: "2026-12-24", amount: 1200 });
   });
   it("understands days, also over the turn of the year", () => {
     expect(read("yesterday pizza 24 Ana")).toMatchObject({ day: "2026-12-21", description: "Pizza", payers: ["ana"] });
@@ -97,6 +151,9 @@ describe("one line becomes an entry", () => {
     expect(read("Ana paid Tom's ticket 12")).toMatchObject({ kind: "expense", payers: ["ana"], description: "Tom's ticket" });
     expect(read("refund train tickets 40 Ana")).toMatchObject({ kind: "income", payers: ["ana"], amount: 4000, description: "Refund train tickets" });
     expect(read("Ana got back 40 for the deposit")).toMatchObject({ kind: "income", payers: ["ana"], description: "Deposit" });
+    expect(read("Ana got 40 back for the tickets")).toMatchObject({ kind: "income", payers: ["ana"], description: "Tickets", amount: 4000 });
+    expect(read("Tom gave Ana 20 back")).toMatchObject({ kind: "transfer", payers: ["tom"], to: "ana", description: "" });
+    expect(read("Tom paid Ana back 20 for the taxi")).toMatchObject({ kind: "transfer", description: "Taxi" });
   });
   it("hears that something comes back", () => {
     expect(read("rent 900 Tom every month")).toMatchObject({ every: "month", description: "Rent", payers: ["tom"], people: null });
@@ -108,6 +165,9 @@ describe("one line becomes an entry", () => {
   it("reads uneven shares", () => {
     expect(read("groceries 50 Ana for Ana, Tom x2 and Jo")).toMatchObject({ people: ["ana", "tom", "jo"], weights: { tom: 200 } });
     expect(read("groceries 50 Ana, Tom x1.5", {}).weights).toEqual({ tom: 150 });
+    // Also with a space or the real sign, and never as the price.
+    expect(read("groceries 50 Ana for Ana, Tom x 2 and Jo")).toMatchObject({ amount: 5000, weights: { tom: 200 }, people: ["ana", "tom", "jo"] });
+    expect(read("groceries 50 Ana for Ana, Tom ×2 and Jo")).toMatchObject({ amount: 5000, weights: { tom: 200 }, people: ["ana", "tom", "jo"] });
   });
   it("finds names whatever their case, accents and length", () => {
     const members = [{ id: "z", name: "Zoë" }, { id: "mj", name: "Mary Jane" }, { id: "m", name: "Mark" }, { id: "k1", name: "Kim Lee" }, { id: "k2", name: "Kim Roe" }];
@@ -156,5 +216,12 @@ describe("other languages", () => {
     expect(read("بيتزا ٢٤٫٥ Ana", {}, "ar")).toMatchObject({ amount: 2450, payers: ["ana"], description: "بيتزا" });
     setDictionary("ja", {});
     expect(read("ラーメン 1200 Ana", { currency: "JPY" }, "ja")).toMatchObject({ amount: 1200, payers: ["ana"], description: "ラーメン" });
+    expect(read("ラーメン 1200円 Ana", {}, "ja")).toMatchObject({ amount: 1200, currency: "JPY", description: "ラーメン" });
+    setDictionary("zh", {});
+    expect(read("披萨 24元 Ana", {}, "zh")).toMatchObject({ amount: 2400, currency: "CNY", description: "披萨" });
+    setDictionary("uk", {});
+    expect(read("вечеря 1 200 грн Ana", {}, "uk")).toMatchObject({ amount: 120000, currency: "UAH", description: "Вечеря" });
+    setDictionary("id", {});
+    expect(read("nasi Rp24.000 Ana", {}, "id")).toMatchObject({ amount: 2400000, currency: "IDR", description: "Nasi" });
   });
 });

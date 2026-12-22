@@ -10,12 +10,13 @@ import { groupName, unreadableCount } from "@/lib/split/presentation";
 import { serializeUnreadable } from "@/lib/split/share";
 import { computeStats } from "@/lib/split/stats";
 import type { Group } from "@/lib/split/types";
-import { discardUnreadable, useGroups, useUnreadable } from "@/lib/store";
+import { discardUnreadable, useGroups, useStored, useUnreadable } from "@/lib/store";
 import { Dialog } from "@/parts/Dialog";
 import { Go } from "@/parts/Go";
 import { listOf } from "@/parts/labels";
 import { MOST_AROUND, seats } from "@/table/seats";
 import { useLocale } from "@/use-locale";
+import { NotStored } from "./NotStored";
 
 /** One group as its table from above. */
 function GroupTable({ group }: { group: Group }) {
@@ -102,6 +103,7 @@ function UnreadableNotice() {
 export function Overview({ onOpenFile }: { onOpenFile: () => void }) {
   useLocale();
   const groups = useGroups();
+  const stored = useStored();
   return (
     <div className="wrap overview">
       <div className="overview-head">
@@ -116,6 +118,7 @@ export function Overview({ onOpenFile }: { onOpenFile: () => void }) {
           </button>
         </div>
       </div>
+      <NotStored />
       <UnreadableNotice />
       <ul className="group-tables">
         {groups.map((group) => (
@@ -123,7 +126,7 @@ export function Overview({ onOpenFile }: { onOpenFile: () => void }) {
         ))}
       </ul>
       <p className="overview-foot">
-        <span>Saved in this browser only. A backup file or a share link brings a group to another device.</span>{" "}
+        {stored && <span>Saved in this browser only. A backup file or a share link brings a group to another device.</span>}{" "}
         <Go to={{ sample: "1" }}>Explore the sample group</Go>
       </p>
     </div>

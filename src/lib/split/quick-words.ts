@@ -1,5 +1,8 @@
 import type { Every } from "./types";
 
+/** Lower case and without accents, so that "zoe" finds "Zoë". */
+export const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("’", "'").replaceAll("ı", "i").replaceAll("ß", "ss");
+
 /**
  * The few words the quick line understands besides names, amounts and days. English knows the most. The other
  * languages have what is needed for "for all but Tom"; everything else falls back to amount, names and the rest.
@@ -40,7 +43,7 @@ export type QuickWords = {
 };
 
 const english: QuickWords = {
-  for: ["for", "between", "among", "split between", "split by", "split for", "shared by", "shared between"],
+  for: ["for", "only", "only for", "for only", "just", "just for", "for just", "between", "among", "split between", "split by", "split for", "shared by", "shared between"],
   with: ["with", "together with", "shared with", "split with"],
   all: ["all", "all of us", "everyone", "everybody", "us all", "the whole group", "the group"],
   but: ["but", "but not", "except", "except for", "without", "not", "not for", "minus", "excluding"],
@@ -70,7 +73,7 @@ const list = ["&", "+", ","];
 export const QUICK_WORDS: Record<string, QuickWords> = {
   en: english,
   fr: {
-    for: ["pour", "entre"], with: ["avec"], all: ["tous", "toutes", "tout le monde"], but: ["sauf", "sans", "excepté"], by: ["par", "payé par", "payée par"], paid: ["a payé", "paie", "payé"],
+    for: ["pour", "entre"], with: ["avec"], all: ["tous", "toutes", "tout le monde"], but: ["sauf", "sans", "excepté"], by: ["par", "payé par", "payée par"], paid: ["a payé", "paie", "payé"], me: ["moi"],
     and: ["et", ...list], refund: ["remboursement", "remboursé"], today: ["aujourd'hui", "aujourd’hui"], yesterday: ["hier"], every: { week: ["chaque semaine", "toutes les semaines"], month: ["chaque mois", "tous les mois"] }, example: "pizza 24 Ana pour tous sauf Tom",
   },
   es: {
@@ -78,31 +81,31 @@ export const QUICK_WORDS: Record<string, QuickWords> = {
     and: ["y", "e", ...list], refund: ["reembolso", "devolución"], today: ["hoy"], yesterday: ["ayer"], every: { week: ["cada semana", "todas las semanas"], month: ["cada mes", "todos los meses"] }, example: "pizza 24 Ana para todos menos Tom",
   },
   de: {
-    for: ["für", "zwischen"], with: ["mit"], all: ["alle", "jeden", "alle zusammen"], but: ["außer", "ausser", "ohne", "bis auf"], by: ["von", "bezahlt von"], paid: ["hat bezahlt", "bezahlt", "zahlt", "zahlte"],
+    for: ["für", "zwischen"], with: ["mit"], all: ["alle", "jeden", "alle zusammen"], but: ["außer", "ausser", "ohne", "bis auf"], by: ["von", "bezahlt von"], paid: ["hat bezahlt", "bezahlt", "zahlt", "zahlte"], me: ["mich", "mir"],
     and: ["und", "u.", ...list], refund: ["erstattung", "rückerstattung"], today: ["heute"], yesterday: ["gestern"], on: ["am", "letzten"], every: { week: ["jede woche", "wöchentlich"], month: ["jeden monat", "monatlich"] }, example: "Pizza 24 Ana für alle außer Tom",
   },
   it: {
-    for: ["per", "tra", "fra"], with: ["con"], all: ["tutti", "tutte"], but: ["tranne", "meno", "senza", "eccetto"], by: ["da", "pagato da"], paid: ["ha pagato", "paga"],
+    for: ["per", "tra", "fra"], with: ["con"], all: ["tutti", "tutte"], but: ["tranne", "meno", "senza", "eccetto"], by: ["da", "pagato da"], paid: ["ha pagato", "paga"], me: ["me"],
     and: ["e", "ed", ...list], refund: ["rimborso"], today: ["oggi"], yesterday: ["ieri"], every: { week: ["ogni settimana", "tutte le settimane"], month: ["ogni mese", "tutti i mesi"] }, example: "pizza 24 Ana per tutti tranne Tom",
   },
   pt: {
-    for: ["para", "entre"], with: ["com"], all: ["todos", "todas", "toda a gente"], but: ["menos", "exceto", "exceto o", "sem"], by: ["por", "pago por"], paid: ["pagou", "paga"],
+    for: ["para", "entre"], with: ["com"], all: ["todos", "todas", "toda a gente"], but: ["menos", "exceto", "exceto o", "sem"], by: ["por", "pago por"], paid: ["pagou", "paga"], me: ["mim"],
     and: ["e", ...list], refund: ["reembolso", "estorno"], today: ["hoje"], yesterday: ["ontem"], every: { week: ["toda semana", "todas as semanas"], month: ["todo mês", "todos os meses"] }, example: "pizza 24 Ana para todos menos Tom",
   },
   nl: {
-    for: ["voor", "tussen"], with: ["met"], all: ["iedereen", "allemaal", "allen"], but: ["behalve", "zonder", "op"], by: ["door", "betaald door"], paid: ["heeft betaald", "betaalde", "betaalt", "betaald"],
+    for: ["voor", "tussen"], with: ["met"], all: ["iedereen", "allemaal", "allen"], but: ["behalve", "zonder", "op"], by: ["door", "betaald door"], paid: ["heeft betaald", "betaalde", "betaalt", "betaald"], me: ["mij", "me"],
     and: ["en", ...list], refund: ["terugbetaling"], today: ["vandaag"], yesterday: ["gisteren"], every: { week: ["elke week", "wekelijks"], month: ["elke maand", "maandelijks"] }, example: "pizza 24 Ana voor iedereen behalve Tom",
   },
   pl: {
-    for: ["dla", "między"], with: ["z", "ze"], all: ["wszystkich", "wszyscy"], but: ["oprócz", "bez", "poza"], by: ["przez", "zapłacone przez"], paid: ["zapłacił", "zapłaciła", "płaci"],
+    for: ["dla", "między"], with: ["z", "ze"], all: ["wszystkich", "wszyscy"], but: ["oprócz", "bez", "poza"], by: ["przez", "zapłacone przez"], paid: ["zapłacił", "zapłaciła", "płaci"], me: ["mnie"],
     and: ["i", "oraz", ...list], refund: ["zwrot"], today: ["dzisiaj", "dziś"], yesterday: ["wczoraj"], every: { week: ["co tydzień", "co tydzien"], month: ["co miesiąc", "miesięcznie"] }, example: "pizza 24 Ana",
   },
   ru: {
-    for: ["для", "на", "за"], with: ["с", "со"], all: ["всех", "все"], but: ["кроме", "без"], by: [], paid: ["заплатил", "заплатила", "платит"],
+    for: ["для", "на", "за"], with: ["с", "со"], all: ["всех", "все"], but: ["кроме", "без"], by: [], paid: ["заплатил", "заплатила", "платит"], me: ["меня"],
     and: ["и", ...list], refund: ["возврат"], today: ["сегодня"], yesterday: ["вчера"], every: { week: ["каждую неделю", "еженедельно"], month: ["каждый месяц", "ежемесячно"] }, example: "пицца 24 Ana",
   },
   uk: {
-    for: ["для", "на", "за"], with: ["з", "із"], all: ["всіх", "усіх", "всі", "усі"], but: ["крім", "окрім", "без"], by: [], paid: ["заплатив", "заплатила", "платить"],
+    for: ["для", "на", "за"], with: ["з", "із"], all: ["всіх", "усіх", "всі", "усі"], but: ["крім", "окрім", "без"], by: [], paid: ["заплатив", "заплатила", "платить"], me: ["мене"],
     and: ["і", "й", "та", ...list], refund: ["повернення"], today: ["сьогодні"], yesterday: ["вчора", "учора"], every: { week: ["щотижня", "кожного тижня"], month: ["щомісяця", "кожного місяця"] }, example: "піца 24 Ana",
   },
   tr: {

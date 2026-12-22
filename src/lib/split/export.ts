@@ -1,4 +1,4 @@
-import { locale, rtl, t } from "../../i18n";
+import { rtl, t } from "../../i18n";
 import { displayGroup } from "./presentation";
 import { strToU8, zipSync } from "fflate";
 import { categoryOf } from "./categories";
@@ -113,7 +113,7 @@ export function toCsv(rows: Cell[][], bom = true): string {
 
 const xml = (s: string) =>
   s
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -198,20 +198,4 @@ export function toXlsx(sheets: Sheet[]): Uint8Array {
   };
   sheets.forEach((s, i) => (files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(sheetXml(s.rows))));
   return zipSync(files, { level: 6 });
-}
-
-/** File-system friendly version of a group name. */
-export function fileStem(name: string): string {
-  if (locale() !== "en") {
-    const words = name.normalize("NFC").replace(/[^\p{L}\p{M}\p{N}_-]+/gu, "-").replace(/^-+|-+$/g, "");
-    return [...words].slice(0, 40).join("") || t("Group");
-  }
-  const stem = name
-    .normalize("NFKD")
-    .replace(/[^\w\s-]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .toLowerCase()
-    .slice(0, 40);
-  return stem || "group";
 }
