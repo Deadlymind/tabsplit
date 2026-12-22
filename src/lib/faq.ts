@@ -34,7 +34,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "What happens to the leftover cent when a bill does not divide evenly?",
-    a: "Amounts are kept as whole cents. Each person's exact share is rounded down, and the cents left over are handed out one each, first to whoever lost the largest fraction to rounding. When that is a tie, as in every equal split, the extra cent goes round the table starting with a different person for each expense, so the same person does not pay it every time. Shares always add up to exactly the amount paid.",
+    a: "Amounts are kept as whole cents. Each person's exact share is rounded down, and the cents left over are handed out one each, first to whoever lost the largest fraction to rounding. When that is a tie, as in every equal split, the expense itself decides who comes first, much like drawing lots, so it is not always the same person. Working it out again gives the same answer, and shares always add up to exactly the amount paid.",
   },
   {
     q: "How does settle up work?",
@@ -62,7 +62,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "I deleted something by mistake. Can I get it back?",
-    a: "Yes. Undo takes back every change one by one, a deleted group or a whole import too, until you close or reload the page. After that the deletion is permanent on that device, unless you have a backup or someone else has a copy of the group.",
+    a: "Yes. Undo takes back the last hundred changes one by one, a deleted group or a whole import too, until you close or reload the page. After that the deletion is permanent on that device, unless you have a backup or someone else has a copy of the group.",
   },
   {
     q: "Can I bring my expenses from another app?",

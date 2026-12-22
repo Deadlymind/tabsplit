@@ -121,7 +121,7 @@ export function EntryForm({ group, start, restored, onTyped, onSave, onDelete, o
             {d.isNew ? t("Save") : t("Save changes")}
           </button>
           {d.isNew && (
-            <button type="button" className="btn" onClick={() => save(true)}>
+            <button type="button" className="btn" data-once="" onClick={() => save(true)}>
               Save and add another
             </button>
           )}

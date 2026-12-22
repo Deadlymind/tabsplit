@@ -37,7 +37,7 @@ export function Weekend() {
             <p role="status">
               {loose ? t("The same weekend, untied: {count} payments are left, and then everyone is square.", { count: knot.payments.length }) : t("Every piece of twine is a small debt that one expense has left behind. After a long weekend there are {count} of them.", { count: knot.debts })}
             </p>
-            <button type="button" className="btn btn-big btn-light" onClick={() => setLoose(!loose)}>
+            <button type="button" className="btn btn-big btn-light" data-once="" onClick={() => setLoose(!loose)}>
               {loose ? t("Tangle it again") : t("Untie it")}
             </button>
           </div>

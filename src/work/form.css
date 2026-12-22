@@ -23,11 +23,21 @@
   .entry-form {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  .entry-form[data-itemised] {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 6.4fr);
-  }
   .form-kind {
     grid-column: 1 / -1;
+  }
+}
+/* A bill needs room for its table: two columns only where it gets that. */
+.entry-form[data-itemised] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.entry-form .table-round {
+  max-width: 640px;
+  margin-inline: auto;
+}
+@media (min-width: 1080px) {
+  .entry-form[data-itemised] {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 6.4fr);
   }
 }
 .form-big {
@@ -122,8 +132,9 @@ textarea.form-note {
 .picker-cloth {
   --check: 11px;
   --plate-size: 86px;
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--plate-size), 1fr));
+  justify-items: center;
   gap: 12px;
   max-height: 336px;
   padding: 16px;
@@ -187,7 +198,7 @@ textarea.form-note {
 }
 @media (max-width: 640px) {
   .picker-cloth {
-    --plate-size: min(82px, calc((100vw - 36px - 24px - 30px) / 4));
+    --plate-size: min(82px, calc((100vw - 36px - 24px - 32px) / 4));
     gap: 10px;
     padding: 14px 12px;
   }

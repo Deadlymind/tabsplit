@@ -7,7 +7,7 @@ import { type BudgetState, budgetStates, usualPeriod } from "@/lib/split/budget"
 import { CATEGORIES, categoryOf } from "@/lib/split/categories";
 import { today } from "@/lib/split/ids";
 import { formatMoney } from "@/lib/split/money";
-import { peopleCount } from "@/lib/split/presentation";
+import { entryCount, peopleCount } from "@/lib/split/presentation";
 import type { CategoryTotal, MonthTotal, Stats } from "@/lib/split/stats";
 import type { Budget, Group } from "@/lib/split/types";
 import { setBudget } from "@/lib/store";
@@ -223,7 +223,9 @@ function Months({ months, currency, stats }: { months: MonthTotal[]; currency: s
               <span className="visually-hidden">Spent</span>
             </th>
             <th scope="col">Spent</th>
-            <th scope="col">Entries</th>
+            <th scope="col" className="months-count">
+              Entries
+            </th>
             <th scope="col">Top category</th>
           </tr>
         </thead>
@@ -234,6 +236,7 @@ function Months({ months, currency, stats }: { months: MonthTotal[]; currency: s
               <tr key={month.month}>
                 <th scope="row" translate="no">
                   {monthLabel(month.month, lang, "short")}
+                  <span className="months-under">{entryCount(month.count)}</span>
                 </th>
                 <td className="months-chart" aria-hidden="true">
                   <span style={{ inlineSize: `${(Math.abs(month.total) / most) * 100}%` }}>
@@ -246,7 +249,7 @@ function Months({ months, currency, stats }: { months: MonthTotal[]; currency: s
                   </span>
                 </td>
                 <td className="sum">{formatMoney(month.total, currency)}</td>
-                <td>{month.count.toLocaleString(lang)}</td>
+                <td className="months-count">{month.count.toLocaleString(lang)}</td>
                 <td>{category ? t(categoryOf(category).label) : "–"}</td>
               </tr>
             );
@@ -258,7 +261,7 @@ function Months({ months, currency, stats }: { months: MonthTotal[]; currency: s
               <th scope="row">Total</th>
               <td className="months-chart" />
               <td className="sum">{formatMoney(stats.total, currency)}</td>
-              <td>{stats.count.toLocaleString(lang)}</td>
+              <td className="months-count">{stats.count.toLocaleString(lang)}</td>
               <td />
             </tr>
           </tfoot>

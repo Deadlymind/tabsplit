@@ -112,7 +112,7 @@ export function Slips({ group, ...actions }: { group: Group } & EntryActions) {
           <Search size={19} strokeWidth={2.2} aria-hidden="true" />
           <input type="search" className="control" data-search-field="" placeholder="Search entries" aria-label="Search entries" value={filter.query ?? ""} onChange={(event) => change({ query: event.target.value })} />
         </div>
-        <button type="button" className="btn btn-small" aria-expanded={open} aria-controls={`${id}-filters`} onClick={() => setOpen(!open)}>
+        <button type="button" className="btn btn-small" aria-expanded={open} aria-controls={`${id}-filters`} data-once="" onClick={() => setOpen(!open)}>
           <ListFilter size={18} strokeWidth={2.2} aria-hidden="true" />
           <span>{active ? t("Filters: {count}", { count: active.toLocaleString(locale()) }) : t("Filters")}</span>
         </button>

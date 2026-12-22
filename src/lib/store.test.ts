@@ -145,6 +145,18 @@ describe("two pages at once", () => {
     expect(inStorage()[0].entries).toHaveLength(1);
     expect(store.undo()).toBeNull();
   });
+  it("does not go a step back over it either", async () => {
+    const store = await visit();
+    const group = store.createGroup(draft);
+    store.addMember(group.id, "Mira");
+    const other = JSON.parse(kept.get(KEY) as string);
+    other.groups[0].entries.push(expense(group));
+    kept.set(KEY, JSON.stringify(other));
+    expect(store.undo()).toBeNull();
+    expect(inStorage()[0].entries).toHaveLength(1);
+    expect(store.getGroup(group.id)?.members).toHaveLength(3);
+    expect(store.redo()).toBeNull();
+  });
   it("shows what the other page has saved", async () => {
     const store = await visit();
     store.getGroups();

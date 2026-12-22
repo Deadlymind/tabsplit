@@ -57,7 +57,7 @@ Parts that may be interesting:
 - **Reading a sentence.** `quick-entry.ts` takes known pieces out of the line one after the other (names, money, dates, rhythm, "for all but"), guesses the rest from the last entries, and says where each piece came from. Names of a group win over words.
 - **A group in a link.** `share.ts` packs a group into as few characters as possible, compresses it and checks every field when it is read again. Merging goes entry by entry: the newer version wins, and deletions are remembered.
 - **Groups of version 1 still open.** The storage format is unchanged, and new fields are only written once they are used.
-- **One undo for all groups.** Each step keeps only what it changed, so taking a step back never touches what another tab has saved in the meantime.
+- **One undo for all groups.** A hundred steps back and forth, a whole import or a deleted group is one of them. When another tab has saved something, this one takes it over first, so no step back wipes the work of the other.
 - **Translated without a rebuild.** The English text is the key of a dictionary for each language, loaded when it is needed. 20 languages, Arabic and Urdu from right to left.
 
 ```
@@ -77,13 +77,13 @@ e2e/          browser tests
 
 1. The exact share of each person is rounded down to a whole cent.
 2. The cents that are left over go to whoever lost the largest fraction by rounding.
-3. When that is a tie, as in every equal split, the odd cent goes around the table and starts with another person for each expense. The same expense always gives the same answer.
+3. When that is a tie, as in every equal split, the odd cent goes around the table, and the id of the expense decides who comes first. So it is not always the same person, and the same expense always gives the same answer.
 
 The same rule is used for percentages, shares, tax, tip and exchange rates. The shares of an expense therefore always add up to its total, and the balances of a group to zero.
 
 ## Development
 
-Node 22 or newer.
+Node 22.13, 24 or 26.
 
 ```bash
 npm install

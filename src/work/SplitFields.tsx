@@ -12,6 +12,7 @@ import { sampleField } from "@/lib/split/presentation";
 import type { Group, SplitType } from "@/lib/split/types";
 import { HundredthsInput, MoneyInput } from "@/parts/amounts";
 import { BillTable } from "@/table/BillTable";
+import { MOST_IN_A_FORM } from "@/table/seats";
 import { PeoplePicker } from "./People";
 import { Remainder } from "./Remainder";
 
@@ -43,6 +44,7 @@ function DishTable({ group, draft: d, set }: Pick<Props, "group" | "draft" | "se
       bill={bill}
       editing={editing}
       onEditing={setEditing}
+      mostAround={MOST_IN_A_FORM}
       onChange={(next, label) => {
         // A name that only stands there in translation is kept as it was written.
         const written = new Map(d.items.map((item) => [item.id, item.name]));
@@ -88,11 +90,11 @@ export function SplitFields({ group, draft: d, amount, result, set, problem }: P
           under={(one) => (d.equalMembers.includes(one) && amount > 0 ? shortMoney(result.shares[one] ?? 0, d.currency) : null)}
           aside={
             d.equalMembers.length < ids.length ? (
-              <button type="button" className="text-button" onClick={() => set({ equalMembers: ids })}>
+              <button type="button" className="text-button" data-once="" onClick={() => set({ equalMembers: ids })}>
                 Everyone
               </button>
             ) : (
-              <button type="button" className="text-button" onClick={() => set({ equalMembers: [] })}>
+              <button type="button" className="text-button" data-once="" onClick={() => set({ equalMembers: [] })}>
                 Nobody
               </button>
             )

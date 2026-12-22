@@ -102,7 +102,7 @@ export function NewGroup() {
             </li>
           ))}
           <li className="plate plate-free" style={{ "--angle": `${angles[people.length] ?? 0}deg` } as CSSProperties}>
-            <button type="button" className="plate-face" onClick={add}>
+            <button type="button" className="plate-face" data-once="" onClick={add}>
               <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
               <span>Add a person</span>
             </button>

@@ -74,7 +74,7 @@ export function Menu({ label, button, className = "btn", children }: MenuProps) 
 
   return (
     <>
-      <button ref={trigger} type="button" className={className} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} popoverTarget={id}>
+      <button ref={trigger} type="button" className={className} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} popoverTarget={id} data-once="">
         {button}
       </button>
       {ready &&

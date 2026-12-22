@@ -27,7 +27,7 @@ export const MENU: { course: string; dishes: { name: string; about: string }[] }
       { name: "Words for the group chat", about: "Who pays whom, in plain sentences that are ready to paste." },
       { name: "Transfers and refunds", about: "Record repayments between people, and money that came back such as a returned deposit." },
       { name: "CSV, XLSX and print", about: "Export every entry to a spreadsheet, or print a clean summary of balances and payments." },
-      { name: "Undo for everything", about: "Every change can be taken back and done again, a deleted group too." },
+      { name: "A hundred steps back", about: "Undo and redo every change, a deleted group too, until you close the page." },
     ],
   },
 ];

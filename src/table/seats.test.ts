@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MOST_AROUND, plateColumns, seats } from "./seats";
+import { MOST_AROUND, plateColumns, plateColumnsWide, seats } from "./seats";
 
 const at = (angle: number, reach: number) => ({ x: Math.cos((angle * Math.PI) / 180) * reach, y: Math.sin((angle * Math.PI) / 180) * reach });
 
@@ -13,19 +13,24 @@ describe("seats around the table", () => {
   });
   it("has a place for everyone, with room between the plates and beside the bill", () => {
     for (let count = 1; count <= MOST_AROUND; count += 1) {
-      // The measures of table.css, in hundredths of the table.
-      const size = count <= 5 ? 20 : count === 6 ? 17.2 : 15.2;
-      const reach = 50 - size / 2 - 2.2;
-      const places = seats(count).map((angle) => at(angle, reach));
-      expect(places).toHaveLength(count);
-      for (const [i, one] of places.entries()) {
-        // The bill is 31 wide. A plate may touch it, never lie on it.
-        expect(Math.abs(one.x) - size / 2, `${count} people, seat ${i + 1}`).toBeGreaterThan(15.5);
-        for (const other of places.slice(i + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(size);
+      // The measures of table.css, in hundredths of the table: the plates, and the bill, which is wider while it is written.
+      const states = [
+        { size: count <= 4 ? 20 : count <= 6 ? 17.2 : 15.2, bill: count <= 4 ? 40 : 36 },
+        { size: count <= 6 ? 15 : 12, bill: 39 },
+      ];
+      for (const { size, bill } of states) {
+        const places = seats(count).map((angle) => at(angle, 50 - size / 2 - 2.2));
+        expect(places).toHaveLength(count);
+        for (const [i, one] of places.entries()) {
+          // A plate may touch the bill, never lie on it.
+          expect(Math.abs(one.x) - size / 2, `${count} people, seat ${i + 1}, plates of ${size}`).toBeGreaterThan(bill / 2);
+          for (const other of places.slice(i + 1)) expect(Math.hypot(one.x - other.x, one.y - other.y)).toBeGreaterThan(size);
+        }
       }
     }
   });
-  it("puts no more than four plates in a row of a long table", () => {
+  it("puts no more than four plates in a row of a long table, or six where there is room", () => {
     expect([1, 2, 3, 4, 5, 6, 7, 8, 12].map(plateColumns)).toEqual([2, 2, 3, 4, 3, 3, 4, 4, 4]);
+    expect([1, 2, 4, 5, 6, 7, 8].map(plateColumnsWide)).toEqual([2, 2, 4, 5, 6, 4, 4]);
   });
 });

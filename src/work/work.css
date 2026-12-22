@@ -61,6 +61,7 @@
 }
 
 .band {
+  container-type: inline-size;
   min-height: 204px;
   box-shadow: inset 0 -5px 0 var(--hem);
 }
@@ -77,24 +78,44 @@
   justify-content: center;
   gap: 16px;
 }
-.band-plates[data-many] {
+.band[data-many] {
   --plate-size: 98px;
+}
+.band[data-many] .band-plates {
   gap: 12px;
 }
 /* A crowd sits in two rows that scroll sideways, so that the table never pushes the slips out of view. */
-.band-plates[data-crowd] {
+.band[data-crowd] .band-plates {
   display: grid;
-  flex: 1 1 0;
   grid-template-rows: repeat(2, auto);
   grid-auto-flow: column;
   justify-content: start;
-  min-width: 0;
-  max-width: 100%;
-  padding: 8px 8px 22px;
-  overflow-x: auto;
+}
+.band[data-crowd] > .wrap,
+.band[data-crowd] .band-plates {
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--hem) transparent;
+}
+/* The bill stays where it is, and the plates move along under it. */
+@media (min-width: 1001px) {
+  .band[data-crowd] > .wrap {
+    --edge-room: max(var(--side), (100cqw - var(--wide)) / 2);
+    justify-content: flex-start;
+    justify-content: safe center;
+    max-width: none;
+    padding-inline: var(--edge-room);
+    overflow-x: auto;
+    scroll-padding-inline: var(--edge-room) 340px;
+  }
+  .band[data-crowd] .band-plates {
+    flex: none;
+  }
+  .band[data-crowd] .band-slip {
+    position: sticky;
+    z-index: 1;
+    inset-inline-end: var(--edge-room);
+  }
 }
 .balance-plate,
 .pick-plate {
@@ -176,6 +197,12 @@
   .band > .wrap {
     flex-direction: column;
   }
+  .band[data-crowd] .band-plates {
+    width: calc(100% + 2 * var(--side));
+    margin-block: -8px;
+    padding: 8px var(--side) 22px;
+    overflow-x: auto;
+  }
   .band-slip {
     display: flex;
     flex-wrap: wrap;
@@ -232,19 +259,15 @@
   .balance-plate {
     --room: calc(var(--plate-size) * 0.7);
   }
-  .band-plates[data-many] {
+  .band[data-many] {
     --plate-size: min(92px, calc((100vw - 2 * var(--side) - 30px) / 4));
   }
-  .band-plates {
-    gap: 10px;
+  /* The last one in sight is cut in half, which says that there are more. */
+  .band[data-crowd] {
+    --plate-size: min(92px, calc((100vw - var(--side) - 30px) / 3.5));
   }
-  .band-plates[data-crowd] {
-    flex: none;
-    width: calc(100% + 2 * var(--side));
-    max-width: none;
-    margin-block: -8px;
-    margin-inline: calc(-1 * var(--side));
-    padding-inline: var(--side);
+  .band .band-plates {
+    gap: 10px;
   }
   .band {
     min-height: 0;
@@ -887,6 +910,10 @@
   max-width: 32em;
   margin-inline: auto;
   text-align: center;
+  text-wrap: balance;
+}
+.spending-plate > p > span {
+  display: block;
 }
 .categories li {
   display: grid;
@@ -1027,6 +1054,9 @@
 .months-chart > span > span {
   min-width: 2px;
 }
+.months-under {
+  display: none;
+}
 @media (min-width: 1000px) {
   .spending {
     grid-template-columns: minmax(300px, 4fr) minmax(0, 7fr);
@@ -1037,11 +1067,17 @@
   }
 }
 @media (max-width: 640px) {
-  .months .months-chart {
+  .months :is(.months-chart, .months-count) {
     display: none;
   }
   .months :is(th, td) {
     padding-inline-end: 12px;
+  }
+  .months-under {
+    display: block;
+    font-size: 0.94rem;
+    font-weight: 500;
+    color: var(--muted);
   }
 }
 

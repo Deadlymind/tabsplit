@@ -135,7 +135,7 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
           </li>
         ))}
       </ul>
-      <button type="button" className="text-button slip-add" onClick={add}>
+      <button type="button" className="text-button slip-add" data-once="" onClick={add}>
         <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
         <span>Add a dish</span>
       </button>

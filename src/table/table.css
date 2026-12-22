@@ -24,11 +24,23 @@
   --check: 1.75cqw;
   background-position: calc(50% + 1.75cqw) calc(50% + 1.75cqw);
 }
-.table-round:is([data-seats="6"]) {
+.table-round:is([data-seats="5"], [data-seats="6"]) {
   --plate: 17.2cqw;
 }
 .table-round:is([data-seats="7"], [data-seats="8"]) {
   --plate: 15.2cqw;
+}
+/* While the bill is written it is wider, and the plates make room for it. */
+.table-round[data-editing] {
+  --plate: 15cqw;
+}
+.table-round[data-editing]:is([data-seats="7"], [data-seats="8"]) {
+  --plate: 12cqw;
+}
+@media (min-width: 760px) {
+  .table-round .plates {
+    background: none;
+  }
 }
 .table-round .plate {
   --reach: calc(50cqw - var(--plate) / 2 - var(--gap));
@@ -42,6 +54,9 @@
   top: 50%;
   width: max(232px, 31cqw);
   transform: translate(-50%, -50%);
+}
+.table-round:is([data-seats="2"], [data-seats="3"], [data-seats="4"]) .table-slip {
+  width: max(232px, 31cqw, min(250px, 40cqw));
 }
 .table-round[data-editing] .table-slip {
   width: max(290px, 39cqw);
@@ -439,31 +454,52 @@ input.plate-name:focus-visible {
   cursor: grabbing !important;
 }
 
-/* A long table: the plates in rows, the bill below them. */
-.table-long {
-  --row: min(100cqw - 40px, 620px);
-}
+/* A long table: the plates in rows, the bill below them. The plates stay in sight while the bill moves on, and it goes
+   under the cloth they stand on: that lies inside the hem and in step with the checks of the table. */
 .table-long .table-cloth {
   border-radius: 44px;
 }
 .table-long .plates {
   position: sticky;
   z-index: 2;
-  top: 10px;
+  top: 0;
   display: grid;
   grid-template-columns: repeat(var(--columns), auto);
   justify-content: center;
   gap: 10px;
-  padding: 26px 20px 0;
-  pointer-events: none;
+  margin: 11px 11px 0;
+  padding: 14px 8px;
+  border-radius: 33px 33px 0 0;
+  background-position: -11px -11px;
 }
 .table-long .plate {
-  --plate: min(132px, (100cqw - 40px - (var(--columns) - 1) * 10px) / var(--columns));
-  pointer-events: auto;
+  --plate: min(104px, (100cqw - 38px - (var(--columns) - 1) * 10px) / var(--columns));
 }
 .table-long .table-slip {
   width: min(100% - 44px, 420px);
-  margin: 22px auto 34px;
+  margin: 8px auto 34px;
+}
+@container (min-width: 560px) {
+  .table-long:not([data-crowd]) .plates {
+    grid-template-columns: repeat(var(--columns-wide, var(--columns)), auto);
+  }
+  .table-long:not([data-crowd]) .plate {
+    --plate: min(104px, (100cqw - 38px - (var(--columns-wide, var(--columns)) - 1) * 10px) / var(--columns-wide, var(--columns)));
+  }
+}
+.table-long[data-crowd] .plates {
+  grid-template-columns: none;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  justify-content: start;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hem) transparent;
+}
+/* The last one in sight is cut in half, which says that there are more. */
+.table-long[data-crowd] .plate {
+  --plate: min(96px, (100cqw - 68px) / 3.5);
 }
 /* Where the bill may grow, a long name takes a second line. */
 .table-long :is(.dish-name, .dish-eaters:not(.dish-open)) {
@@ -474,26 +510,30 @@ input.plate-name:focus-visible {
   .table-round {
     aspect-ratio: auto;
   }
-  .table-round .table-cloth {
+  .table .cloth {
     --check: 13px;
+  }
+  .table-round .table-cloth {
     border-radius: 44px;
+    background-position: 0 0;
   }
   .table-round .plates {
     position: sticky;
     z-index: 2;
-    top: 10px;
+    top: 0;
     display: grid;
     grid-template-columns: repeat(var(--columns), auto);
     justify-content: center;
     gap: 10px;
-    padding: 24px 16px 0;
-    pointer-events: none;
+    margin: 11px 11px 0;
+    padding: 14px 8px;
+    border-radius: 33px 33px 0 0;
+    background-position: -11px -11px;
   }
   .table-round .plate {
-    --plate: min(132px, (100cqw - 32px - (var(--columns) - 1) * 10px) / var(--columns));
+    --plate: min(132px, (100cqw - 38px - (var(--columns) - 1) * 10px) / var(--columns));
     position: relative;
     inset: auto;
-    pointer-events: auto;
   }
   /* Little room for the figures: the ring in the glaze goes, and the sum may use the whole well. */
   .plate::after {
@@ -529,7 +569,7 @@ input.plate-name:focus-visible {
     position: relative;
     inset: auto;
     width: min(100% - 32px, 420px);
-    margin: 20px auto 30px;
+    margin: 8px auto 30px;
     transform: none;
   }
 }

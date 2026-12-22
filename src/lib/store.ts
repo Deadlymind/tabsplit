@@ -127,6 +127,12 @@ function adopt() {
   state = read();
   past = [];
   future = [];
+  // A message that still offers Undo lets go of it.
+  edited();
+}
+/** Never write over what another page has saved a moment ago. */
+function takeOver() {
+  if (stored && rawText() !== known) adopt();
 }
 
 function ensureLoaded() {
@@ -158,8 +164,7 @@ type Change = (groups: Group[]) => Group[];
 /** Makes one change, saves it, and remembers how it was before. */
 function commit(change: Change, what: Words, joins?: string) {
   ensureLoaded();
-  // Never write over what another page has saved a moment ago.
-  if (stored && rawText() !== known) adopt();
+  takeOver();
   const next = change(state.groups);
   if (next === state.groups) return;
   const now = Date.now();
@@ -173,8 +178,12 @@ function commit(change: Change, what: Words, joins?: string) {
 
 /** Goes one step back and says which one it was, or gives null when there is none. */
 export function undo(): Words | null {
+  takeOver();
   const step = past.at(-1);
-  if (!step) return null;
+  if (!step) {
+    tell();
+    return null;
+  }
   past = past.slice(0, -1);
   future = [{ ...step, before: state, joins: undefined }, ...future];
   keep(step.before);
@@ -183,8 +192,12 @@ export function undo(): Words | null {
 }
 
 export function redo(): Words | null {
+  takeOver();
   const [step, ...rest] = future;
-  if (!step) return null;
+  if (!step) {
+    tell();
+    return null;
+  }
   future = rest;
   past = [...past, { ...step, before: state, joins: undefined }];
   keep(step.before);

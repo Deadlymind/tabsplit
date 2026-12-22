@@ -70,7 +70,7 @@ export function Hero() {
         <BillTable bill={bill} onChange={line.set} ownPeople editing={editing} onEditing={setEditing} mostPeople={12} />
       </div>
       <div className="hero-tools">
-        <button type="button" className="btn" onClick={keep}>
+        <button type="button" className="btn" data-once="" onClick={keep}>
           Keep this table as a group
         </button>
         <div role="group" aria-label={t("Changes")}>

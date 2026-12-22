@@ -26,7 +26,7 @@ export function Payers({ group, draft: d, amount, set, problem }: { group: Group
         chosen={[d.payerId]}
         onChange={([payerId]) => set({ payerId })}
         aside={
-          <button type="button" className="text-button" onClick={() => set({ payerMode: "multi", payerAmounts: Object.keys(d.payerAmounts).length > 1 ? d.payerAmounts : d.payerId && amount > 0 ? { [d.payerId]: amount } : {} })}>
+          <button type="button" className="text-button" data-once="" onClick={() => set({ payerMode: "multi", payerAmounts: Object.keys(d.payerAmounts).length > 1 ? d.payerAmounts : d.payerId && amount > 0 ? { [d.payerId]: amount } : {} })}>
             Several people
           </button>
         }
@@ -39,7 +39,7 @@ export function Payers({ group, draft: d, amount, set, problem }: { group: Group
     <fieldset className="picker">
       <legend>{legend}</legend>
       <div className="picker-aside">
-        <button type="button" className="text-button" onClick={() => set({ payerMode: "single", payerId: ids.find((one) => d.payerAmounts[one] > 0) ?? d.payerId })}>
+        <button type="button" className="text-button" data-once="" onClick={() => set({ payerMode: "single", payerId: ids.find((one) => d.payerAmounts[one] > 0) ?? d.payerId })}>
           Just one person
         </button>
       </div>

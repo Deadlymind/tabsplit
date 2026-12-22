@@ -36,7 +36,9 @@ function Breakdown({ group, memberId, name, onEdit }: { group: Group; memberId: 
     return sortEntries(sums.lines.map((line) => line.entry)).flatMap((entry) => byEntry.get(entry.id) ?? []);
   }, [sums]);
   const role = (line: (typeof lines)[number]): string | null => {
-    if (line.entry.kind === "expense") return t("Paid {paid}, share {share}", { paid: formatMoney(line.paid, currency), share: formatMoney(line.share, currency) });
+    const paid = formatMoney(line.paid, currency);
+    const share = formatMoney(line.share, currency);
+    if (line.entry.kind === "expense") return line.paid && line.share ? t("Paid {paid}, share {share}", { paid, share }) : line.paid ? t("Paid {amount}", { amount: paid }) : t("Share {amount}", { amount: share });
     if (line.entry.kind === "transfer") return line.paid > 0 ? t("Repayment sent") : t("Repayment received");
     return line.paid > 0 ? t("Collected for the group") : t("Share of the money that came back");
   };
@@ -82,7 +84,7 @@ function Breakdown({ group, memberId, name, onEdit }: { group: Group; memberId: 
                 <span className="entry-what">
                   <b data-user-content="">{line.entry.description}</b>
                   <span translate="no">
-                    {shortDay(line.entry.date)}, {role(line)}
+                    {role(line)}, {shortDay(line.entry.date)}
                   </span>
                 </span>{" "}
                 <b className="sum" data-owed={line.net > 0 || undefined} data-owes={line.net < 0 || undefined}>
@@ -152,7 +154,7 @@ export function SettleUp({ group, balances, payments, person, onPerson, onEdit, 
           </div>
           <div className="settle-untie">
             <p role="status">{loose ? t("What is left when everything that cancels out is gone.") : countPhrase(shape.debts, "The entries of this group have left {count} small debt behind.", "The entries of this group have left {count} small debts behind.")}</p>
-            <button type="button" className="btn btn-light" onClick={() => setLoose(!loose)}>
+            <button type="button" className="btn btn-light" data-once="" onClick={() => setLoose(!loose)}>
               {loose ? t("Tangle it again") : t("Untie it")}
             </button>
           </div>
@@ -166,7 +168,7 @@ export function SettleUp({ group, balances, payments, person, onPerson, onEdit, 
             const shown = person?.id === member.id;
             return (
               <li key={member.id} data-shown={shown || undefined}>
-                <button type="button" className="balance" id={`balance-${member.id}`} aria-expanded={shown} onClick={() => onPerson(shown ? null : member.id)}>
+                <button type="button" className="balance" id={`balance-${member.id}`} aria-expanded={shown} data-once="" onClick={() => onPerson(shown ? null : member.id)}>
                   <b data-user-content="">{member.name}</b>
                   <span className="balance-bar" aria-hidden="true" data-owes={balance < 0 || undefined}>
                     <span style={{ inlineSize: `${(Math.abs(balance) / most) * 50}%` }} />

@@ -104,6 +104,7 @@ test("the table of the front page keeps its figures in another currency, and is 
   await open(page, "/");
   const table = page.locator(".hero-table");
   await table.getByRole("button", { name: "Edit the bill" }).click();
+  await picture(page, "tabsplit-bill-edit");
   await table.getByRole("combobox", { name: "Currency" }).selectOption("JPY");
   // 11.50 and 9.00 become 12 and 9 yen, not 1,150 and 900.
   await expect(table.getByRole("textbox", { name: "Price of dish 2" })).toHaveValue("12");
@@ -252,6 +253,7 @@ test("a bill is entered dish by dish", async ({ page }) => {
   await page.keyboard.type("9.50");
   await dialog.getByRole("textbox", { name: "Tip" }).fill("10%");
   await expect(dialog.locator(".form-total")).toHaveText("€23.65");
+  await picture(page, "tabsplit-form-bill");
   await dialog.getByRole("button", { name: "Hand out the dishes" }).click();
 
   // Not everything is on a plate yet.
@@ -351,6 +353,43 @@ test("a payment is marked as paid, the knot is untied and every balance is expla
   await expect(page.getByText("All balances add up to €0.00, as they should.")).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).last().click();
   await expect(balance(page, "Maya gets back €153.70")).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("a double click does what one click does", async ({ page }) => {
+  const problems = watch(page);
+  await open(page, "/app/?g=sample-lisbon&tab=settle");
+  const title = page.getByRole("heading", { level: 2, name: /payments? settles? everything/ });
+  await expect(title).toHaveText("3 payments settle everything");
+  // The next payment moves up under the pointer. It is not marked as well.
+  await page.getByRole("button", { name: /^Mark as paid/ }).first().dblclick();
+  await expect(title).toHaveText("2 payments settle everything");
+  expect((await kept(page))[0].entries.length).toBe(13);
+  await page.getByRole("button", { name: "Untie it" }).dblclick();
+  await expect(page.getByRole("button", { name: "Tangle it again" })).toBeVisible();
+  await page.getByRole("button", { name: "Share", exact: true }).dblclick();
+  await expect(page.getByRole("menuitem", { name: "Share link" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // A window that has just opened or closed does not get the second click either.
+  await page.locator("body").press("n");
+  const dialog = form(page);
+  await dialog.getByRole("textbox", { name: "What was it?" }).fill("Ferry");
+  await dialog.getByRole("textbox", { name: "How much?" }).fill("8");
+  await dialog.getByRole("button", { name: "Save and add another" }).dblclick();
+  await expect(dialog.getByRole("textbox", { name: "What was it?" })).toHaveValue("");
+  await expect(dialog.locator("[aria-invalid=true]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  expect((await kept(page))[0].entries.length).toBe(14);
+
+  await open(page, "/");
+  const table = page.locator(".hero-table");
+  await table.getByRole("button", { name: "Edit the bill" }).dblclick();
+  await table.getByRole("button", { name: "Remove Olives" }).dblclick();
+  await expect(table.locator(".dish-edit")).toHaveCount(6);
+  // Two quick clicks on a stepper are still two.
+  await page.getByRole("button", { name: "One person more" }).dblclick();
+  await expect(page.locator(".stepper output")).toHaveText("6");
   expect(problems).toEqual([]);
 });
 
@@ -685,6 +724,26 @@ test.describe("on a phone", () => {
     await expect(table.getByRole("status")).toContainText("Everything is on a plate");
   });
 
+  test("a bill inside a group is handed out by tapping", async ({ page }) => {
+    const problems = watch(page);
+    await open(page, "/app/?sample=1");
+    await page.getByRole("button", { name: /^Seafood dinner/ }).tap();
+    const dialog = form(page);
+    const dish = dialog.locator(".dish").last();
+    await dish.scrollIntoViewIfNeeded();
+    await dish.getByRole("button").tap();
+    await dialog.getByRole("button", { name: "Nobody" }).or(dialog.getByRole("button", { name: "Everyone" })).first().tap();
+    await expect(dialog.locator(".plate").first()).toBeInViewport({ ratio: 1 });
+    await picture(page, "tabsplit-phone-bill");
+    await dialog.getByRole("button", { name: /^Theo had some of/ }).tap();
+    await dialog.getByRole("button", { name: "Done" }).tap();
+    await dialog.getByRole("button", { name: "Save changes" }).tap();
+    await expect(dialog).toBeHidden();
+    await expect(slip(page)).toContainText("€1,224.48 spent");
+    await expect(page.getByText("Changes saved")).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
   test("an entry is written, changed and found again", async ({ page }) => {
     const problems = watch(page);
     await open(page, "/app/");
@@ -785,6 +844,7 @@ const spilt = (page: Page, plate: string) =>
 
 const long = "Bartholomäus-Maximilian von Hohenschwangau-Lautenschlager III";
 test("long names and many people fit", async ({ page }) => {
+  test.slow();
   const people = Array.from({ length: 24 }, (_, i) => ({ id: `p${i}`, name: i ? `Person number ${i} of the choir` : long }));
   const group = { id: "crowd", name: `The annual meeting of the ${long} society`, currency: "KWD", emoji: "🎉", color: "violet", members: people, entries: Array.from({ length: 200 }, (_, i) => ({ id: `e${i}`, kind: "expense", description: `${i % 7 ? "Bus" : "An unusually long description of what was bought for the evening, with every detail"} ${i}`, amount: 1_234_567 + i, currency: "KWD", rate: 1, date: `2026-${String(1 + (i % 12)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`, category: "food", payers: [{ memberId: `p${i % 24}`, amount: 1_234_567 + i }], split: { type: "equal", members: people.map(({ id }) => id) }, createdAt: i, updatedAt: i })), deleted: {}, createdAt: 1, updatedAt: 1 };
   await page.addInitScript((value) => localStorage.setItem("tabsplit:v1", value), JSON.stringify({ groups: [group], unreadable: [] }));
@@ -796,8 +856,38 @@ test("long names and many people fit", async ({ page }) => {
         await expect(page.getByRole("heading", { level: 1 })).toContainText("annual meeting");
         expect.soft(await overflow(page), `${part || "slips"} in ${lang} at ${width}`).toEqual([]);
         expect.soft(await spilt(page, ".balance-plate"), `plates in ${lang} at ${width}`).toEqual([]);
+        await expect.soft(page.locator(".balance-plate").nth(1), `second plate in ${lang} at ${width}`).toBeInViewport({ ratio: 0.99 });
+        await expect.soft(slip(page), `the bill in ${lang} at ${width}`).toBeInViewport({ ratio: 0.99 });
+        if (part === "settle" && lang === "en") await picture(page, `tabsplit-crowd-settle-${width}`, true);
       }
+      // The form, with all of them around one bill.
+      await page.locator("body").press("n");
+      await form(page).locator(".split-ways input").last().check({ force: true });
+      await expect(form(page).locator(".table .plate")).toHaveCount(24);
+      const wider = await form(page).locator(".dialog-body").evaluate((one) => one.scrollWidth - one.clientWidth);
+      expect.soft(wider, `form in ${lang} at ${width}`).toBeLessThanOrEqual(1);
+      if (lang === "en" || lang === "ar") {
+        await form(page).locator(".table").scrollIntoViewIfNeeded();
+        await picture(page, `tabsplit-crowd-form-${width}-${lang}`);
+      }
+      await page.keyboard.press("Escape");
       if (lang === "en" || lang === "ar") await picture(page, `tabsplit-crowd-${width}-${lang}`);
+    }
+  }
+});
+
+test("the front page and a new group hold in every width and language", async ({ page }) => {
+  test.slow();
+  const widths = { 1024: ["en", "de"], 768: ["en", "uk"], 360: ["en", "de", "uk", "ar"], 320: ["de", "uk", "ar"] };
+  const pictures = ["home-1024-en", "home-768-uk", "home-360-de", "home-320-ar", "new-1024-de", "new-360-uk", "new-320-ar"];
+  for (const [width, langs] of Object.entries(widths)) {
+    await page.setViewportSize({ width: Number(width), height: 800 });
+    for (const lang of langs) {
+      for (const [name, address] of [["home", "/?"], ["new", "/app/?new=1&"], ["faq", "/faq/?"], ["privacy", "/privacy/?"]]) {
+        await open(page, `${address}lang=${lang}`);
+        expect.soft(await overflow(page), `${name} in ${lang} at ${width}`).toEqual([]);
+        if (pictures.includes(`${name}-${width}-${lang}`)) await picture(page, `tabsplit-${name}-${width}-${lang}`, true);
+      }
     }
   }
 });

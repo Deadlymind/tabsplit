@@ -83,9 +83,9 @@ export function Band({ group, balances, spent, onPerson }: { group: Group; balan
   const most = Math.max(1, ...Object.values(balances).map(Math.abs));
   const money = (amount: number) => formatMoney(amount, group.currency);
   return (
-    <div className="cloth band">
+    <div className="cloth band" data-many={group.members.length > 6 || undefined} data-crowd={group.members.length > 8 || undefined}>
       <div className="wrap">
-        <ul className="band-plates" aria-label={t("Balances")} data-many={group.members.length > 6 || undefined} data-crowd={group.members.length > 8 || undefined}>
+        <ul className="band-plates" aria-label={t("Balances")}>
           {group.members.map((member) => (
             <BalancePlate key={member.id} name={member.name} balance={balances[member.id] ?? 0} most={most} currency={group.currency} onPress={() => onPerson(member.id)} />
           ))}
