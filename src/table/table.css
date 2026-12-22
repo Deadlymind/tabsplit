@@ -482,7 +482,7 @@ input.plate-name:focus-visible {
   border-radius: 44px;
 }
 .table-long .plates {
-  position: relative;
+  position: sticky;
   z-index: 2;
   top: 0;
   display: grid;

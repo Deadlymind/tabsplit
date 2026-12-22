@@ -13,7 +13,7 @@ import { listOf } from "@/parts/labels";
 /** Says what was just done to the groups, with the way back. */
 export function done(text: string, description?: ReactNode) {
   // What the browser refused to store is not saved. The warning about that stands alone.
-  if (!isStored() && !text) return;
+  if (!isStored()) return;
   toast.success(text, { id: "done", description, duration: 8000, action: { label: t("Undo"), onClick: () => void undo() } });
 }
 
