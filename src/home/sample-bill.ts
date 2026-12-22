@@ -41,4 +41,4 @@ const same = (name: string) => name;
 /** The names that stand on the sample, in the language of the page. What somebody has written over them stays. */
 export const billInLanguage = (bill: Bill, lang: string): Bill => (lang === "en" ? bill : printed(bill, same, t));
 /** The way back before it is kept, so that the names follow when the language is changed later. */
-export const billToKeep = (bill: Bill, lang: string): Bill => (lang ? bill : printed(bill, t, same));
+export const billToKeep = (bill: Bill, lang: string): Bill => (lang === "en" ? bill : printed(bill, t, same));
