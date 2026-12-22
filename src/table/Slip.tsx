@@ -1,7 +1,8 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useEffect, useId, useRef } from "react";
+import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useId, useRef } from "react";
+import { flushSync } from "react-dom";
 import { t } from "@/i18n";
 import { addDish, type Bill, billInCurrency, changeDish, readLines, removeDish, type Served } from "@/lib/split/bill";
 import { CURRENCIES, currencyDecimals, formatMoney, toFieldText } from "@/lib/split/money";
@@ -73,21 +74,14 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
   useLocale();
   const id = useId();
   const list = useRef<HTMLUListElement>(null);
-  const goTo = useRef<string | null>(null);
   const decimals = currencyDecimals(bill.currency);
 
-  // A line that was just added is the one to write in.
-  useEffect(() => {
-    if (!goTo.current) return;
-    list.current?.querySelector<HTMLInputElement>(`[data-dish="${goTo.current}"] input`)?.focus();
-    goTo.current = null;
-  });
-
-  const add = () => {
-    const next = addDish(bill, { name: "", amount: 0 });
-    goTo.current = next.dishes.at(-1)?.id ?? null;
-    onChange(next);
+  /** The last line is there and has the focus before the next key is pressed, however quickly that is. */
+  const goOn = (next: Bill) => {
+    flushSync(() => onChange(next));
+    list.current?.querySelector<HTMLInputElement>(`[data-dish="${next.dishes.at(-1)?.id}"] input`)?.focus();
   };
+  const add = () => goOn(addDish(bill, { name: "", amount: 0 }));
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>, index: number, field: "name" | "price") => {
     if (event.key !== "Enter") return;
     event.preventDefault();
@@ -103,7 +97,7 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
     // An empty line gives way to what was pasted.
     const here = bill.dishes.find((dish) => dish.id === dishId);
     const from = here && !here.name.trim() && !here.amount ? removeDish(bill, dishId) : bill;
-    onChange(lines.reduce((next, line) => addDish(next, line), from));
+    goOn(lines.reduce((next, line) => addDish(next, line), from));
   };
 
   return (
