@@ -489,6 +489,7 @@ svg {
   font-size: 1.62rem;
   line-height: 1;
   text-decoration: none;
+  white-space: nowrap;
 }
 .brand img {
   display: block;
@@ -604,6 +605,10 @@ svg {
   font-weight: 800;
   line-height: 1.3;
 }
+/* A legend stands outside of the grid of its group. */
+.field > legend {
+  margin-bottom: 9px;
+}
 .control {
   width: 100%;
   min-width: 0;
@@ -621,10 +626,12 @@ textarea.control {
   min-height: 84px;
   resize: vertical;
 }
-.control::placeholder {
+::placeholder {
   color: var(--muted);
+  opacity: 1;
+}
+.control::placeholder {
   font-weight: 500;
-  opacity: 0.9;
 }
 .control:focus-visible {
   outline: 2.5px solid var(--focus, var(--red));
@@ -709,6 +716,12 @@ select.control {
 }
 
 /* What the front page and the workspace share ---------------------------- */
+
+/* A figure on a plate: the more digits, the smaller. --room is the width there is, --chars how many letters it has. */
+.fit {
+  font-size: clamp(9.5px, calc(var(--room) / (var(--chars) * 0.57)), var(--full, 1rem));
+  white-space: nowrap;
+}
 
 .btn-light {
   border-color: #fff;

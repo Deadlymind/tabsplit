@@ -19,18 +19,16 @@ import { done } from "./words";
 
 /** The categories as the food on one large plate. */
 function Platter({ stats, currency }: { stats: Stats; currency: string }) {
-  const pieces = stats.byCategory.filter((one) => one.total > 0);
-  const total = pieces.reduce((sum, one) => sum + one.total, 0);
-  const gap = pieces.length > 1 ? 0.8 : 0;
-  let start = 0;
+  const spent = stats.byCategory.filter((one) => one.total > 0);
+  const total = spent.reduce((sum, one) => sum + one.total, 0);
+  const gap = spent.length > 1 ? 0.8 : 0;
+  // Each piece begins where the one before it ends.
+  const pieces = spent.map((one, i) => ({ ...one, from: (spent.slice(0, i).reduce((sum, before) => sum + before.total, 0) / total) * 100 }));
   return (
     <div className="platter lit">
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        {pieces.map(({ category, total: amount }) => {
-          const length = (amount / total) * 100;
-          const from = start;
-          start += length;
-          const shown = Math.max(0.5, length - gap);
+        {pieces.map(({ category, total: amount, from }) => {
+          const shown = Math.max(0.5, (amount / total) * 100 - gap);
           return <circle key={category} cx="50" cy="50" r="37" pathLength={100} fill="none" strokeWidth="16" style={{ stroke: categoryOf(category).color, strokeDasharray: `${shown} ${100 - shown}`, strokeDashoffset: -from }} />;
         })}
       </svg>

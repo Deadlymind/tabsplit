@@ -4,7 +4,7 @@ import { Check, Plus, X } from "lucide-react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { t } from "@/i18n";
 import type { Plate as Served } from "@/lib/split/bill";
-import { formatMoney } from "@/lib/split/money";
+import { shortMoney } from "@/lib/split/money";
 import type { Member } from "@/lib/split/types";
 
 /** The colour a dish has on every plate. */
@@ -54,6 +54,7 @@ type Props = {
 
 export function Plate({ person, served, most, currency, angle, choosing, chosen, over, onPress, onKeyDown, onRename, onRemove, place }: Props) {
   const name = person.name.trim() || t("Person {number}", { number: place });
+  const sum = shortMoney(served.total, currency);
   const label = choosing ? t("{name} had some of {dish}", { name, dish: choosing.dish }) : t("What {name} had", { name });
   return (
     <li className="plate lit" data-plate={person.id} data-choosing={choosing ? (choosing.has ? "yes" : "no") : undefined} data-chosen={chosen || undefined} data-over={over || undefined} style={{ "--angle": `${angle}deg` } as CSSProperties}>
@@ -67,8 +68,8 @@ export function Plate({ person, served, most, currency, angle, choosing, chosen,
             {person.name}
           </span>
         )}
-        <span className="plate-sum sum" data-sum={served.total}>
-          {formatMoney(served.total, currency)}
+        <span className="plate-sum sum fit" data-sum={served.total} style={{ "--chars": sum.length } as CSSProperties}>
+          {sum}
         </span>
       </div>
       {choosing && (

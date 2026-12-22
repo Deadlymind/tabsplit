@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { type CSSProperties, type ReactNode, useId } from "react";
 import type { Member } from "@/lib/split/types";
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
   chosen: readonly string[];
   onChange: (chosen: string[]) => void;
   /** What stands under a name, such as a share. */
-  under?: (id: string) => ReactNode;
+  under?: (id: string) => string | null;
   /** Beside the legend. */
   aside?: ReactNode;
   children?: ReactNode;
@@ -38,7 +38,11 @@ export function PeoplePicker({ legend, people, many = false, chosen, onChange, u
               <span className="small-name" data-user-content="" title={person.name}>
                 {person.name}
               </span>
-              {under && <span className="sum">{under(person.id)}</span>}
+              {under && (
+                <span className="sum fit" style={{ "--chars": under(person.id)?.length || 1 } as CSSProperties}>
+                  {under(person.id)}
+                </span>
+              )}
             </span>
             <span className="pick-mark" aria-hidden="true">
               <Check size={16} strokeWidth={3.2} />

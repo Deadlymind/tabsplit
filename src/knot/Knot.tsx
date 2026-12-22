@@ -2,7 +2,7 @@
 
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { formatMoney } from "@/lib/split/money";
+import { formatMoney, shortMoney } from "@/lib/split/money";
 import { useLocale } from "@/use-locale";
 import { type Knot as Shape, lineOf } from "./shape";
 import "./knot.css";
@@ -54,16 +54,19 @@ export function Knot({ shape, loose, currency }: { shape: Shape; loose: boolean;
         })}
       </svg>
       <ul className="knot-seats" aria-label={t("Balances")}>
-        {seats.map((seat) => (
-          <li key={seat.id} className="knot-seat lit" style={{ "--x": `${seat.at[0]}%`, "--y": `${seat.at[1]}%` } as CSSProperties}>
-            <span data-user-content="" title={seat.name}>
-              {seat.name}
-            </span>
-            <b className="sum" data-owed={seat.balance > 0 || undefined} data-owes={seat.balance < 0 || undefined}>
-              {`${seat.balance > 0 ? "+" : seat.balance < 0 ? "−" : ""}${formatMoney(Math.abs(seat.balance), currency)}`}
-            </b>
-          </li>
-        ))}
+        {seats.map((seat) => {
+          const sum = `${seat.balance > 0 ? "+" : seat.balance < 0 ? "−" : ""}${shortMoney(Math.abs(seat.balance), currency)}`;
+          return (
+            <li key={seat.id} className="knot-seat lit" style={{ "--x": `${seat.at[0]}%`, "--y": `${seat.at[1]}%` } as CSSProperties}>
+              <span data-user-content="" title={seat.name}>
+                {seat.name}
+              </span>
+              <b className="sum fit" data-owed={seat.balance > 0 || undefined} data-owes={seat.balance < 0 || undefined} style={{ "--chars": sum.length } as CSSProperties}>
+                {sum}
+              </b>
+            </li>
+          );
+        })}
       </ul>
       <ul className="knot-payments" aria-hidden={!loose || undefined}>
         {payments.map((payment) => (

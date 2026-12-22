@@ -39,7 +39,7 @@ export function ChatDialog({ group, onClose }: { group: Group; onClose: () => vo
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="btn btn-main" onClick={() => void copy(text, t("Copied the text"))}>
+          <button type="button" className="btn btn-main" data-autofocus="" onClick={() => void copy(text, t("Copied the text"))}>
             <Copy size={18} strokeWidth={2.2} aria-hidden="true" />
             <span>Copy the text</span>
           </button>
@@ -79,12 +79,12 @@ export function LinkDialog({ group, onClose }: { group: Group; onClose: () => vo
       onClose={onClose}
       footer={
         link.tooLong ? (
-          <button type="button" className="btn btn-main" onClick={() => saveBackup(group)}>
+          <button type="button" className="btn btn-main" data-autofocus="" onClick={() => saveBackup(group)}>
             Save the file instead
           </button>
         ) : (
           <>
-            <button type="button" className="btn btn-main" onClick={() => void copy(link.url, t("Link copied"))}>
+            <button type="button" className="btn btn-main" data-autofocus="" onClick={() => void copy(link.url, t("Link copied"))}>
               <Copy size={18} strokeWidth={2.2} aria-hidden="true" />
               <span>Copy link</span>
             </button>

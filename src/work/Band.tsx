@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft, Redo2, Undo2 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { t } from "@/i18n";
 import { totalOutstanding } from "@/lib/split/compute";
 import { formatMoney } from "@/lib/split/money";
@@ -10,7 +10,7 @@ import { useTimeline } from "@/lib/store";
 import { Go } from "@/parts/Go";
 import { useLocale } from "@/use-locale";
 import { redoOne, undoOne } from "./steps";
-import { balanceLine, signed } from "./words";
+import { balanceLine, signedShort } from "./words";
 
 type BarProps = {
   /** With its texts in the language of the page, as everywhere in here. */
@@ -54,16 +54,22 @@ export function GroupBar({ group, back, share }: BarProps) {
 /** A plate that shows how far somebody is from being square: its rim fills up in olive or in red. */
 function BalancePlate({ name, balance, most, currency, onPress }: { name: string; balance: number; most: number; currency: string; onPress: () => void }) {
   const part = balance ? Math.max(4, (Math.abs(balance) / most) * 100) : 0;
+  const sum = signedShort(balance, currency);
   return (
     <li>
-      <button type="button" className="balance-plate lit" aria-label={balanceLine(name, balance, currency)} title={name} data-owed={balance > 0 || undefined} data-owes={balance < 0 || undefined} onClick={onPress}>
+      <button type="button" className="balance-plate lit" title={name} data-owed={balance > 0 || undefined} data-owes={balance < 0 || undefined} onClick={onPress}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="44" pathLength={100} fill="none" strokeWidth="7" style={{ strokeDasharray: `${part} ${100 - part}` }} />
+          <circle cx="50" cy="50" r="45.5" pathLength={100} fill="none" strokeWidth="6" style={{ strokeDasharray: `${part} ${100 - part}` }} />
         </svg>
-        <span className="small-name" data-user-content="">
+        <span className="small-name" data-user-content="" aria-hidden="true">
           {name}
         </span>
-        <b className="sum">{signed(balance, currency)}</b>
+        <b className="sum fit" aria-hidden="true" style={{ "--chars": sum.length } as CSSProperties}>
+          {sum}
+        </b>
+        <span className="visually-hidden" translate="no">
+          {balanceLine(name, balance, currency)}
+        </span>
       </button>
     </li>
   );
@@ -78,7 +84,7 @@ export function Band({ group, balances, spent, onPerson }: { group: Group; balan
   return (
     <div className="cloth band">
       <div className="wrap">
-        <ul className="band-plates" aria-label={t("Balances")} data-many={group.members.length > 6 || undefined}>
+        <ul className="band-plates" aria-label={t("Balances")} data-many={group.members.length > 6 || undefined} data-crowd={group.members.length > 8 || undefined}>
           {group.members.map((member) => (
             <BalancePlate key={member.id} name={member.name} balance={balances[member.id] ?? 0} most={most} currency={group.currency} onPress={() => onPerson(member.id)} />
           ))}

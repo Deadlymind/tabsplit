@@ -1,7 +1,9 @@
 /* The form for an entry: what it was on one side, the people on the other. */
 
-.entry-dialog {
-  width: min(1120px, calc(100vw - 32px));
+@media (min-width: 641px) {
+  .entry-dialog {
+    width: min(1120px, calc(100vw - 32px));
+  }
 }
 .entry-form {
   display: grid;
@@ -79,8 +81,21 @@
   margin-inline-start: auto;
 }
 @media (max-width: 640px) {
-  .foot-steps {
+  .form-kind .segments {
+    flex-wrap: nowrap;
+  }
+  .form-kind .segments label > span {
+    padding-inline: 10px;
+  }
+  .entry-dialog .dialog-foot .btn {
+    flex: 1 1 auto;
+    padding-inline: 16px;
+  }
+  .entry-dialog .dialog-foot .foot-steps {
+    flex: 1 0 100%;
+    justify-content: center;
     order: 3;
+    margin: -4px 0 -6px;
   }
   .form-money {
     grid-template-columns: minmax(0, 1fr) 6.2em;
@@ -149,7 +164,7 @@
   font-size: 0.97rem;
 }
 .pick-plate .sum {
-  font-size: 0.86rem;
+  --full: 0.88rem;
 }
 .pick input:hover + .pick-plate {
   background: var(--card);

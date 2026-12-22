@@ -81,6 +81,21 @@
   --plate-size: 98px;
   gap: 12px;
 }
+/* A crowd sits in two rows that scroll sideways, so that the table never pushes the slips out of view. */
+.band-plates[data-crowd] {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-rows: repeat(2, auto);
+  grid-auto-flow: column;
+  justify-content: start;
+  min-width: 0;
+  max-width: 100%;
+  padding: 8px 8px 22px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hem) transparent;
+}
 .balance-plate,
 .pick-plate {
   position: relative;
@@ -89,7 +104,9 @@
   justify-items: center;
   width: var(--plate-size);
   height: var(--plate-size);
-  padding: 0 calc(var(--plate-size) * 0.14);
+  grid-template-columns: minmax(0, 1fr);
+  --room: calc(var(--plate-size) * 0.75);
+  padding: 0 calc(var(--plate-size) * 0.125);
   border: 0;
   border-radius: 50%;
   background: var(--card);
@@ -101,7 +118,6 @@
   line-height: 1.25;
   text-align: center;
 }
-.balance-plate::after,
 .pick-plate::after {
   content: "";
   position: absolute;
@@ -128,8 +144,8 @@
   transition: stroke-dasharray 0.3s ease-out;
 }
 .balance-plate .sum {
+  --full: 1.02rem;
   color: var(--state-ink, var(--ink));
-  font-size: 0.98rem;
 }
 .balance-plate:hover .small-name {
   text-decoration: underline;
@@ -212,13 +228,20 @@
 @media (max-width: 720px) {
   .group {
     --plate-size: min(104px, calc((100vw - 2 * var(--side) - 30px) / 4));
-    --k-toast-bottom: 88px;
   }
   .band-plates[data-many] {
     --plate-size: min(92px, calc((100vw - 2 * var(--side) - 30px) / 4));
   }
   .band-plates {
     gap: 10px;
+  }
+  .band-plates[data-crowd] {
+    flex: none;
+    width: calc(100% + 2 * var(--side));
+    max-width: none;
+    margin-block: -8px;
+    margin-inline: calc(-1 * var(--side));
+    padding-inline: var(--side);
   }
   .band {
     min-height: 0;
@@ -227,21 +250,22 @@
     gap: 18px;
     padding-block: 24px 28px;
   }
-  .balance-plate .sum {
-    font-size: 0.86rem;
-  }
   .balance-plate .small-name {
     font-size: 0.94rem;
-  }
-  .balance-plate {
-    padding-inline: calc(var(--plate-size) * 0.11);
   }
   .group-bar > .wrap {
     gap: 2px;
     min-height: 58px;
   }
+  /* A long name gets a second line instead of three dots. */
   .group-bar h1 {
-    font-size: 1.36rem;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 1.22rem;
+    line-height: 1.12;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   .group-back {
     justify-content: center;
@@ -314,16 +338,32 @@
   .group-part {
     padding-block: 18px 116px;
   }
-  .group ~ * {
-    margin-bottom: 62px;
+  /* The bar at the bottom lies over the end of the page and over the messages. */
+  html:has(.tabs) {
+    --k-toast-bottom: 88px;
+  }
+  body:has(.tabs) .site-foot {
+    padding-bottom: calc(98px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 400px) {
+  .share-button {
+    width: 46px;
+    padding: 0;
+  }
+  .share-button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
 /* Slips ------------------------------------------------------------------ */
 
 .quick-slip {
-  max-width: 1120px;
-  margin: 6px auto 34px;
+  margin: 6px 0 34px;
   padding: 30px clamp(18px, 3vw, 36px) 28px;
 }
 .quick-slip > label {
@@ -500,12 +540,12 @@
   display: flex;
   justify-content: space-between;
   margin-top: 6px;
-  padding: 9px 50px 0 0;
+  padding: 9px 56px 0 0;
   border-top: 2px solid var(--ink);
   font-weight: 800;
 }
 [dir="rtl"] .day-total {
-  padding: 9px 0 0 50px;
+  padding: 9px 0 0 56px;
 }
 .more-days {
   margin-top: 8px;
@@ -551,6 +591,9 @@
     order: -1;
   }
 }
+.payments {
+  container-type: inline-size;
+}
 .payments li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -574,12 +617,17 @@
   grid-column: 1 / -1;
   justify-self: start;
 }
-@media (min-width: 560px) and (max-width: 1159px) {
+@container (min-width: 420px) {
   .payments li {
     grid-template-columns: minmax(0, 1fr) auto auto;
+    column-gap: 22px;
   }
   .payments .btn {
     grid-column: auto;
+  }
+  .payments .sum {
+    min-width: 5.2em;
+    text-align: end;
   }
 }
 
@@ -632,9 +680,6 @@
   }
   .settle:not(:has(.settle-knot)) .balances {
     grid-column: auto;
-  }
-  .settle .settle-payments .payments li {
-    grid-template-columns: minmax(0, 1fr) auto;
   }
 }
 .balances li {
@@ -777,6 +822,7 @@
 
 .spending {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 52px clamp(32px, 5vw, 80px);
 }
 .spending section > h2 {
@@ -830,6 +876,7 @@
 }
 .spending-plate {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-content: start;
 }
@@ -899,8 +946,8 @@
 }
 .person-bars {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
-  gap: 26px clamp(32px, 5vw, 80px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 26px 44px;
   margin-top: 18px;
 }
 .person-bars li > b {
@@ -910,7 +957,7 @@
 }
 .person-bar {
   display: grid;
-  grid-template-columns: 5.2em minmax(0, 1fr) minmax(6em, auto);
+  grid-template-columns: minmax(3.2em, auto) minmax(0, 1fr) minmax(5.4em, auto);
   align-items: center;
   gap: 12px;
   line-height: 1.6;
@@ -1054,11 +1101,16 @@
   outline: 3px solid var(--focus, var(--red));
   outline-offset: 4px;
 }
-.people li {
+.people {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(44px, auto);
+  column-gap: 14px;
+}
+.people li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 14px;
   padding-block: 5px;
 }
 .people-add {
@@ -1170,6 +1222,19 @@
 }
 .overview-head {
   justify-content: space-between;
+}
+@media (max-width: 640px) {
+  .overview-do {
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+  }
+  .overview-do .btn {
+    flex: 1 1 auto;
+    min-height: 52px;
+    padding-inline: 14px;
+    font-size: 1rem;
+  }
 }
 .group-tables {
   display: grid;

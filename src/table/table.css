@@ -139,7 +139,8 @@ input.plate-name:focus-visible {
   background: var(--wash);
 }
 .plate-sum {
-  font-size: max(15px, calc(var(--plate) * 0.15));
+  --room: calc(var(--plate) * 0.64);
+  --full: max(15px, calc(var(--plate) * 0.15));
   line-height: 1.25;
 }
 .plate-mark,
@@ -500,8 +501,8 @@ input.plate-name:focus-visible {
     font-size: max(14px, calc(var(--plate) * 0.115));
   }
   .plate-sum {
-    font-size: max(14px, calc(var(--plate) * 0.15));
-    letter-spacing: -0.02em;
+    --room: calc(var(--plate) * 0.68);
+    --full: max(14px, calc(var(--plate) * 0.15));
   }
   .table-round .table-slip,
   .table-round[data-editing] .table-slip {

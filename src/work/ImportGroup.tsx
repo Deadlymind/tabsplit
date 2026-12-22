@@ -30,7 +30,7 @@ export function ImportGroup(props: Props) {
       title={t("This link cannot be read")}
       onClose={onClose}
       footer={
-        <button type="button" className="btn btn-main" onClick={onClose}>
+        <button type="button" className="btn btn-main" data-autofocus="" onClick={onClose}>
           Close
         </button>
       }
@@ -85,7 +85,7 @@ function Arrived({ group: incoming, fromLink, onClose, onDone }: Props & { group
       onClose={onClose}
       footer={
         <>
-          <button type="button" className="btn btn-main" onClick={take}>
+          <button type="button" className="btn btn-main" data-autofocus="" onClick={take}>
             {label}
           </button>
           <button type="button" className="btn" onClick={onClose}>

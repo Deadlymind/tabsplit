@@ -1,0 +1,187 @@
+<style>
+  .card {
+    position: relative;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .card-name {
+    position: absolute;
+    inset-block-start: 46px;
+    inset-inline-start: 58px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font: 400 44px/1 var(--font-lilita), sans-serif;
+  }
+  .card-name img {
+    width: 62px;
+    height: 62px;
+    border-radius: 14px;
+  }
+  .card-text {
+    position: absolute;
+    inset-block: 122px 34px;
+    inset-inline-start: 58px;
+    display: grid;
+    align-content: center;
+    width: 486px;
+    margin: 0;
+    font: 900 82px/1.02 var(--display);
+    font-synthesis: none;
+    text-wrap: balance;
+  }
+  .card-text:is(:lang(fr), :lang(es), :lang(pt), :lang(nl), :lang(de)) {
+    font-size: 72px;
+  }
+  .card-text:is(:lang(it), :lang(tr), :lang(id)) {
+    font-size: 66px;
+    line-height: 1.05;
+  }
+  .card-text:lang(pl) {
+    font-size: 64px;
+    line-height: 1.05;
+  }
+  .card-text:lang(vi) {
+    font-size: 70px;
+    line-height: 1.16;
+  }
+  .card-text:lang(ru) {
+    font-size: 58px;
+    line-height: 1.12;
+  }
+  .card-text:lang(uk) {
+    font-size: 54px;
+    line-height: 1.12;
+  }
+  .card-text:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn)) {
+    font: 800 62px/1.4 "Loadout Script", sans-serif;
+  }
+  .card-text:lang(ur) {
+    line-height: 1.6;
+  }
+  .card-text:is(:lang(ja), :lang(ko), :lang(zh)) {
+    font: 900 66px/1.22 "Noto Sans CJK JP", sans-serif;
+    font-synthesis: weight;
+    word-break: auto-phrase;
+  }
+  .card-text:lang(ko) {
+    font-family: "Noto Sans CJK KR", sans-serif;
+    word-break: keep-all;
+  }
+  .card-text:lang(zh) {
+    font-family: "Noto Sans CJK SC", sans-serif;
+  }
+  .card-table {
+    --check: 13px;
+    position: absolute;
+    inset-block-start: -56px;
+    inset-inline-end: -88px;
+    width: 742px;
+    height: 742px;
+    border-radius: 50%;
+    background-position: calc(50% + 13px) calc(50% + 13px);
+    box-shadow:
+      inset 0 0 0 7px var(--hem),
+      inset 0 0 0 13px var(--cloth-ground),
+      inset 0 0 0 16px var(--hem);
+    direction: ltr;
+  }
+  .card-plate {
+    position: absolute;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    width: 158px;
+    height: 158px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow:
+      inset 0 0 0 1px rgb(44 21 18 / 0.08),
+      0 3px 4px rgb(44 21 18 / 0.3),
+      0 14px 26px -8px rgb(44 21 18 / 0.5);
+    font: 700 24px/1.2 var(--font-nunito), sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-plate svg {
+    position: absolute;
+    inset: 0;
+    fill: none;
+    stroke-width: 10;
+    transform: rotate(-90deg);
+  }
+  .card-plate b {
+    font-size: 29px;
+    font-weight: 900;
+  }
+  .card-bill {
+    --tooth: 9px;
+    position: absolute;
+    inset-block-start: 148px;
+    left: 246px;
+    width: 250px;
+    padding: 34px 26px 30px;
+    background: none;
+    font: 700 24px/1 var(--font-nunito), sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-bill i {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    height: 58px;
+    border-bottom: 1.5px dashed var(--line);
+    font-style: normal;
+  }
+  .card-bill i::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--dish);
+  }
+  .card-bill i b {
+    margin-inline-start: auto;
+    font-weight: 800;
+  }
+  .card-bill p {
+    margin: 0;
+    padding-top: 20px;
+    border-top: 3px solid var(--ink);
+    font-size: 40px;
+    font-weight: 900;
+    text-align: right;
+  }
+</style>
+<div class="card">
+  <div class="card-name"><img src="/icon.svg" alt="" />{{name}}</div>
+  <p class="card-text" data-fit>{{text}}</p>
+  <div class="card-table cloth">
+    <div class="card-plate" style="left: 62px; top: 126px">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--dish-2)" stroke-dasharray="84.4 15.6" /><circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--dish-7)" stroke-dasharray="12.5 87.5" stroke-dashoffset="-86" /></svg>
+      Ana<b>€13.38</b>
+    </div>
+    <div class="card-plate" style="left: 522px; top: 126px">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--dish-3)" stroke-dasharray="86.6 13.4" /><circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--dish-7)" stroke-dasharray="10.3 89.7" stroke-dashoffset="-88.2" /></svg>
+      Tom<b>€15.87</b>
+    </div>
+    <div class="card-plate" style="left: 522px; top: 446px">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--dish-4)" stroke-dasharray="86.2 13.8" /><circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--dish-7)" stroke-dasharray="10.6 89.4" stroke-dashoffset="-87.8" /></svg>
+      Mira<b>€15.38</b>
+    </div>
+    <div class="card-plate" style="left: 62px; top: 446px">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--dish-5)" stroke-dasharray="87.3 12.7" /><circle cx="50" cy="50" r="42" pathLength="100" stroke="var(--dish-7)" stroke-dasharray="9.5 90.5" stroke-dashoffset="-88.9" /></svg>
+      Jo<b>€16.87</b>
+    </div>
+    <div class="card-bill slip lit">
+      <i style="--dish: var(--dish-2)">Margherita<b>11.50</b></i>
+      <i style="--dish: var(--dish-3)">Carbonara<b>14.00</b></i>
+      <i style="--dish: var(--dish-4)">Gnocchi<b>13.50</b></i>
+      <i style="--dish: var(--dish-5)">Risotto<b>15.00</b></i>
+      <i style="--dish: var(--dish-7); border: 0">Tiramisù<b>7.50</b></i>
+      <p>€61.50</p>
+    </div>
+  </div>
+</div>

@@ -187,7 +187,7 @@ export function toMajor(minor: number, decimals: number): number {
 const formatters = new Map<string, Intl.NumberFormat>();
 
 /** Localised currency string: 1250, "EUR" → "€12.50". */
-export function formatMoney(minor: number, currency: string, locale = selectedLocale()): string {
+function formatterFor(currency: string, locale: string | undefined): Intl.NumberFormat {
   const decimals = currencyDecimals(currency);
   const key = `${locale ?? ""}|${currency}`;
   let f = formatters.get(key);
@@ -204,7 +204,22 @@ export function formatMoney(minor: number, currency: string, locale = selectedLo
     }
     formatters.set(key, f);
   }
-  return f.format(toMajor(minor, decimals));
+  return f;
+}
+
+export function formatMoney(minor: number, currency: string, locale = selectedLocale()): string {
+  return formatterFor(currency, locale).format(toMajor(minor, currencyDecimals(currency)));
+}
+
+/** For a place with little room: a sign of more than one letter, such as KWD or CA$, is left out. */
+export function shortMoney(minor: number, currency: string, locale = selectedLocale()): string {
+  const parts = formatterFor(currency, locale).formatToParts(toMajor(minor, currencyDecimals(currency)));
+  if ((parts.find((part) => part.type === "currency")?.value.length ?? 0) < 2) return formatMoney(minor, currency, locale);
+  return parts
+    .filter((part) => part.type !== "currency")
+    .map((part) => part.value)
+    .join("")
+    .replace(/^[\s\u200e\u200f]+|[\s\u200e\u200f]+$/gu, "");
 }
 
 /**

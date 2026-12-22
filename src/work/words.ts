@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
 import { computeEntry } from "@/lib/split/compute";
-import { formatMoney } from "@/lib/split/money";
+import { formatMoney, shortMoney } from "@/lib/split/money";
 import { countPhrase, peopleCount } from "@/lib/split/presentation";
 import type { Entry, Group, SplitType } from "@/lib/split/types";
 import { undo } from "@/lib/store";
@@ -42,8 +42,11 @@ export function entryLine(entry: Entry, group: Group): string {
 
 export const paymentsTitle = (count: number): string => (count === 1 ? t("One payment settles everything") : countPhrase(count, "{count} payment settles everything", "{count} payments settle everything"));
 
+const withSign = (amount: number, text: string) => `${amount > 0 ? "+" : amount < 0 ? "−" : ""}${text}`;
 /** With the sign that says whether somebody gets money or owes it. */
-export const signed = (amount: number, currency: string): string => `${amount > 0 ? "+" : amount < 0 ? "−" : ""}${formatMoney(Math.abs(amount), currency)}`;
+export const signed = (amount: number, currency: string): string => withSign(amount, formatMoney(Math.abs(amount), currency));
+/** The same for a small plate. */
+export const signedShort = (amount: number, currency: string): string => withSign(amount, shortMoney(Math.abs(amount), currency));
 
 /** A balance as a sentence, for people who cannot see its colour. */
 export function balanceLine(name: string, balance: number, currency: string): string {

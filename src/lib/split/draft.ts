@@ -284,7 +284,8 @@ export function saveDraft(group: Group, d: Draft, { forAll = false, day = today(
     if (!every) return { group: { ...plain, deleted: { ...deleted, [rule.id]: now }, repeats: plain.repeats?.filter((one) => one.id !== rule.id) }, first: null };
     const until = isDay(d.until) ? d.until : undefined;
     if (!forAll && every === rule.every && until === rule.until) return { group: plain, first: null };
-    const { until: before, ...rest } = rule;
+    const rest = { ...rule };
+    delete rest.until;
     // With another rhythm or another day it counts from this entry on, and never touches a day that has passed.
     const moved = every !== rule.every || (forAll && entry.date !== group.entries.find((one) => one.id === entry.id)?.date);
     const next: Repeat = {

@@ -105,13 +105,13 @@ function CurrencyField({ label, value, onChange }: { label: string; value: strin
 }
 
 /** What a column is used for: a role, a person, or nothing. */
-const useOf = (plan: Plan, column: number): string => {
+const roleOf = (plan: Plan, column: number): string => {
   if (plan.persons.some((person) => person.column === column || person.share === column)) return "person";
   return ROLES.find(({ id }) => plan.roles[id] === column)?.id ?? "";
 };
 
 /** The plan after one column got another use. What it was used for before is free again. */
-function withUse(plan: Plan, table: Table, column: number, use: string): Plan {
+function withRole(plan: Plan, table: Table, column: number, use: string): Plan {
   const roles = Object.fromEntries(Object.entries(plan.roles).filter(([role, at]) => at !== column && role !== use)) as Plan["roles"];
   let persons = plan.persons.filter((person) => person.column !== column && person.share !== column);
   if (use === "person") persons = [...persons, { name: table.header[column] || t("Person {number}", { number: persons.length + 1 }), column }].sort((a, b) => a.column - b.column);
@@ -212,9 +212,9 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
             <thead>
               <tr>
                 {table.header.map((head, column) => (
-                  <th key={column} scope="col" data-used={useOf(plan, column) ? "" : undefined}>
+                  <th key={column} scope="col" data-used={roleOf(plan, column) ? "" : undefined}>
                     <span data-user-content="">{head || String.fromCodePoint(65 + (column % 26))}</span>
-                    <select className="control" aria-label={t("What the column {name} holds", { name: head || String(column + 1) })} value={useOf(plan, column)} onChange={(event) => setPlan(withUse(plan, table, column, event.target.value))}>
+                    <select className="control" aria-label={t("What the column {name} holds", { name: head || String(column + 1) })} value={roleOf(plan, column)} onChange={(event) => setPlan(withRole(plan, table, column, event.target.value))}>
                       <option value="">Not used</option>
                       {ROLES.map((role) => (
                         <option key={role.id} value={role.id}>
@@ -231,7 +231,7 @@ function Columns({ table, name, into, onClose, onDone }: Props & { table: Table 
               {table.rows.slice(0, ROWS).map((row) => (
                 <tr key={row.line}>
                   {row.cells.map((cell, column) => (
-                    <td key={column} data-used={useOf(plan, column) ? "" : undefined}>
+                    <td key={column} data-used={roleOf(plan, column) ? "" : undefined}>
                       {cell}
                     </td>
                   ))}

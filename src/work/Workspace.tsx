@@ -65,8 +65,14 @@ export function Workspace() {
   const [seen, setSeen] = useState<string | null>(null);
   if (found && found.id !== seen) setSeen(found.id);
   const gone = asked !== null && !found && asked === seen;
-  // On the first visit the sample lies on the table, and nothing is stored until something in it changes.
-  const group = found ?? (empty && (asked === null || gone) ? sample : undefined);
+  // On the first visit the sample lies on the table, and nothing is stored until something in it changes. Then it gets
+  // its own address, and stays where it is instead of making way for the list of groups.
+  const plain = asked === null && !wantsNew;
+  const [laid, setLaid] = useState(false);
+  if (plain ? empty && !laid : laid) setLaid(!laid);
+  const changed = plain && laid && groups.some((one) => one.id === SAMPLE_GROUP_ID);
+  const group = found ?? (changed || (empty && (plain || gone)) ? sample : undefined);
+  const tab = tabOf(query.get("tab"));
 
   const intake = useIntake({
     accept: OPENS,
@@ -96,7 +102,8 @@ export function Workspace() {
   useEffect(() => {
     if (wantsSample) goTo({ g: SAMPLE_GROUP_ID }, { replace: true });
     else if (gone) goTo({}, { replace: true });
-  }, [wantsSample, gone]);
+    else if (changed) goTo({ g: SAMPLE_GROUP_ID, tab: tab === "activity" ? "" : tab }, { replace: true });
+  }, [wantsSample, gone, changed, tab]);
 
   const show = (groupId: string) => {
     setIncoming(null);
@@ -111,7 +118,7 @@ export function Workspace() {
       {wantsNew ? (
         <NewGroup />
       ) : group ? (
-        <GroupView key={group.id} group={group} tab={tabOf(query.get("tab"))} others={!empty} onlySample={groups.every((one) => one.id === SAMPLE_GROUP_ID)} onOpenFile={intake.pick} />
+        <GroupView key={group.id} group={group} tab={tab} others={!empty} onlySample={groups.every((one) => one.id === SAMPLE_GROUP_ID)} onOpenFile={intake.pick} />
       ) : asked && !gone ? (
         <div className="wrap missing-group">
           <h1>This group is not on this device</h1>

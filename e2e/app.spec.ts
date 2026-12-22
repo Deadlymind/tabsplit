@@ -21,6 +21,11 @@ const share = async (page: Page, item: string) => {
   await page.getByRole("menuitem", { name: item }).click();
 };
 
+/** A picture of a state, once nothing moves any more. */
+async function picture(page: Page, name: string, fullPage = false): Promise<void> {
+  await page.waitForTimeout(350);
+  await shoot(page, name, fullPage);
+}
 async function open(page: Page, address: string): Promise<void> {
   await page.goto(address);
   await settle(page);
@@ -55,7 +60,7 @@ test("a dish is dragged onto a plate, shared by tapping, and handed out with the
   const problems = watch(page);
   await open(page, "/");
   const table = page.locator(".hero-table");
-  await expect(sum(page, "Mira")).toHaveText("€17.17");
+  await expect(sum(page, "Mira")).toHaveText("€17.61");
   await expect(table.getByRole("status")).toContainText("Tiramisu is still on the bill");
 
   // By mouse.
@@ -66,10 +71,10 @@ test("a dish is dragged onto a plate, shared by tapping, and handed out with the
   await page.mouse.down();
   await page.mouse.move(from.x + 80, from.y - 30, { steps: 6 });
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
-  await shoot(page, "tabsplit-drag");
+  await picture(page, "tabsplit-drag");
   await page.mouse.up();
   await expect(table.getByRole("status")).toHaveText("Everything is on a plate, and the plates add up to €104.70.");
-  await expect(sum(page, "Mira")).toHaveText("€26.20");
+  await expect(sum(page, "Mira")).toHaveText("€26.63");
 
   // One more eats of it: a tap on the dish, then on the plate.
   await table.locator('[data-dish="tiramisu"] button').click();
@@ -78,9 +83,9 @@ test("a dish is dragged onto a plate, shared by tapping, and handed out with the
   await expect(table.locator('[data-dish="tiramisu"]')).toContainText("Mira and Jo");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(table.locator('[data-dish="tiramisu"]')).toContainText("Mira");
-  await expect(sum(page, "Mira")).toHaveText("€26.20");
+  await expect(sum(page, "Mira")).toHaveText("€26.63");
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(sum(page, "Mira")).toHaveText("€17.17");
+  await expect(sum(page, "Mira")).toHaveText("€17.61");
 
   // And with keys: Enter picks the dish up, the arrows go along the plates, Escape goes back.
   await table.locator('[data-dish="tiramisu"] button').focus();
@@ -119,15 +124,15 @@ test("the sample is changed in one line, undone, redone, saved and found again",
   await expect(balance(page, "Maya gets back €153.70")).toBeVisible();
   // Looking at the sample does not put it among the groups of the visitor.
   expect(await kept(page)).toEqual([]);
-  await shoot(page, "tabsplit-group");
+  await picture(page, "tabsplit-group");
 
   await line(page).fill("pizza 24 Maya for all but Theo");
   const read = page.locator(".quick-read");
-  await expect(read).toContainText("pizza");
+  await expect(read).toContainText("Pizza");
   await expect(read).toContainText("Maya, Jonas, and Priya");
   await expect(read).toContainText("€8.00 each");
   await expect(slip(page)).toContainText("€1,224.48 spent");
-  await shoot(page, "tabsplit-quick-line");
+  await picture(page, "tabsplit-quick-line");
   await page.keyboard.press("Enter");
   await expect(slip(page)).toHaveText("€1,248.48 spent€242.08 to settle");
   await expect(line(page)).toHaveValue("");
@@ -145,15 +150,16 @@ test("the sample is changed in one line, undone, redone, saved and found again",
   const saved = JSON.parse((await bytes(file)).toString()) as { app: string; group: Kept };
   expect(saved.app).toBe("tabsplit");
   expect(saved.group.entries).toHaveLength(13);
-  expect(saved.group.entries.at(-1)).toMatchObject({ description: "pizza", amount: 2400, category: "food" });
+  expect(saved.group.entries.at(-1)).toMatchObject({ description: "Pizza", amount: 2400, category: "food" });
 
   await page.reload();
   await settle(page);
-  // The visitor has a group now, so the page opens with the list of them.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My groups");
-  await page.getByRole("link", { name: /Lisbon long weekend/ }).click();
   await expect(slip(page)).toContainText("€1,248.48 spent");
-  await expect(page.locator(".day").first()).toContainText("pizza");
+  await expect(page.locator(".day").first()).toContainText("Pizza");
+  // The visitor has a group now: the list of them takes the place of the sample.
+  await page.getByRole("navigation").getByRole("link", { name: "My groups" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("My groups");
+  await expect(page.getByRole("link", { name: /Lisbon long weekend/ })).toContainText("€1,248.48 spent");
   expect(problems).toEqual([]);
 });
 
@@ -163,7 +169,7 @@ test("a bill is entered dish by dish", async ({ page }) => {
   await page.locator("body").press("n");
   const dialog = form(page);
   await expect(dialog.getByRole("textbox", { name: "What was it?" })).toBeFocused();
-  await shoot(page, "tabsplit-form");
+  await picture(page, "tabsplit-form");
   await page.keyboard.type("Tapas bar");
   await dialog.getByRole("radio", { name: "By dish" }).check({ force: true });
   // The form follows the words: a bar is food and drink.
@@ -187,7 +193,7 @@ test("a bill is entered dish by dish", async ({ page }) => {
   await dialog.getByRole("button", { name: "Done" }).click();
   await dialog.getByRole("button", { name: "What Theo had" }).click();
   await dialog.getByRole("button", { name: /^Sherry/ }).click();
-  await shoot(page, "tabsplit-form-dishes");
+  await picture(page, "tabsplit-form-dishes");
   await dialog.getByRole("button", { name: "Done" }).click();
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -199,19 +205,19 @@ test("a bill is entered dish by dish", async ({ page }) => {
 
 test("an entry that is not finished survives a reload and a wrong click", async ({ page }) => {
   await open(page, "/app/?g=sample-lisbon");
-  await page.getByRole("button", { name: /^Fado night tickets/ }).click();
+  await page.getByRole("button", { name: /^Taxi from the airport/ }).click();
   const dialog = form(page);
-  await dialog.getByRole("textbox", { name: "How much?" }).fill("130");
-  await dialog.getByRole("textbox", { name: "Note (optional)" }).fill("Front row");
+  await dialog.getByRole("textbox", { name: "How much?" }).fill("48.50");
+  await dialog.getByRole("textbox", { name: "Note (optional)" }).fill("Front seat");
   await page.waitForTimeout(1200);
   await page.reload();
   await settle(page);
-  await expect(dialog.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("Front row");
-  await expect(dialog.getByRole("textbox", { name: "How much?" })).toHaveValue("130.00");
+  await expect(dialog.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("Front seat");
+  await expect(dialog.getByRole("textbox", { name: "How much?" })).toHaveValue("48.50");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await page.getByRole("button", { name: "Go on writing" }).click();
-  await expect(dialog.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("Front row");
+  await expect(dialog.getByRole("textbox", { name: "Note (optional)" })).toHaveValue("Front seat");
   await dialog.getByRole("button", { name: "Save changes" }).click();
   await expect(slip(page)).toContainText("€1,234.48 spent");
   await page.reload();
@@ -238,7 +244,7 @@ test("splits by amounts, percent and shares add up before they are saved", async
   await dialog.getByRole("radio", { name: "Shares" }).check({ force: true });
   await dialog.getByRole("button", { name: "One share more for Priya" }).click();
   await expect(dialog.locator(".split li", { hasText: "Priya" })).toContainText("€40.00");
-  await shoot(page, "tabsplit-form-shares");
+  await picture(page, "tabsplit-form-shares");
   // What was typed for another way to split is still there.
   await dialog.getByRole("radio", { name: "Amounts" }).check({ force: true });
   await expect(dialog.locator(".split").getByRole("textbox", { name: "Maya" })).toHaveValue("40.00");
@@ -258,18 +264,18 @@ test("a payment is marked as paid, the knot is untied and every balance is expla
   await open(page, "/app/?g=sample-lisbon&tab=balances");
   await expect(page.getByRole("heading", { name: "3 payments settle everything" })).toBeVisible();
   await expect(page.getByText("Fewer payments are not possible.")).toBeVisible();
-  await shoot(page, "tabsplit-settle");
+  await picture(page, "tabsplit-settle");
   await page.getByRole("button", { name: "Untie it" }).click();
   await expect(page.locator(".knot-payments li")).toHaveCount(3);
   await expect(page.locator(".knot-payments li").first()).toBeVisible();
   await page.waitForTimeout(1300);
-  await shoot(page, "tabsplit-settle-untied");
+  await picture(page, "tabsplit-settle-untied");
   await balance(page, "Theo owes €182.64").click();
   const theo = page.locator(".balances li", { hasText: "Theo" }).first();
   await expect(theo.getByRole("button", { name: /^Theo/ })).toBeFocused();
   await expect(theo).toContainText("Theo's share of expenses");
   await expect(theo).toContainText("−€182.64");
-  await shoot(page, "tabsplit-breakdown");
+  await picture(page, "tabsplit-breakdown");
   await page.getByRole("button", { name: "Mark Theo paying Maya as paid" }).click();
   await expect(page.getByRole("heading", { name: "2 payments settle everything" })).toBeVisible();
   await expect(balance(page, "Maya is all square")).toBeVisible();
@@ -284,7 +290,7 @@ test("the group leaves the app as text, link, table, workbook, backup and paper"
   await open(page, "/app/?sample=1");
   await share(page, "Text for the group chat");
   await page.getByRole("switch", { name: "With the balance of everyone" }).check();
-  await shoot(page, "tabsplit-chat");
+  await picture(page, "tabsplit-chat");
   await page.getByRole("button", { name: "Copy the text" }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
     "Lisbon long weekend\nSpent together: €1,224.48\n\nMaya gets back €153.70\nJonas gets back €72.38\nPriya owes €43.44\nTheo owes €182.64\n\n3 payments settle everything\nPriya pays Jonas €43.44\nTheo pays Maya €153.70\nTheo pays Jonas €28.94",
@@ -292,7 +298,7 @@ test("the group leaves the app as text, link, table, workbook, backup and paper"
   await page.keyboard.press("Escape");
 
   await share(page, "Share link");
-  await shoot(page, "tabsplit-link");
+  await picture(page, "tabsplit-link");
   await page.getByRole("button", { name: "Copy link" }).click();
   const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link).toMatch(/\/app\/#g=[\w-]+$/);
@@ -309,7 +315,7 @@ test("the group leaves the app as text, link, table, workbook, backup and paper"
   await expect(page.locator(".sheet h1")).toHaveText("Lisbon long weekend");
   await expect(page.locator(".sheet")).toContainText("Theo pays Maya€153.70");
   await expect(page.locator(".group-bar")).toBeHidden();
-  await shoot(page, "tabsplit-print", true);
+  await picture(page, "tabsplit-print", true);
   const pdf = await page.pdf({ format: "A4" });
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   await page.emulateMedia({ media: "screen" });
@@ -321,7 +327,7 @@ test("the group leaves the app as text, link, table, workbook, backup and paper"
   const friend = await other.newPage();
   await open(friend, link);
   await expect(friend.getByRole("heading", { name: "Someone shared a group with you" })).toBeVisible();
-  await shoot(friend, "tabsplit-shared");
+  await picture(friend, "tabsplit-shared");
   await friend.getByRole("button", { name: "Add to my groups" }).click();
   await expect(balance(friend, "Maya gets back €153.70")).toBeVisible();
   expect(new URL(friend.url()).hash).toBe("");
@@ -369,14 +375,17 @@ const splitwise = `Date,Description,Category,Cost,Currency,Ana,Tom,Mira
 test("a list from another app is brought in", async ({ page }) => {
   const problems = watch(page);
   await open(page, "/app/");
-  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("ControlOrMeta+o")]);
-  await chooser.setFiles({ name: "beach house.csv", mimeType: "text/csv", buffer: Buffer.from(splitwise) });
+  const opened = page.waitForEvent("filechooser");
+  // Without a word in between, the key could be faster than the notice that the choice is made from here.
+  await page.evaluate(() => undefined);
+  await page.keyboard.press("ControlOrMeta+o");
+  await (await opened).setFiles({ name: "beach house.csv", mimeType: "text/csv", buffer: Buffer.from(splitwise) });
   const dialog = page.getByRole("dialog", { name: "Bring in a list" });
   await expect(dialog.getByRole("textbox", { name: "What is it called?" })).toHaveValue("beach house");
   await expect(dialog.getByRole("combobox", { name: "What the column Cost holds" })).toHaveValue("amount");
   await expect(dialog.getByRole("combobox", { name: "What the column Mira holds" })).toHaveValue("person");
   await expect(dialog).toContainText("1 line is left out");
-  await shoot(page, "tabsplit-list");
+  await picture(page, "tabsplit-list");
   await dialog.getByRole("button", { name: "Add 3 entries" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("🧾 beach house");
   await expect(balance(page, "Ana gets back €15.00")).toBeVisible();
@@ -389,7 +398,7 @@ test("a list from another app is brought in", async ({ page }) => {
 test("a new group is laid out plate by plate, and comes back after it was deleted", async ({ page }) => {
   const problems = watch(page);
   await open(page, "/app/?new=1");
-  await shoot(page, "tabsplit-new");
+  await picture(page, "tabsplit-new");
   await page.getByRole("textbox", { name: "What is it called?" }).fill("Allotment 7");
   await page.getByRole("button", { name: "Start the group" }).click();
   await expect(page.getByText("Write at least two names, one on each plate.")).toBeVisible();
@@ -410,7 +419,7 @@ test("a new group is laid out plate by plate, and comes back after it was delete
   await page.keyboard.press("Enter");
   await expect(balance(page, "Quentin owes ¥750")).toBeVisible();
   await tab(page, "Group");
-  await shoot(page, "tabsplit-group-tab");
+  await picture(page, "tabsplit-group-tab");
   await page.getByRole("button", { name: "Delete the group" }).click();
   await expect(page.getByText("Deleted “Allotment 7”")).toBeVisible();
   expect(await kept(page)).toEqual([]);
@@ -452,7 +461,7 @@ test("the rent repeats, and a budget shows what is left", async ({ page }) => {
   await page.getByRole("button", { name: "Save the budget" }).click();
   await expect(page.locator(".categories")).toContainText("€2,940.00 of €2,500.00 for the whole group");
   await expect(page.locator(".categories")).toContainText("€440.00 too much");
-  await shoot(page, "tabsplit-spending-budget");
+  await picture(page, "tabsplit-spending-budget");
   await tab(page, "Group");
   await expect(page.locator(".rules")).toContainText("Next on Jan 31, 2027");
   await page.getByRole("button", { name: "Stop repeating" }).click();
@@ -470,7 +479,7 @@ test("groups that version 1 has stored open as they were", async ({ page }) => {
   await open(page, "/app/");
   await expect(page.getByRole("link", { name: /Flat 12b/ })).toContainText("Nina, Omar, and Lucía");
   await expect(page.getByRole("link", { name: /Lisbon long weekend/ })).toBeVisible();
-  await shoot(page, "tabsplit-overview");
+  await picture(page, "tabsplit-overview");
   // Looking changes nothing in what is stored.
   expect(await page.evaluate(() => localStorage.getItem("tabsplit:v1"))).toBe(text);
   await page.getByRole("link", { name: /Flat 12b/ }).click();
@@ -527,7 +536,7 @@ test.describe("on a phone", () => {
     await table.locator('[data-dish="tiramisu"] button').tap();
     await table.getByRole("button", { name: "Ana had some of Tiramisu" }).tap();
     await table.getByRole("button", { name: "Tom had some of Tiramisu" }).tap();
-    await shoot(page, "tabsplit-phone-tapping");
+    await picture(page, "tabsplit-phone-tapping");
     await table.getByRole("button", { name: "Done" }).tap();
     await expect(table.locator('[data-dish="tiramisu"]')).toContainText("Ana and Tom");
     await expect(table.getByRole("status")).toContainText("Everything is on a plate");
@@ -536,12 +545,12 @@ test.describe("on a phone", () => {
   test("an entry is written, changed and found again", async ({ page }) => {
     const problems = watch(page);
     await open(page, "/app/");
-    await shoot(page, "tabsplit-phone-group");
+    await picture(page, "tabsplit-phone-group");
     await page.getByRole("button", { name: "Add an expense" }).tap();
     const dialog = form(page);
     await dialog.getByRole("textbox", { name: "What was it?" }).fill("Tram 28");
     await dialog.getByRole("textbox", { name: "How much?" }).fill("12,40");
-    await shoot(page, "tabsplit-phone-form");
+    await picture(page, "tabsplit-phone-form");
     await dialog.getByRole("button", { name: "Save", exact: true }).tap();
     await expect(slip(page)).toContainText("€1,236.88 spent");
     await page.getByRole("button", { name: "Undo" }).first().tap();
@@ -550,9 +559,9 @@ test.describe("on a phone", () => {
     await expect(slip(page)).toContainText("€1,236.88 spent");
     await tab(page, "Settle up");
     await expect(page.getByRole("heading", { name: "3 payments settle everything" })).toBeInViewport();
-    await shoot(page, "tabsplit-phone-settle", true);
+    await picture(page, "tabsplit-phone-settle", true);
     await tab(page, "Spending");
-    await shoot(page, "tabsplit-phone-spending", true);
+    await picture(page, "tabsplit-phone-spending", true);
     expect(await overflow(page)).toEqual([]);
     await page.reload();
     await settle(page);
@@ -569,15 +578,29 @@ test("every part of a group is accessible", async ({ page }) => {
     for (const [name, address] of [["slips", "?sample=1"], ["settle", "?g=sample-lisbon&tab=settle"], ["spending", "?g=sample-lisbon&tab=insights"], ["group", "?g=sample-lisbon&tab=group"], ["new", "?new=1"]]) {
       await open(page, `/app/${address}`);
       expect.soft(await serious(page, "main"), `${name} in ${scheme}`).toEqual([]);
-      await shoot(page, `tabsplit-${name}-${scheme}`, true);
+      await picture(page, `tabsplit-${name}-${scheme}`, true);
     }
     await open(page, "/app/?sample=1");
     await page.getByRole("button", { name: /^Seafood dinner/ }).click();
     await settle(page, 400);
     expect.soft(await serious(page, ".entry-dialog"), `form in ${scheme}`).toEqual([]);
-    await shoot(page, `tabsplit-form-${scheme}`);
+    await picture(page, `tabsplit-form-${scheme}`);
   }
 });
+
+/** Words that stick out of the plate they stand on. */
+const spilt = (page: Page, plate: string) =>
+  page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll(selector)].flatMap((one) => {
+        const edge = one.getBoundingClientRect();
+        return [...one.querySelectorAll(".small-name, .plate-name, .knot-seat > span, .sum")].filter((text) => {
+          const { left, right, width } = text.getBoundingClientRect();
+          return width > 2 && (left < edge.left + 1 || right > edge.right - 1);
+        }).map((text) => text.textContent);
+      }),
+    plate,
+  );
 
 const long = "Bartholomäus-Maximilian von Hohenschwangau-Lautenschlager III";
 test("long names and many people fit", async ({ page }) => {
@@ -591,8 +614,9 @@ test("long names and many people fit", async ({ page }) => {
         await open(page, `/app/?g=crowd&tab=${part}&lang=${lang}`);
         await expect(page.getByRole("heading", { level: 1 })).toContainText("annual meeting");
         expect.soft(await overflow(page), `${part || "slips"} in ${lang} at ${width}`).toEqual([]);
+        expect.soft(await spilt(page, ".balance-plate"), `plates in ${lang} at ${width}`).toEqual([]);
       }
-      if (lang === "en" || lang === "ar") await shoot(page, `tabsplit-crowd-${width}-${lang}`);
+      if (lang === "en" || lang === "ar") await picture(page, `tabsplit-crowd-${width}-${lang}`);
     }
   }
 });

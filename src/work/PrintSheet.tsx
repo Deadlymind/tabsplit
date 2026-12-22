@@ -64,7 +64,7 @@ function Sheet({ group, balances, payments, stats }: Props) {
         <p>{listOf(group.members.map((member) => member.name), lang)}</p>
         <p>
           <b>{t("{amount} spent", { amount: money(stats.total) })}</b>
-          <span>{t("printed {date}", { date: shortDay(today(), lang) })}</span>
+          <span>{t("Printed on {date}", { date: shortDay(today(), lang) })}</span>
         </p>
       </header>
       <div className="sheet-pair">

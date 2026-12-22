@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "../../i18n";
 import { validateEntry } from "./compute";
-import { decimalMark, formatMoney, parseAmount, parseRate, toFieldText, wasRounded } from "./money";
+import { decimalMark, formatMoney, parseAmount, parseRate, shortMoney, toFieldText, wasRounded } from "./money";
 import type { Entry } from "./types";
 
 afterEach(() => setDictionary("en", {}));
@@ -44,6 +44,18 @@ describe("amounts in the language of the page", () => {
     expect(wasRounded("1.234", 2, ",")).toBe(false);
     expect(wasRounded("2.5", 0, ".")).toBe(true);
     expect(wasRounded("abc", 2, ".")).toBe(false);
+  });
+});
+
+describe("money on a small plate", () => {
+  it("keeps a sign of one letter and leaves out a longer one", () => {
+    expect(shortMoney(123456, "EUR", "en")).toBe("€1,234.56");
+    expect(shortMoney(1234567, "KWD", "en")).toBe("1,234.567");
+    expect(shortMoney(5000, "CAD", "en")).toBe("50.00");
+    expect(shortMoney(5000, "PLN", "pl")).toBe("50,00");
+  });
+  it("leaves no invisible marks behind", () => {
+    expect(shortMoney(1234567, "KWD", "ar-u-nu-latn")).toBe("1,234.567");
   });
 });
 

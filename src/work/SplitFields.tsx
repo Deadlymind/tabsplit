@@ -7,7 +7,7 @@ import type { Bill } from "@/lib/split/bill";
 import { type EntryResult, fixRemainder, PERCENT_TOTAL } from "@/lib/split/compute";
 import type { Draft } from "@/lib/split/draft";
 import { newId } from "@/lib/split/ids";
-import { formatMoney, seedFromId } from "@/lib/split/money";
+import { formatMoney, seedFromId, shortMoney } from "@/lib/split/money";
 import { sampleField } from "@/lib/split/presentation";
 import type { Group, SplitType } from "@/lib/split/types";
 import { HundredthsInput, MoneyInput } from "@/parts/amounts";
@@ -85,7 +85,7 @@ export function SplitFields({ group, draft: d, amount, result, set, problem }: P
           people={group.members}
           chosen={d.equalMembers}
           onChange={(equalMembers) => set({ equalMembers })}
-          under={(one) => (d.equalMembers.includes(one) && amount > 0 ? shareOf(one) : null)}
+          under={(one) => (d.equalMembers.includes(one) && amount > 0 ? shortMoney(result.shares[one] ?? 0, d.currency) : null)}
           aside={
             d.equalMembers.length < ids.length ? (
               <button type="button" className="text-button" onClick={() => set({ equalMembers: ids })}>
@@ -124,9 +124,9 @@ export function SplitFields({ group, draft: d, amount, result, set, problem }: P
                 <label htmlFor={`${id}-${member.id}`} data-user-content="">
                   {member.name}
                 </label>
-                <span className="sum">{shareOf(member.id)}</span>
+                <span className="sum">{sumOf(d.percents) === PERCENT_TOTAL ? shareOf(member.id) : money(Math.round((amount * (d.percents[member.id] ?? 0)) / PERCENT_TOTAL))}</span>
                 <span className="percent-field">
-                  <HundredthsInput id={`${id}-${member.id}`} value={d.percents[member.id] ?? 0} most={PERCENT_TOTAL} onValue={(value) => set({ percents: { ...d.percents, [member.id]: value } }, `percent ${member.id}`)} />
+                  <HundredthsInput id={`${id}-${member.id}`} value={d.percents[member.id] ?? 0} most={10 * PERCENT_TOTAL} onValue={(value) => set({ percents: { ...d.percents, [member.id]: value } }, `percent ${member.id}`)} />
                   <span aria-hidden="true">%</span>
                 </span>
               </li>
