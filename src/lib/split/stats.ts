@@ -89,7 +89,7 @@ export function involves(entry: Entry, memberId: string): boolean {
  * True when the entry names the member anywhere, also with an amount of zero. An entry may only name people
  * who are in the group, so this is the test for "can this member leave".
  */
-export function mentions(entry: Entry, memberId: string): boolean {
+export function mentions(entry: Pick<Entry, "payers" | "split">, memberId: string): boolean {
   if (entry.payers.some((p) => p.memberId === memberId)) return true;
   const has = (values: Record<string, number>) => Object.prototype.hasOwnProperty.call(values, memberId);
   const s = entry.split;

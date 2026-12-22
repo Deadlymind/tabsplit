@@ -154,7 +154,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
   };
 
   const read: (QuickEntry["read"][number] & { from: number })[] = [];
-  const use = (at: number, count: number, part: QuickPart | "word") => {
+  const take = (at: number, count: number, part: QuickPart | "word") => {
     for (let i = at; i < at + count; i += 1) tokens[i].used = part;
     if (part !== "word") read.push({ part, text: line.slice(tokens[at].from, tokens[at + count - 1].to), from: tokens[at].from });
   };
@@ -167,14 +167,14 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     const monthAt = (i: number) => (tokens[i] && !nameAt(i) ? (calendar.months.get(tokens[i].plain) ?? 0) : 0);
     if (/^\d{4}-\d{2}-\d{2}$/.test(tokens[at].plain) && isDay(tokens[at].plain)) {
       day = tokens[at].plain;
-      use(at, 1, "day");
+      take(at, 1, "day");
       break;
     }
     const wordsForYesterday = says(at, words.yesterday);
     const wordsForToday = says(at, words.today);
     if (wordsForYesterday || wordsForToday) {
       day = wordsForYesterday ? addDays(today, -1) : today;
-      use(at, wordsForYesterday || wordsForToday, "day");
+      take(at, wordsForYesterday || wordsForToday, "day");
       break;
     }
     const lead = says(at, words.on);
@@ -183,7 +183,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     const dated = step ? nearestYear(m, d, today) : null;
     if (dated) {
       day = dated;
-      use(at, lead + step, "day");
+      take(at, lead + step, "day");
       break;
     }
     const wanted = tokens[start] && !nameAt(start) ? calendar.days.get(tokens[start].plain) : undefined;
@@ -191,7 +191,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     // "Sunday roast" is a dish. A day stands alone, at the end, or behind "on".
     if (wanted !== undefined && (lead || !following || /^\d/.test(following.plain) || nameAt(start + 1))) {
       day = addDays(today, -((weekday(today) - wanted + 7) % 7));
-      use(at, lead + 1, "day");
+      take(at, lead + 1, "day");
     }
   }
 
@@ -201,7 +201,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
       const length = says(at, phrases);
       if (!length) continue;
       every = period;
-      use(at, length, "every");
+      take(at, length, "every");
       break;
     }
   }
@@ -218,7 +218,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
   if (money) {
     const at = tokens.findIndex((token) => token.to > money.from);
     const count = tokens.filter((token) => token.to > money.from && token.from < money.to).length;
-    use(at, count, "amount");
+    take(at, count, "amount");
   }
 
   // 3. People, word by word.
@@ -254,7 +254,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
       const after = says(at + name.length, words.butAfter);
       if (after) {
         left.push(name.id);
-        use(at, name.length + after, "people");
+        take(at, name.length + after, "people");
         at += name.length + after;
         continue;
       }
@@ -263,12 +263,12 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
       else if (mode === "but") left.push(name.id);
       else if (mode === "by") payers.push(name.id);
       else free.push(name.id);
-      use(at, name.length, mode === "for" || mode === "but" ? "people" : "payer");
+      take(at, name.length, mode === "for" || mode === "but" ? "people" : "payer");
       lastName = name.id;
       at += name.length;
       if (factor) {
         weights[name.id] = Math.round(Number(factor[1].replace(",", ".")) * 100);
-        use(at, 1, "people");
+        take(at, 1, "people");
         at += 1;
       }
       continue;
@@ -277,14 +277,14 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     const me = mode === "for" ? says(at, words.me) : 0;
     if (me) {
       shared = true;
-      use(at, me, "people");
+      take(at, me, "people");
       at += me;
       continue;
     }
     const all = says(at, words.all);
     if (all && (mode === "for" || !tokens[at + all] || tokens[at + all].used || says(at + all, words.but) || (words.butAfter && nameAt(at + all)))) {
       everyone = true;
-      use(at, all, "people");
+      take(at, all, "people");
       at += all;
       // "for all Ana" names the one who paid.
       mode = says(at, words.but) ? "for" : "free";
@@ -293,14 +293,14 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     const but = says(at, words.but);
     if (but && (nameAt(at + but) || strangerAt(at + but))) {
       mode = "but";
-      use(at, but, "word");
+      take(at, but, "word");
       at += but;
       continue;
     }
     const by = says(at, words.by);
     if (by && nameAt(at + by)) {
       mode = "by";
-      use(at, by, "word");
+      take(at, by, "word");
       at += by;
       continue;
     }
@@ -309,7 +309,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     if (forWhom && (personFollows(at + forWhom) || says(at + forWhom, words.me) || (listed.length === 0 && strangerAt(at + forWhom) && tokens.some((_, i) => i > at && nameAt(i))))) {
       mode = "for";
       shared ||= along > 0;
-      use(at, forWhom, "word");
+      take(at, forWhom, "word");
       at += forWhom;
       continue;
     }
@@ -317,7 +317,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     const gave = owes || says(at, words.gave) || (token.plain === "→" || (token.plain === "to" && lang === "en") ? 1 : 0);
     if (gave && free.length === 1 && nameAt(at + gave)) {
       handed = owes ? "owes" : "gave";
-      use(at, gave, "word");
+      take(at, gave, "word");
       at += gave;
       mode = "free";
       continue;
@@ -325,27 +325,27 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     const split = says(at, words.split);
     if (split && free.length > 1 && !listed.length) {
       listed.push(...free);
-      use(at, split, "word");
+      take(at, split, "word");
       at += split;
       continue;
     }
     const paid = says(at, words.paid);
     if (paid && lastName) {
       together = mode === "free" && free.length > 1;
-      use(at, paid, "word");
+      take(at, paid, "word");
       at += paid;
       mode = "free";
       continue;
     }
     const and = says(at, words.and);
     if (and && lastName && (nameAt(at + and) || (mode === "for" && says(at + and, words.me)) || (mode !== "free" && strangerAt(at + and)))) {
-      use(at, and, "word");
+      take(at, and, "word");
       at += and;
       continue;
     }
     if (mode !== "free" && strangerAt(at)) {
       strangers.push(token.text);
-      use(at, 1, "people");
+      take(at, 1, "people");
       at += 1;
       continue;
     }
@@ -384,7 +384,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     if (!refund) continue;
     kind = "income";
     // "Ana got back 40 for the deposit" is about the deposit, "refund" alone about a refund.
-    if (refund > 1 && tokens.some((other, i) => !other.used && (i < at || i >= at + refund) && /\p{L}/u.test(other.plain))) use(at, refund, "word");
+    if (refund > 1 && tokens.some((other, i) => !other.used && (i < at || i >= at + refund) && /\p{L}/u.test(other.plain))) take(at, refund, "word");
   }
   const small = new Set([...words.for, ...words.by, ...words.paid, ...words.and, ...(words.on ?? []), ...words.with, "→", "to", "-", ":", ";", "."].map(plain));
   const articles = new Set((words.articles ?? []).map(plain));
