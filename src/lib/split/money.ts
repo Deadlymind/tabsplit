@@ -85,12 +85,26 @@ export function normalizeNumberInput(input: string): string {
     .replace(/[\u066c\uff0c]/g, ",");
 }
 
+const marks = new Map<string, "." | ",">();
+/** The sign that stands before the cents in the chosen language. */
+export function decimalMark(lang = selectedLocale()): "." | "," {
+  let mark = marks.get(lang);
+  if (!mark) {
+    const sign = new Intl.NumberFormat(lang).formatToParts(1.5).find((part) => part.type === "decimal")?.value;
+    mark = sign === "," ? "," : ".";
+    marks.set(lang, mark);
+  }
+  return mark;
+}
+
+type Written = { whole: string; frac: string };
+
 /**
- * Reads what a person typed ("12.50", "12,5", "1,234.56", "1.234,56", "€ 40")
- * into minor units. Returns null when it is not a non-negative number.
- * Extra decimal places are rounded half up.
+ * Takes a written number apart into the digits before and after the decimal sign, or gives null when it is not one
+ * number. A single sign with three digits behind it can mean two things: "1.234" is a little more than one in English
+ * and more than a thousand in German. The language of the page decides.
  */
-export function parseAmount(input: string, decimals: number): number | null {
+function readNumber(input: string, decimals: number, mark: "." | ","): Written | null {
   let s = normalizeNumberInput(input);
   // "20+15" or "1e3" is not one number: refuse it rather than glue the digits together.
   if (/\d[^\d.,\s'\u2019]+\d/.test(s)) return null;
@@ -105,23 +119,30 @@ export function parseAmount(input: string, decimals: number): number | null {
   let decimalAt = -1;
   if (lastDot >= 0 && lastComma >= 0) {
     decimalAt = Math.max(lastDot, lastComma);
-  } else if (lastDot >= 0) {
-    // A single dot is a decimal point; several dots are thousands separators.
+  } else if (lastDot >= 0 || lastComma >= 0) {
+    const sign = lastDot >= 0 ? "." : ",";
+    const last = Math.max(lastDot, lastComma);
+    const single = s.indexOf(sign) === last;
+    // "0.125" and ".125" start with nothing: no thousands there.
+    const three = s.length - last - 1 === 3 && /^[1-9]\d{0,2}[.,]/.test(s);
     // In a currency without decimals, "150.000" can only be one hundred and fifty thousand.
-    const after = s.length - lastDot - 1;
-    if (s.indexOf(".") === lastDot && !(after === 3 && decimals === 0 && lastDot > 0)) decimalAt = lastDot;
-  } else if (lastComma >= 0) {
-    // "1,234" is read as one thousand two hundred and thirty-four, "12,5" as twelve and a half.
-    const after = s.length - lastComma - 1;
-    const single = s.indexOf(",") === lastComma;
-    if (single && !(after === 3 && decimals !== 3 && lastComma > 0)) decimalAt = lastComma;
+    const grouped = three && (decimals === 0 || (sign !== mark && !(sign === "," && decimals === 3)));
+    if (single && !grouped) decimalAt = last;
   }
-  let whole = decimalAt >= 0 ? s.slice(0, decimalAt) : s;
-  let frac = decimalAt >= 0 ? s.slice(decimalAt + 1) : "";
-  whole = whole.replace(/[.,]/g, "");
-  frac = frac.replace(/[.,]/g, "");
-  s = whole + frac;
-  if (s === "" || !/^\d+$/.test(s)) return null;
+  const whole = (decimalAt >= 0 ? s.slice(0, decimalAt) : s).replace(/[.,]/g, "");
+  const frac = (decimalAt >= 0 ? s.slice(decimalAt + 1) : "").replace(/[.,]/g, "");
+  return /^\d+$/.test(whole + frac) ? { whole, frac } : null;
+}
+
+/**
+ * Reads what a person typed ("12.50", "12,5", "1,234.56", "1.234,56", "€ 40")
+ * into minor units. Returns null when it is not a non-negative number.
+ * Extra decimal places are rounded half up.
+ */
+export function parseAmount(input: string, decimals: number, mark = decimalMark()): number | null {
+  const written = readNumber(input, decimals, mark);
+  if (!written) return null;
+  const { whole, frac } = written;
   // Thirteen digits in all, decimals included: a larger amount is saved but refused when the group is loaded
   // again, and the whole group then disappears.
   if (whole.length + decimals > 13) return null;
@@ -129,6 +150,25 @@ export function parseAmount(input: string, decimals: number): number | null {
   let minor = Number((whole || "0") + kept);
   if (frac.length > decimals && frac.charCodeAt(decimals) >= 53 /* "5" */) minor += 1;
   return Number.isSafeInteger(minor) ? minor : null;
+}
+
+/** True when more decimals were typed than the currency has, so that the amount was rounded: "1.234" euros. */
+export function wasRounded(input: string, decimals: number, mark = decimalMark()): boolean {
+  const written = readNumber(input, decimals, mark);
+  return written !== null && /[1-9]/.test(written.frac.slice(decimals));
+}
+
+/** Reads an exchange rate such as "1.17", "1,17" or "17 500". Null when it is not a number above zero. */
+export function parseRate(input: string, mark = decimalMark()): number | null {
+  const written = readNumber(input, 8, mark);
+  if (!written) return null;
+  const rate = Number(`${written.whole || "0"}.${written.frac || "0"}`);
+  return Number.isFinite(rate) && rate > 0 && rate <= 1e9 ? rate : null;
+}
+
+/** An amount as it is written into a field: with the decimal sign of the language and without thousands. */
+export function toFieldText(minor: number, decimals: number, mark = decimalMark()): string {
+  return toDecimalString(minor, decimals).replace(".", mark);
 }
 
 /** Plain decimal string for a minor-unit amount: 1250 → "12.50". Used in inputs and exports. */

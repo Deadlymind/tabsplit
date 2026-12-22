@@ -1,0 +1,533 @@
+{
+ "groups": [
+  {
+   "id": "bcengatd",
+   "name": "Flat 12b",
+   "currency": "GBP",
+   "emoji": "🏠",
+   "color": "teal",
+   "members": [
+    {
+     "id": "91e0j2ik",
+     "name": "Nina"
+    },
+    {
+     "id": "m7kp9079",
+     "name": "Omar"
+    },
+    {
+     "id": "mi1lq5dr",
+     "name": "Lucía"
+    }
+   ],
+   "entries": [
+    {
+     "id": "jcnkhxme",
+     "kind": "expense",
+     "description": "Rent November",
+     "amount": 135000,
+     "currency": "GBP",
+     "rate": 1,
+     "date": "2026-11-01",
+     "category": "rent",
+     "payers": [
+      {
+       "memberId": "91e0j2ik",
+       "amount": 135000
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "91e0j2ik",
+       "m7kp9079",
+       "mi1lq5dr"
+      ]
+     },
+     "createdAt": 1793642580000,
+     "updatedAt": 1793642640000
+    },
+    {
+     "id": "09qeo59t",
+     "kind": "expense",
+     "description": "Weekly shop",
+     "amount": 6433,
+     "currency": "GBP",
+     "rate": 1,
+     "date": "2026-11-07",
+     "category": "groceries",
+     "payers": [
+      {
+       "memberId": "m7kp9079",
+       "amount": 6433
+      }
+     ],
+     "split": {
+      "type": "shares",
+      "shares": {
+       "91e0j2ik": 100,
+       "m7kp9079": 150,
+       "mi1lq5dr": 100
+      }
+     },
+     "createdAt": 1793642760000,
+     "updatedAt": 1793642820000
+    },
+    {
+     "id": "zkwbii7s",
+     "kind": "expense",
+     "description": "Hostel in Porto",
+     "amount": 9000,
+     "currency": "EUR",
+     "rate": 0.86,
+     "date": "2026-11-14",
+     "category": "lodging",
+     "payers": [
+      {
+       "memberId": "mi1lq5dr",
+       "amount": 9000
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "91e0j2ik",
+       "mi1lq5dr"
+      ]
+     },
+     "createdAt": 1793642940000,
+     "updatedAt": 1793643000000,
+     "note": "Paid by card"
+    },
+    {
+     "id": "m7uxl4qg",
+     "kind": "transfer",
+     "description": "Repayment",
+     "amount": 40000,
+     "currency": "GBP",
+     "rate": 1,
+     "date": "2026-11-20",
+     "category": "other",
+     "payers": [
+      {
+       "memberId": "m7kp9079",
+       "amount": 40000
+      }
+     ],
+     "split": {
+      "type": "exact",
+      "amounts": {
+       "91e0j2ik": 40000
+      }
+     },
+     "createdAt": 1793643420000,
+     "updatedAt": 1793643480000,
+     "note": "Bank transfer"
+    }
+   ],
+   "deleted": {
+    "omh7jxp3": 1793643300000
+   },
+   "createdAt": 1793642520000,
+   "updatedAt": 1793643540000
+  },
+  {
+   "id": "sample-lisbon",
+   "name": "Lisbon long weekend",
+   "currency": "EUR",
+   "emoji": "🏖️",
+   "color": "sky",
+   "members": [
+    {
+     "id": "m-maya",
+     "name": "Maya"
+    },
+    {
+     "id": "m-jonas",
+     "name": "Jonas"
+    },
+    {
+     "id": "m-priya",
+     "name": "Priya"
+    },
+    {
+     "id": "m-theo",
+     "name": "Theo"
+    }
+   ],
+   "entries": [
+    {
+     "id": "s-1",
+     "kind": "expense",
+     "description": "Apartment in Alfama, 3 nights",
+     "amount": 64200,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-08",
+     "category": "lodging",
+     "payers": [
+      {
+       "memberId": "m-maya",
+       "amount": 64200
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "m-maya",
+       "m-jonas",
+       "m-priya",
+       "m-theo"
+      ]
+     },
+     "createdAt": 1793641320000,
+     "updatedAt": 1793641320000
+    },
+    {
+     "id": "s-2",
+     "kind": "expense",
+     "description": "Snacks at the airport",
+     "amount": 2840,
+     "currency": "GBP",
+     "rate": 1.17,
+     "date": "2026-10-08",
+     "category": "food",
+     "payers": [
+      {
+       "memberId": "m-priya",
+       "amount": 2840
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "m-maya",
+       "m-jonas",
+       "m-priya",
+       "m-theo"
+      ]
+     },
+     "createdAt": 1793641380000,
+     "updatedAt": 1793641380000,
+     "note": "Paid in pounds before the flight."
+    },
+    {
+     "id": "s-3",
+     "kind": "expense",
+     "description": "Taxi from the airport",
+     "amount": 3850,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-09",
+     "category": "transport",
+     "payers": [
+      {
+       "memberId": "m-jonas",
+       "amount": 3850
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "m-maya",
+       "m-jonas",
+       "m-priya",
+       "m-theo"
+      ]
+     },
+     "createdAt": 1793641440000,
+     "updatedAt": 1793641440000
+    },
+    {
+     "id": "s-4",
+     "kind": "expense",
+     "description": "Groceries for the flat",
+     "amount": 8637,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-09",
+     "category": "groceries",
+     "payers": [
+      {
+       "memberId": "m-priya",
+       "amount": 8637
+      }
+     ],
+     "split": {
+      "type": "shares",
+      "shares": {
+       "m-maya": 100,
+       "m-jonas": 100,
+       "m-priya": 100,
+       "m-theo": 200
+      }
+     },
+     "createdAt": 1793641500000,
+     "updatedAt": 1793641500000,
+     "note": "Theo's sister joined for breakfasts, so he takes two shares."
+    },
+    {
+     "id": "s-5",
+     "kind": "expense",
+     "description": "Seafood dinner",
+     "amount": 13348,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-09",
+     "category": "food",
+     "payers": [
+      {
+       "memberId": "m-theo",
+       "amount": 13348
+      }
+     ],
+     "split": {
+      "type": "itemized",
+      "items": [
+       {
+        "id": "i-1",
+        "name": "Grilled octopus",
+        "amount": 2400,
+        "members": [
+         "m-maya",
+         "m-jonas"
+        ]
+       },
+       {
+        "id": "i-2",
+        "name": "Clams in garlic",
+        "amount": 1850,
+        "members": [
+         "m-priya"
+        ]
+       },
+       {
+        "id": "i-3",
+        "name": "Sea bass",
+        "amount": 2700,
+        "members": [
+         "m-theo"
+        ]
+       },
+       {
+        "id": "i-4",
+        "name": "Bread and olives",
+        "amount": 600,
+        "members": [
+         "m-maya",
+         "m-jonas",
+         "m-priya",
+         "m-theo"
+        ]
+       },
+       {
+        "id": "i-5",
+        "name": "Vinho verde",
+        "amount": 3200,
+        "members": [
+         "m-maya",
+         "m-jonas",
+         "m-theo"
+        ]
+       }
+      ],
+      "tax": 1398,
+      "tip": 1200
+     },
+     "createdAt": 1793641560000,
+     "updatedAt": 1793641560000
+    },
+    {
+     "id": "s-6",
+     "kind": "expense",
+     "description": "Fado night tickets",
+     "amount": 12000,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-10",
+     "category": "fun",
+     "payers": [
+      {
+       "memberId": "m-maya",
+       "amount": 7000
+      },
+      {
+       "memberId": "m-jonas",
+       "amount": 5000
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "m-maya",
+       "m-jonas",
+       "m-priya",
+       "m-theo"
+      ]
+     },
+     "createdAt": 1793641620000,
+     "updatedAt": 1793641620000
+    },
+    {
+     "id": "s-7",
+     "kind": "expense",
+     "description": "Surf lesson",
+     "amount": 15000,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-10",
+     "category": "fun",
+     "payers": [
+      {
+       "memberId": "m-priya",
+       "amount": 15000
+      }
+     ],
+     "split": {
+      "type": "exact",
+      "amounts": {
+       "m-maya": 4500,
+       "m-priya": 4500,
+       "m-theo": 6000
+      }
+     },
+     "createdAt": 1793641680000,
+     "updatedAt": 1793641680000,
+     "note": "Theo also rented a board."
+    },
+    {
+     "id": "s-8",
+     "kind": "expense",
+     "description": "Hire car to Sintra",
+     "amount": 9700,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-11",
+     "category": "transport",
+     "payers": [
+      {
+       "memberId": "m-jonas",
+       "amount": 9700
+      }
+     ],
+     "split": {
+      "type": "percent",
+      "percents": {
+       "m-jonas": 4000,
+       "m-maya": 3000,
+       "m-priya": 3000
+      }
+     },
+     "createdAt": 1793641740000,
+     "updatedAt": 1793641740000
+    },
+    {
+     "id": "s-9",
+     "kind": "expense",
+     "description": "Pastéis de nata",
+     "amount": 1400,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-11",
+     "category": "food",
+     "payers": [
+      {
+       "memberId": "m-theo",
+       "amount": 1400
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "m-maya",
+       "m-jonas",
+       "m-priya",
+       "m-theo"
+      ]
+     },
+     "createdAt": 1793641800000,
+     "updatedAt": 1793641800000
+    },
+    {
+     "id": "s-10",
+     "kind": "expense",
+     "description": "Pharmacy",
+     "amount": 990,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-11",
+     "category": "health",
+     "payers": [
+      {
+       "memberId": "m-jonas",
+       "amount": 990
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "m-priya"
+      ]
+     },
+     "createdAt": 1793641860000,
+     "updatedAt": 1793641860000
+    },
+    {
+     "id": "s-11",
+     "kind": "income",
+     "description": "Apartment deposit returned",
+     "amount": 10000,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-12",
+     "category": "lodging",
+     "payers": [
+      {
+       "memberId": "m-maya",
+       "amount": 10000
+      }
+     ],
+     "split": {
+      "type": "equal",
+      "members": [
+       "m-maya",
+       "m-jonas",
+       "m-priya",
+       "m-theo"
+      ]
+     },
+     "createdAt": 1793641920000,
+     "updatedAt": 1793641920000
+    },
+    {
+     "id": "s-12",
+     "kind": "transfer",
+     "description": "Jonas paid Maya back",
+     "amount": 15000,
+     "currency": "EUR",
+     "rate": 1,
+     "date": "2026-10-14",
+     "category": "other",
+     "payers": [
+      {
+       "memberId": "m-jonas",
+       "amount": 15000
+      }
+     ],
+     "split": {
+      "type": "exact",
+      "amounts": {
+       "m-maya": 15000
+      }
+     },
+     "createdAt": 1793641980000,
+     "updatedAt": 1793641980000
+    }
+   ],
+   "deleted": {},
+   "createdAt": 1793641200000,
+   "updatedAt": 1793642460000
+  }
+ ],
+ "unreadable": []
+}

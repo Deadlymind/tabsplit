@@ -1,4 +1,5 @@
-export const faqs: { q: string; a: string }[] = [
+/** The questions of the FAQ page, also handed to search engines. */
+export const FAQ: { q: string; a: string }[] = [
   {
     q: "Is TabSplit really free?",
     a: "Yes. TabSplit is free to use with no account, no ads, no limit on groups or expenses and no paid tier. It is a static website that runs in your browser.",
@@ -57,11 +58,23 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Does it work on my phone, and offline?",
-    a: "It is built for phones first, with large touch targets and a quick add-expense flow, and it can be added to your home screen. Once the page has loaded, all the calculations work without a connection; a page that has not been loaded before still needs the internet to open.",
+    a: "Yes to both. On a phone the plates stay in view while the bill scrolls, and TabSplit can be added to your home screen. After your first visit it also opens without a connection.",
   },
   {
     q: "I deleted something by mistake. Can I get it back?",
-    a: "Right after deleting an entry, a person or a group you get an Undo button. After that the deletion is permanent on that device, unless someone else has a copy of the group you can import.",
+    a: "Yes. Undo takes back every change one by one, a deleted group or a whole import too, until you close the page. After that the deletion is permanent on that device, unless you have a backup or someone else has a copy of the group.",
+  },
+  {
+    q: "Can I bring my expenses from another app?",
+    a: "Yes. Save them there as a CSV file and open it in TabSplit. The columns of Splitwise are recognised, for other lists you say what each column holds. Before anything is added you see every line, and which lines cannot be used and why.",
+  },
+  {
+    q: "What can I write in the line for a new expense?",
+    a: "What it was, how much, who paid and who it was for, such as “pizza 24 Ana for all but Tom”. Currencies, days like “yesterday” and “every month” are understood as well. Whatever you leave out is guessed from the last entries, and you see the result before it is saved.",
+  },
+  {
+    q: "How do repeating expenses work?",
+    a: "Choose how often an expense comes back, and TabSplit adds it on the day it is due. There is no server that could do this while the app is closed, so entries that came due in the meantime are added the next time you open it.",
   },
   {
     q: "What is the quick bill splitter on the home page?",

@@ -11,8 +11,6 @@ function fromArrays(ids: string[], values: number[]): Amounts {
   return out;
 }
 
-const sumValues = (o: Amounts) => Object.values(o).reduce((a, b) => a + b, 0);
-
 /** Keeps `ids` in the group's member order so that results do not depend on tap order. */
 function inMemberOrder(ids: string[], order: string[]): string[] {
   const pos = new Map(order.map((id, i) => [id, i]));
@@ -215,8 +213,13 @@ export function validateEntry(entry: Entry, group: Pick<Group, "currency" | "mem
     // The same limit the saved data is checked against on the next visit.
     issues.push({ code: "amount", message: "This amount is too large to save." });
   }
-  if (entry.currency !== group.currency && !(Number.isFinite(entry.rate) && entry.rate > 0 && entry.rate <= 1e9)) {
-    issues.push({ code: "rate", message: "Enter the exchange rate to the group currency." });
+  if (entry.currency !== group.currency) {
+    if (!(Number.isFinite(entry.rate) && entry.rate > 0 && entry.rate <= 1e9)) issues.push({ code: "rate", message: "Enter the exchange rate to the group currency." });
+    else if (entry.amount > 0 && issues.length === 0) {
+      // An entry that counts for nothing, or for more than can be stored, would change no balance without a word.
+      const converted = convertMinor(entry.amount, entry.rate, currencyDecimals(entry.currency), currencyDecimals(group.currency));
+      if (converted === 0 || converted > 1e13) issues.push({ code: "rate", message: "At this rate the amount is too small or too large to count. Check the rate." });
+    }
   }
   const payers = entry.payers.filter((p) => p.amount > 0);
   if (payers.length === 0) {
@@ -319,5 +322,3 @@ export function fixRemainder(values: Amounts, ids: string[], total: number, seed
 export function totalOutstanding(balances: Balances): number {
   return Object.values(balances).reduce((a, v) => a + (v > 0 ? v : 0), 0);
 }
-
-export { sumValues };

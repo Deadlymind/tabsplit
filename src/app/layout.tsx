@@ -1,61 +1,43 @@
-import { LanguageRuntime } from "./language";
 import type { Metadata, Viewport } from "next";
-import { DM_Mono, Geist, Schibsted_Grotesk } from "next/font/google";
-import { ThemeProvider } from "@/components/site/theme-provider";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { siteConfig } from "@/lib/site";
+import { Lilita_One, Nunito } from "next/font/google";
+import { Arrive } from "@/kit/Arrive";
+import { SITE } from "@/lib/site";
+import { Shell } from "@/shell/Shell";
+import { LanguageRuntime } from "./language";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const dmMono = DM_Mono({ variable: "--font-dm-mono", subsets: ["latin"], weight: ["400", "500"] });
-const schibsted = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
+// The lettering of a trattoria sign. Without the usual stand-in, so that letters it does not have come from Nunito.
+const lilita = Lilita_One({ subsets: ["latin"], weight: "400", display: "swap", variable: "--font-lilita", adjustFontFallback: false });
+const nunito = Nunito({ subsets: ["latin"], display: "swap", variable: "--font-nunito" });
+
+const card = { url: "/social/en.png", width: 1200, height: 630 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: {
-    default: `${siteConfig.name} — ${siteConfig.tagline}`,
-    template: `%s · ${siteConfig.name}`,
-  },
-  description: siteConfig.description,
-  keywords: siteConfig.keywords,
-  applicationName: siteConfig.name,
+  metadataBase: new URL(SITE.url),
+  title: { default: SITE.title, template: `%s | ${SITE.name}` },
+  description: SITE.description,
+  applicationName: SITE.name,
   alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    siteName: siteConfig.name,
-    title: `${siteConfig.name} — ${siteConfig.tagline}`,
-    description: siteConfig.description,
-    url: "/",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "TabSplit — free group expense splitter" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${siteConfig.name} — ${siteConfig.tagline}`,
-    description: siteConfig.description,
-    images: ["/og.png"],
-  },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml", sizes: "any" }], apple: "/icons/apple.png" },
+  openGraph: { type: "website", siteName: SITE.name, title: SITE.title, description: SITE.description, url: "/", images: [card] },
+  twitter: { card: "summary_large_image", title: SITE.title, description: SITE.description, images: [card.url] },
   robots: { index: true, follow: true },
-  icons: { apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: siteConfig.name, statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf9f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#12141b" },
+    { media: "(prefers-color-scheme: light)", color: "#fffdfb" },
+    { media: "(prefers-color-scheme: dark)", color: "#1e1210" },
   ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} ${dmMono.variable} ${schibsted.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-          <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
-          <Toaster position="top-center" richColors closeButton />
-        </ThemeProvider>
+    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth" className={`${lilita.variable} ${nunito.variable}`}>
+      <body>
+        <Arrive />
+        <Shell>{children}</Shell>
         <LanguageRuntime />
       </body>
     </html>

@@ -40,6 +40,25 @@ export type Entry = {
   updatedAt: number;
 };
 
+export type Every = "week" | "fortnight" | "month" | "year";
+
+/** An expense that comes back: the rent, a weekly shop. Its entries are ordinary entries, see repeat.ts. */
+export type Repeat = {
+  id: string;
+  every: Every;
+  /** The day it is counted from, which sets the day of the week or of the month. */
+  anchor: string;
+  /** The first and the last day on which an entry may be added. */
+  from: string;
+  until?: string;
+  entry: Omit<Entry, "id" | "date" | "createdAt" | "updatedAt">;
+  createdAt: number;
+  updatedAt: number;
+};
+
+/** What a group wants to spend on a category at most, in minor units of the group currency. */
+export type Budget = { amount: number; per: "month" | "group" };
+
 export type Group = {
   id: string;
   name: string;
@@ -48,8 +67,11 @@ export type Group = {
   color: string;
   members: Member[];
   entries: Entry[];
-  /** Ids of deleted entries with the time they were deleted, so a merge does not bring them back. */
+  /** Ids of deleted entries and repeats with the time they were deleted, so a merge does not bring them back. */
   deleted: Record<string, number>;
+  repeats?: Repeat[];
+  /** By category. */
+  budgets?: Record<string, Budget>;
   createdAt: number;
   updatedAt: number;
 };

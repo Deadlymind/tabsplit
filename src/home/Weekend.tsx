@@ -1,0 +1,112 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { t } from "@/i18n";
+import { Knot } from "@/knot/Knot";
+import { knotOf } from "@/knot/shape";
+import { APP_PATH } from "@/lib/site";
+import { computeBalances } from "@/lib/split/compute";
+import { formatMoney } from "@/lib/split/money";
+import { displayEntry } from "@/lib/split/presentation";
+import { sampleGroup } from "@/lib/split/sample";
+import { applyTransfers } from "@/lib/split/settle";
+import { computeStats } from "@/lib/split/stats";
+import type { Group } from "@/lib/split/types";
+import { useLocale } from "@/use-locale";
+
+const sample = sampleGroup(0);
+/** The nine plain expenses of the sample group. The rest of it, a refund for example, would only lead away from the point. */
+const WEEKEND: Group = { ...sample, entries: sample.entries.filter((entry) => entry.kind === "expense" && entry.currency === "EUR") };
+const knot = knotOf(WEEKEND);
+const balances = computeBalances(WEEKEND);
+const after = applyTransfers(balances, knot.payments);
+const stats = computeStats(WEEKEND);
+
+export function Weekend() {
+  useLocale();
+  const [loose, setLoose] = useState(false);
+  const money = (amount: number) => formatMoney(amount, WEEKEND.currency);
+  const signed = (amount: number) => `${amount > 0 ? "+" : amount < 0 ? "−" : ""}${money(Math.abs(amount))}`;
+  const name = (id: string) => WEEKEND.members.find((member) => member.id === id)?.name ?? "";
+  return (
+    <section className="weekend" aria-labelledby="weekend-title">
+      <div className="weekend-field">
+        <div className="wrap weekend-top">
+          <div className="weekend-text">
+            <h2 id="weekend-title">Four friends, nine expenses, one knot</h2>
+            <p role="status">
+              {loose ? t("The same weekend, untied: {count} payments are left, and then everyone is square.", { count: knot.payments.length }) : t("Every piece of twine is a small debt that one expense has left behind. After a long weekend there are {count} of them.", { count: knot.debts })}
+            </p>
+            <button type="button" className="btn btn-big btn-light" onClick={() => setLoose(!loose)}>
+              {loose ? t("Tangle it again") : t("Untie it")}
+            </button>
+          </div>
+          <div className="weekend-knot">
+            <Knot shape={knot} loose={loose} currency={WEEKEND.currency} />
+          </div>
+        </div>
+      </div>
+      <div className="wrap">
+        <div className="slip lit weekend-slip">
+          <div>
+            <h3>What was paid</h3>
+            <ul className="weekend-list">
+              {WEEKEND.entries.map((entry) => (
+                <li key={entry.id}>
+                  <span translate="no">{displayEntry(WEEKEND.id, entry).description}</span>
+                  <span className="muted" translate="no">
+                    {entry.payers.map((payer) => name(payer.memberId)).join(", ")}
+                  </span>
+                  <span className="sum">{money(entry.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div>
+            <h3>And that it adds up</h3>
+            <table className="proof">
+              <thead>
+                <tr>
+                  <th scope="col">
+                    <span className="visually-hidden">Name</span>
+                  </th>
+                  <th scope="col">Paid</th>
+                  <th scope="col">Share</th>
+                  <th scope="col">Balance</th>
+                  <th scope="col">After the payments</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stats.byMember.map(({ memberId, paid, share }) => (
+                  <tr key={memberId}>
+                    <th scope="row" translate="no">
+                      {name(memberId)}
+                    </th>
+                    <td>{money(paid)}</td>
+                    <td>{money(share)}</td>
+                    <td>{signed(balances[memberId])}</td>
+                    <td>{money(after[memberId])}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">Total</th>
+                  <td>{money(stats.byMember.reduce((sum, one) => sum + one.paid, 0))}</td>
+                  <td>{money(stats.byMember.reduce((sum, one) => sum + one.share, 0))}</td>
+                  <td>{money(Object.values(balances).reduce((sum, one) => sum + one, 0))}</td>
+                  <td>{money(Object.values(after).reduce((sum, one) => sum + one, 0))}</td>
+                </tr>
+              </tfoot>
+            </table>
+            <p className="proof-note">Amounts are kept as whole cents, so what was paid and what was shared is always the same sum. An odd cent goes to a different person with each expense.</p>
+            <Link href={`${APP_PATH}?sample=1`} className="btn">
+              Explore the sample group
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

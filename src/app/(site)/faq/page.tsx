@@ -1,53 +1,41 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Button } from "@/components/ui/button";
-import { faqs } from "@/lib/faq";
+import { FAQ } from "@/lib/faq";
 import { APP_PATH } from "@/lib/site";
+import "../../article.css";
 
 export const metadata: Metadata = {
   title: "FAQ",
-  description:
-    "Answers about TabSplit, the free in-browser group expense splitter: privacy, sharing without a server, split types, the leftover cent, settling up, currencies and exports.",
+  description: "How TabSplit splits a bill, keeps your groups on your device, works out who pays whom, and what happens to the odd cent.",
   alternates: { canonical: "/faq/" },
 };
 
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "FAQPage",
-  mainEntity: faqs.map((f) => ({
-    "@type": "Question",
-    name: f.q,
-    acceptedAnswer: { "@type": "Answer", text: f.a },
-  })),
+  mainEntity: FAQ.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
 };
 
 export default function FaqPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
+    <div className="wrap article">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <p className="text-sm font-semibold text-brand-ink">FAQ</p>
-      <h1 className="mt-2 text-4xl font-extrabold tracking-tight">Frequently asked questions</h1>
-      <p className="mt-4 text-lg text-muted-foreground">How TabSplit splits expenses, keeps your data on your device and works out who pays whom.</p>
-      <Accordion type="single" collapsible defaultValue="item-0" className="mt-10 rounded-2xl border bg-card px-5">
-        {faqs.map((f, i) => (
-          <AccordionItem key={f.q} value={`item-${i}`}>
-            <AccordionTrigger className="min-h-12 text-base">{f.q}</AccordionTrigger>
-            <AccordionContent className="text-[15px] leading-relaxed text-muted-foreground">{f.a}</AccordionContent>
-          </AccordionItem>
+      <div className="article-head">
+        <h1>Frequently asked questions</h1>
+        <p className="lead">How TabSplit splits expenses, keeps your data on your device and works out who pays whom.</p>
+        <Link href={`${APP_PATH}?sample=1`} className="btn btn-main">
+          Explore the sample group
+        </Link>
+      </div>
+      <div className="questions">
+        {FAQ.map(({ q, a }, i) => (
+          <details key={q} open={i === 0}>
+            <summary>
+              <h2>{q}</h2>
+            </summary>
+            <p>{a}</p>
+          </details>
         ))}
-      </Accordion>
-      <div className="mt-12 flex flex-col items-start gap-3 rounded-2xl border bg-muted/40 p-6 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="font-bold">Rather see it than read about it?</div>
-          <div className="text-sm text-muted-foreground">The sample group has every kind of split in it, ready to poke at.</div>
-        </div>
-        <Button asChild className="h-11 px-5">
-          <Link href={`${APP_PATH}?sample=1`}>
-            Explore the sample group <ArrowRight />
-          </Link>
-        </Button>
       </div>
     </div>
   );

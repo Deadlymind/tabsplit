@@ -1,12 +1,13 @@
-import { SiteFooter } from "@/components/site/site-footer";
-import { SiteHeader } from "@/components/site/site-header";
+import type { ReactNode } from "react";
+import { Footer } from "@/shell/Footer";
+import { Header } from "@/shell/Header";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default function SiteLayout({ children }: { children: ReactNode }) {
   return (
     <>
-      <SiteHeader />
-      <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <Header />
+      <main id="content">{children}</main>
+      <Footer />
     </>
   );
 }

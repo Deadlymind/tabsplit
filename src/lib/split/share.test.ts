@@ -6,6 +6,7 @@ import { sampleGroup } from "./sample";
 import {
   ImportError,
   buildShareLink,
+  canMerge,
   decodeShare,
   encodeShare,
   mergeGroups,
@@ -15,7 +16,8 @@ import {
   serializeGroup,
   shareFromHash,
 } from "./share";
-import type { Entry, Group } from "./types";
+import { templateOf } from "./repeat";
+import type { Entry, Group, Repeat } from "./types";
 
 const NOW = 1_800_000_000_000;
 const sample = () => sampleGroup(NOW);
@@ -176,5 +178,58 @@ describe("CSV and XLSX", () => {
   it("makes safe file names", () => {
     expect(fileStem("Lisbon long weekend!")).toBe("lisbon-long-weekend");
     expect(fileStem("🏖️")).toBe("group");
+  });
+});
+
+describe("repeating expenses and budgets on their way", () => {
+  const rule = (patch: Partial<Repeat> = {}): Repeat => ({ id: "rent", every: "month", anchor: "2026-10-31", from: "2026-10-31", entry: templateOf(sample().entries[0]), createdAt: NOW, updatedAt: NOW, ...patch });
+  const household = (): Group => ({ ...sample(), repeats: [rule()], budgets: { food: { amount: 20000, per: "month" } } });
+
+  it("travel in files and links", () => {
+    expect(parseGroupFile(serializeGroup(household(), NOW))).toEqual(household());
+    expect(decodeShare(encodeShare(household()))).toEqual(household());
+  });
+  it("leave no trace in a group without them", () => {
+    expect(Object.keys(parseGroupFile(serializeGroup(sample(), NOW)))).toEqual(Object.keys(sample()));
+  });
+  it("are left out when they are damaged, without losing the group", () => {
+    const bad = { ...household(), repeats: [rule({ anchor: "2026-02-31" }), rule({ every: "day" as Repeat["every"] }), { ...rule(), entry: { ...rule().entry, payers: [{ memberId: "nobody", amount: 1 }] } }, null], budgets: { food: { amount: -5, per: "month" }, "no such/thing": { amount: 5, per: "month" }, fun: { amount: 500, per: "sometimes" } } };
+    const read = sanitizeGroup(JSON.parse(JSON.stringify(bad)));
+    expect(read.entries).toHaveLength(12);
+    expect(read.repeats).toBeUndefined();
+    expect(read.budgets).toEqual({ fun: { amount: 500, per: "group" } });
+  });
+  it("merge by their last change, and a deleted one stays deleted", () => {
+    const local = household();
+    const newer = { ...household(), repeats: [rule({ every: "week", updatedAt: NOW + 5 }), rule({ id: "gym" })], updatedAt: NOW + 5 };
+    const both = mergeGroups(local, newer, NOW + 9);
+    expect(both.repeats?.map((one) => [one.id, one.every])).toEqual([["rent", "week"], ["gym", "month"]]);
+    const deleted = { ...local, repeats: [], deleted: { rent: NOW + 6 } };
+    expect(mergeGroups(deleted, newer, NOW + 9).repeats?.map((one) => one.id)).toEqual(["gym"]);
+  });
+});
+
+describe("two copies in different currencies", () => {
+  it("cannot be merged once both have entries", () => {
+    const pounds: Group = { ...sample(), currency: "GBP" };
+    expect(canMerge(sample(), pounds)).toBe(false);
+    expect(canMerge(sample(), sample())).toBe(true);
+    expect(canMerge({ ...sample(), entries: [] }, pounds)).toBe(true);
+  });
+  it("take the currency of the copy that has the entries", () => {
+    const empty: Group = { ...sample(), currency: "GBP", entries: [], updatedAt: NOW + 5 };
+    const merged = mergeGroups(empty, sample(), NOW + 9);
+    expect(merged.currency).toBe("EUR");
+    expect(computeBalances(merged)).toEqual(computeBalances(sample()));
+  });
+});
+
+describe("dates that do not exist", () => {
+  it("become the nearest day that does", () => {
+    const g = sample();
+    g.entries[0].date = "2026-02-31";
+    expect(sanitizeGroup(g).entries[0].date).toBe("2026-02-28");
+    g.entries[0].date = "soon";
+    expect(() => sanitizeGroup(g)).toThrow(/date/);
   });
 });

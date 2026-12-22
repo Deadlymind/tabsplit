@@ -1,238 +1,856 @@
-@import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+/* TabSplit: the table. A gingham cloth, white plates, and the bill in the middle. */
 
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
-  --font-heading: var(--font-schibsted), var(--font-geist-sans), sans-serif;
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-brand: var(--brand);
-  --color-brand-foreground: var(--brand-foreground);
-  --color-brand-ink: var(--brand-ink);
-  --color-brand-soft: var(--brand-soft);
-  --color-pos: var(--pos);
-  --color-pos-soft: var(--pos-soft);
-  --color-neg: var(--neg);
-  --color-neg-soft: var(--neg-soft);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-/*
-  TabSplit looks like a till receipt: warm paper, dark ink, and one stroke of
-  highlighter lime. Green means "is owed", coral means "owes".
-*/
 :root {
-  --background: oklch(0.982 0.007 95);
-  --foreground: oklch(0.21 0.018 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.21 0.018 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.018 265);
-  --primary: oklch(0.23 0.02 265);
-  --primary-foreground: oklch(0.985 0.005 95);
-  --brand: oklch(0.88 0.2 128);
-  --brand-foreground: oklch(0.23 0.05 135);
-  --brand-ink: oklch(0.46 0.13 138);
-  --brand-soft: oklch(0.955 0.065 125);
-  --pos: oklch(0.5 0.125 158);
-  --pos-soft: oklch(0.95 0.045 158);
-  --neg: oklch(0.56 0.19 28);
-  --neg-soft: oklch(0.955 0.03 28);
-  --secondary: oklch(0.955 0.008 95);
-  --secondary-foreground: oklch(0.23 0.02 265);
-  --muted: oklch(0.955 0.008 95);
-  --muted-foreground: oklch(0.5 0.015 265);
-  --accent: oklch(0.955 0.008 95);
-  --accent-foreground: oklch(0.23 0.02 265);
-  --destructive: oklch(0.56 0.21 27);
-  --border: oklch(0.9 0.01 95);
-  --input: oklch(0.87 0.012 95);
-  --ring: oklch(0.6 0.12 135);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --cat-1: oklch(0.68 0.17 45);
-  --cat-2: oklch(0.66 0.16 140);
-  --cat-3: oklch(0.6 0.13 235);
-  --cat-4: oklch(0.56 0.17 295);
-  --cat-5: oklch(0.62 0.19 12);
-  --cat-6: oklch(0.72 0.14 85);
-  --cat-7: oklch(0.62 0.2 340);
-  --cat-8: oklch(0.64 0.11 195);
-  --cat-9: oklch(0.56 0.1 165);
-  --cat-10: oklch(0.6 0.02 265);
-  --radius: 0.75rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  color-scheme: light;
+  --paper: #fffdfb;
+  --card: #ffffff;
+  --wash: #faefe9;
+  --line: #e9d9d3;
+  --edge: #967670;
+  --ink: #2c1512;
+  --muted: #6b4b46;
+  --red: #ce2f27;
+  --red-deep: #a9231c;
+  --red-ink: #b3261f;
+  --on-red: #ffffff;
+  --olive: #55702a;
+  --olive-ink: #4b6424;
+  --on-olive: #ffffff;
+  --mustard: #dfa21c;
+  --mustard-wash: #fbe9bd;
+  --on-mustard: #2c1512;
+  --shade: 44 21 18;
 
+  /* The cloth. A group can have one in another colour. */
+  --cloth: var(--red);
+  --cloth-ground: #ffffff;
+  --cloth-half: color-mix(in srgb, var(--cloth) 50%, var(--cloth-ground));
+  --hem: var(--cloth);
+
+  /* What lies on a plate, and the parts of a chart. */
+  --dish-1: #d8402f;
+  --dish-2: #6f9a35;
+  --dish-3: #3f6fb5;
+  --dish-4: #7e4c90;
+  --dish-5: #dfa21c;
+  --dish-6: #2b8a84;
+  --dish-7: #ee7b30;
+  --dish-8: #d5608d;
+  --dish-9: #96703f;
+  --dish-10: #7b6f6c;
+
+  --display: var(--font-lilita), var(--font-nunito), system-ui, sans-serif;
+  --text: var(--font-nunito), system-ui, sans-serif;
+  --wide: 1360px;
+  --side: clamp(16px, 4vw, 48px);
+  --quick: 0.16s ease-out;
+  --round: 10px;
+
+  --k-paper: var(--card);
+  --k-ink: var(--ink);
+  --k-muted: var(--muted);
+  --k-line: var(--line);
+  --k-accent: var(--red);
+  --k-on-accent: var(--on-red);
+  --k-radius: 14px;
+  --k-font: var(--text);
+  --k-display: var(--display);
+}
+/* The same table in the evening. */
 .dark {
-  --background: oklch(0.175 0.014 265);
-  --foreground: oklch(0.96 0.006 95);
-  --card: oklch(0.22 0.016 265);
-  --card-foreground: oklch(0.96 0.006 95);
-  --popover: oklch(0.235 0.017 265);
-  --popover-foreground: oklch(0.96 0.006 95);
-  --primary: oklch(0.94 0.008 95);
-  --primary-foreground: oklch(0.2 0.018 265);
-  --brand: oklch(0.88 0.2 128);
-  --brand-foreground: oklch(0.2 0.05 135);
-  --brand-ink: oklch(0.86 0.19 128);
-  --brand-soft: oklch(0.31 0.065 132);
-  --pos: oklch(0.8 0.15 158);
-  --pos-soft: oklch(0.29 0.05 158);
-  --neg: oklch(0.76 0.15 28);
-  --neg-soft: oklch(0.3 0.06 28);
-  --secondary: oklch(0.275 0.017 265);
-  --secondary-foreground: oklch(0.96 0.006 95);
-  --muted: oklch(0.265 0.016 265);
-  --muted-foreground: oklch(0.72 0.015 265);
-  --accent: oklch(0.275 0.017 265);
-  --accent-foreground: oklch(0.96 0.006 95);
-  --destructive: oklch(0.72 0.18 24);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 17%);
-  --ring: oklch(0.7 0.14 132);
-  --cat-1: oklch(0.76 0.15 50);
-  --cat-2: oklch(0.78 0.16 140);
-  --cat-3: oklch(0.74 0.12 235);
-  --cat-4: oklch(0.72 0.14 295);
-  --cat-5: oklch(0.72 0.16 12);
-  --cat-6: oklch(0.82 0.13 88);
-  --cat-7: oklch(0.74 0.16 340);
-  --cat-8: oklch(0.77 0.1 195);
-  --cat-9: oklch(0.72 0.1 165);
-  --cat-10: oklch(0.7 0.02 265);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --paper: #1e1210;
+  --card: #2a1a17;
+  --wash: #35221e;
+  --line: #4a2f2a;
+  --edge: #9f7f78;
+  --ink: #fbede6;
+  --muted: #cbaca4;
+  --red-deep: #e0463c;
+  --red-ink: #ff9084;
+  --olive-ink: #aecb71;
+  --mustard: #f0b93a;
+  --mustard-wash: #4a3511;
+  --shade: 0 0 0;
+  --cloth: #7a1f1a;
+  --cloth-ground: #1e1210;
+  --cloth-half: color-mix(in srgb, var(--cloth) 52%, var(--cloth-ground));
+  --dish-3: #5c8bd0;
+  --dish-4: #a071b3;
+  --dish-6: #3ba39c;
+  --dish-9: #b08a57;
+  --dish-10: #9a8d89;
+}
+/* Plates and slips on the cloth stay in the light of the lamp. */
+.lit {
+  color: var(--ink);
+}
+.dark .lit {
+  color-scheme: light;
+  --card: #f6e9df;
+  --wash: #ecd9cc;
+  --line: #d9c0b3;
+  --edge: #876760;
+  --ink: #2c1512;
+  --muted: #63433e;
+  --red-ink: #a3211a;
+  --olive-ink: #455c20;
+  --mustard: #dfa21c;
+  --mustard-wash: #f3d793;
+  --dish-3: #3f6fb5;
+  --dish-4: #7e4c90;
+  --dish-6: #2b8a84;
+  --dish-9: #96703f;
+  --dish-10: #7b6f6c;
 }
 
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
+/* Lilita One has no Cyrillic, and its accents stop short of Vietnamese. A word is never set in two typefaces. */
+html:is(:lang(ru), :lang(uk), :lang(vi)) {
+  --display: var(--font-nunito), system-ui, sans-serif;
+}
+html:lang(ja) {
+  --display: var(--font-lilita), "Hiragino Maru Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+}
+html:lang(ko) {
+  --display: var(--font-lilita), "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+html:lang(zh) {
+  --display: var(--font-lilita), "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+/* Names and numbers between the words of these four are still set in ours. */
+html:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn)) {
+  --display: "Loadout Script", var(--font-lilita), system-ui, sans-serif;
+  --text: "Loadout Script", var(--font-nunito), system-ui, sans-serif;
+}
+/* language.css gives nearly every element of theirs a font. This names the same ones, a little more strongly. */
+:root:root:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn))
+  :is(body, p, button, nav a, summary, select, input, textarea, label, a.btn, dt, dd, th, td):not([translate="no"], [translate="no"]:not(html) *) {
+  font-family: var(--text);
+}
+:root:root:is(:lang(ar), :lang(ur), :lang(hi), :lang(bn)) :is(h1, h2, h3, h4, .display):not([translate="no"], [translate="no"]:not(html) *) {
+  font-family: var(--display);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 1.0625rem/1.55 var(--text);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+main {
+  flex: 1;
+}
+h1,
+h2,
+h3,
+.display {
+  margin: 0;
+  font-family: var(--display);
+  /* Lilita One comes in one weight, which is heavy enough. What stands in for it is set in its heaviest. */
+  font-weight: 900;
+  font-synthesis: none;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.75rem, 1.7rem + 4.6vw, 5.9rem);
+  line-height: 0.98;
+}
+h2 {
+  font-size: clamp(2.1rem, 1.35rem + 2.9vw, 3.9rem);
+}
+h3 {
+  font-size: 1.4rem;
+  line-height: 1.15;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1.5px;
+}
+a:hover {
+  text-decoration-thickness: 2.5px;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  font-variant-numeric: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+dialog {
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--focus, var(--red));
+  outline-offset: 2px;
+}
+.dark :focus-visible {
+  --focus: var(--red-ink);
+}
+.dark .lit :focus-visible,
+.dark .lit:focus-visible {
+  --focus: #ce2f27;
+}
+::selection {
+  background: var(--mustard);
+  color: #2c1512;
+}
+svg {
+  flex: none;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: fixed;
+  z-index: 60;
+  top: 8px;
+  inset-inline-start: 8px;
+  padding: 10px 20px;
+  border-radius: 99px;
+  background: var(--red);
+  color: var(--on-red);
+  font-weight: 800;
+  transform: translateY(-200%);
+}
+.skip:focus {
+  transform: none;
+}
+.wrap {
+  width: 100%;
+  max-width: calc(var(--wide) + 2 * var(--side));
+  margin-inline: auto;
+  padding-inline: var(--side);
+}
+.muted {
+  color: var(--muted);
+}
+.sum {
+  white-space: nowrap;
+  font-weight: 800;
+}
+[dir="rtl"] .sum {
+  unicode-bidi: isolate;
+}
+
+/* Cloth, plate and slip ------------------------------------------------ */
+
+.cloth {
+  --check: 14px;
+  background-color: var(--cloth-ground);
+  background-image: conic-gradient(var(--cloth-half) 25%, var(--cloth-ground) 0 50%, var(--cloth-half) 0 75%, var(--cloth) 0);
+  background-size: calc(2 * var(--check)) calc(2 * var(--check));
+}
+.cloth-sky {
+  --cloth: #2f6fb0;
+}
+.cloth-lime {
+  --cloth: #5b7a2b;
+}
+.cloth-violet {
+  --cloth: #6c4aa0;
+}
+.cloth-amber {
+  --cloth: #c98a0f;
+}
+.cloth-teal {
+  --cloth: #1e7f7a;
+}
+.cloth-pink {
+  --cloth: #c7417b;
+}
+.cloth-slate {
+  --cloth: #56606b;
+}
+.dark .cloth-sky {
+  --cloth: #1d4369;
+}
+.dark .cloth-lime {
+  --cloth: #3c521d;
+}
+.dark .cloth-violet {
+  --cloth: #4a3270;
+}
+.dark .cloth-amber {
+  --cloth: #7a520a;
+}
+.dark .cloth-teal {
+  --cloth: #15524f;
+}
+.dark .cloth-pink {
+  --cloth: #7c264c;
+}
+.dark .cloth-slate {
+  --cloth: #3c444d;
+}
+.cloth,
+.cloth-colours {
+  --cloth-half: color-mix(in srgb, var(--cloth) 50%, var(--cloth-ground));
+}
+
+/* Paper from the printer of the waiter: cut in teeth at the top and the bottom. */
+.slip {
+  --tooth: 6px;
+  position: relative;
+  isolation: isolate;
+  padding: 26px 22px 24px;
+}
+.slip::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--card);
+  mask:
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--tooth)) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--tooth)) 51% repeat-x;
+}
+/* A mask would cut the shadow off, so it lies on a sheet of its own. */
+.slip::after {
+  content: "";
+  position: absolute;
+  z-index: -2;
+  inset: 8px 1px 9px;
+  box-shadow:
+    0 1px 3px rgb(var(--shade) / 0.24),
+    0 9px 20px -7px rgb(var(--shade) / 0.4);
+}
+
+/* Buttons -------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 9px 24px;
+  border: 2px solid var(--ink);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--ink);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background-color var(--quick),
+    border-color var(--quick),
+    color var(--quick);
+}
+.btn:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+.btn:active {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.btn-main {
+  border-color: var(--red);
+  background: var(--red);
+  color: var(--on-red);
+}
+.btn-main:is(:hover, :active) {
+  border-color: var(--red-deep);
+  background: var(--red-deep);
+}
+.btn-big {
+  min-height: 58px;
+  padding-inline: 32px;
+  font-size: 1.2rem;
+}
+.btn-small {
+  min-height: 40px;
+  padding: 6px 17px;
+  font-size: 0.97rem;
+}
+.btn-quiet {
+  border-color: transparent;
+}
+.btn-danger {
+  border-color: var(--red-ink);
+  color: var(--red-ink);
+}
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: 0.55;
+}
+.text-button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--red-ink);
+  font-weight: 800;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.2em;
+}
+.text-button:hover {
+  text-decoration-thickness: 2.5px;
+}
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  transition: background-color var(--quick);
+}
+.icon-button:hover {
+  background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.icon-button:disabled {
+  opacity: 0.4;
+  background: none;
+}
+@media (pointer: coarse) {
+  .btn-small {
+    min-height: 44px;
   }
-  body {
-    @apply bg-background text-foreground;
+  .icon-button {
+    width: 44px;
+    height: 44px;
   }
-  button:not(:disabled),
-  [role="button"]:not(:disabled) {
-    cursor: pointer;
+  .text-button {
+    min-height: 44px;
   }
+}
+
+/* Header and footer ---------------------------------------------------- */
+
+.site-head {
+  position: relative;
+  z-index: 20;
+}
+.site-head > .wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px 30px;
+  min-height: 72px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  font-family: var(--font-lilita), system-ui, sans-serif;
+  font-size: 1.62rem;
+  line-height: 1;
+  text-decoration: none;
+}
+.brand img {
+  display: block;
+  border-radius: 9px;
+}
+.site-nav {
+  display: flex;
+  gap: 0 24px;
+  font-weight: 700;
+}
+.site-head .site-nav a {
+  padding: 8px 0;
+  font-size: 1em;
+  text-decoration-color: transparent;
+}
+.site-head .site-nav a:hover {
+  text-decoration-color: currentColor;
+}
+.site-head .site-nav a[aria-current="page"] {
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 3px;
+}
+.site-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+.site-tools .ld-lang {
+  height: 42px;
+  border-radius: 99px;
+}
+.site-pages {
+  display: none;
+}
+@media (pointer: coarse), (max-width: 860px) {
+  .site-head .site-tools :is(.ld-lang, .icon-button, .k-loadout) {
+    justify-content: center;
+    min-width: 44px;
+    width: auto;
+    height: 44px;
+  }
+}
+@media (max-width: 720px) {
+  .site-head > .wrap {
+    min-height: 60px;
+  }
+  .site-nav {
+    display: none;
+  }
+  .site-pages {
+    display: block;
+  }
+  .brand {
+    gap: 8px;
+    font-size: 1.38rem;
+  }
+  .brand img {
+    width: 34px;
+    height: 34px;
+  }
+}
+@media (max-width: 360px) {
+  .site-head .site-tools :is(.ld-lang, .icon-button, .k-loadout) {
+    min-width: 38px;
+    padding-inline: 0;
+  }
+  .brand {
+    font-size: 1.2rem;
+  }
+}
+.site-foot {
+  padding-block: 28px 36px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.dark .site-foot {
+  background: #150b0a;
+  color: var(--ink);
+}
+.site-foot > .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 40px;
+}
+.site-foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 26px;
+}
+.site-foot a {
+  padding-block: 8px;
+}
+.site-foot :focus-visible {
+  outline-color: currentColor;
+}
+
+/* Fields --------------------------------------------------------------- */
+
+.field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  align-content: start;
+}
+.field > label,
+.field > .label,
+.field > legend {
+  padding: 0;
+  font-size: 0.97rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.control {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 9px 14px;
+  border: 1.5px solid var(--edge);
+  border-radius: var(--round);
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.35;
+}
+textarea.control {
+  display: block;
+  min-height: 84px;
+  resize: vertical;
+}
+.control::placeholder {
+  color: var(--muted);
+  font-weight: 500;
+  opacity: 0.9;
+}
+.control:focus-visible {
+  outline: 2.5px solid var(--focus, var(--red));
+  outline-offset: 0;
+  border-color: var(--focus, var(--red));
+}
+.control[aria-invalid="true"] {
+  border-color: var(--red-ink);
+  background: color-mix(in srgb, var(--red) 6%, var(--card));
+}
+select.control {
+  appearance: none;
+  padding-inline-end: 38px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink) 0), linear-gradient(-45deg, transparent 50%, var(--ink) 0);
+  background-repeat: no-repeat;
+  background-position:
+    right 20px center,
+    right 14px center;
+  background-size: 6px 6px;
+  text-overflow: ellipsis;
+}
+[dir="rtl"] select.control {
+  background-position:
+    left 14px center,
+    left 20px center;
+}
+.hint {
+  font-size: 0.94rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.problem {
+  font-size: 0.94rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--red-ink);
+}
+.segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.segments label {
+  position: relative;
+  flex: 1 1 auto;
+}
+.segments input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.segments span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1.5px solid var(--edge);
+  border-radius: 99px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  transition: background-color var(--quick);
+}
+.segments input:hover + span {
+  background: var(--wash);
+}
+.segments input:checked + span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+.dark .lit .segments input:checked + span {
+  color: #fff;
+}
+.segments input:focus-visible + span {
+  outline: 3px solid var(--focus, var(--red));
+  outline-offset: 2px;
+}
+
+/* Windows and menus ---------------------------------------------------- */
+
+.dialog {
+  width: min(620px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 0.36);
+}
+.dialog-wide {
+  width: min(1060px, calc(100vw - 32px));
+}
+.dialog::backdrop {
+  background: rgb(30 12 9 / 0.56);
+}
+.dialog[open] {
+  animation: serve 0.18s ease-out;
+}
+@keyframes serve {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.dialog-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 40px);
+}
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 16px 12px 26px;
+}
+[dir="rtl"] .dialog-head {
+  padding: 20px 26px 12px 16px;
+}
+.dialog-head h2 {
+  font-size: 1.75rem;
+}
+.dialog-body {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px 26px 24px;
+}
+.dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 26px;
+  border-top: 1.5px solid var(--line);
+}
+@media (max-width: 640px) {
+  .dialog,
+  .dialog-wide {
+    width: 100%;
+    max-height: calc(100dvh - 12px);
+    margin: auto 0 0;
+    border-radius: 18px 18px 0 0;
+  }
+  .dialog-inner {
+    max-height: calc(100dvh - 12px);
+  }
+  .dialog-head {
+    padding: 16px 10px 8px 18px;
+  }
+  [dir="rtl"] .dialog-head {
+    padding: 16px 18px 8px 10px;
+  }
+  .dialog-head h2 {
+    font-size: 1.5rem;
+  }
+  .dialog-body {
+    padding: 4px 18px 20px;
+  }
+  .dialog-foot {
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  }
+}
+.menu {
+  position: fixed;
+  inset: auto;
+  min-width: 200px;
+  max-width: min(340px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 7px;
+  overflow: auto;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 14px 40px rgb(var(--shade) / 0.24);
+}
+.menu:focus {
+  outline: none;
+}
+.menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: start;
+}
+.menu button:hover,
+.menu button:focus-visible {
+  background: var(--wash);
+}
+.menu button:focus-visible {
+  outline-offset: -3px;
+}
+.menu .danger {
+  color: var(--red-ink);
+}
+.menu hr {
+  margin: 6px 12px;
+  border: 0;
+  border-top: 1.5px solid var(--line);
+}
+
+@media (prefers-reduced-motion: reduce) {
   html {
-    @apply font-sans;
+    scroll-behavior: auto;
   }
-  h1,
-  h2,
-  h3 {
-    font-family: var(--font-heading);
-  }
-}
-
-@layer utilities {
-  /* Money is set in a monospaced face with aligned digits, like a printed receipt. */
-  .num {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: -0.02em;
-  }
-  /* Faint ruled paper behind the hero. */
-  .bg-ruled {
-    background-image: repeating-linear-gradient(
-      to bottom,
-      transparent 0 27px,
-      color-mix(in oklch, var(--foreground) 6%, transparent) 27px 28px
-    );
-  }
-  /* Torn-off bottom edge of a receipt. */
-  .receipt-edge {
-    --tooth: 12px;
-    mask-image:
-      linear-gradient(#000 0 0),
-      conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg);
-    mask-size:
-      100% calc(100% - var(--tooth) / 2),
-      var(--tooth) calc(var(--tooth) / 2);
-    mask-position:
-      top,
-      bottom left;
-    mask-repeat: no-repeat, repeat-x;
-    padding-bottom: calc(var(--tooth) / 2);
-  }
-  /* Dotted leader between a label and its amount. */
-  .leader {
-    flex: 1;
-    min-width: 0.75rem;
-    border-bottom: 1.5px dotted color-mix(in oklch, var(--foreground) 28%, transparent);
-    transform: translateY(-0.3em);
-  }
-  .pb-safe {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-  }
-}
-
-@media print {
-  @page {
-    margin: 14mm;
-  }
-  html,
-  body {
-    background: #fff !important;
-    color: #000 !important;
-  }
-  [data-sonner-toaster] {
-    display: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

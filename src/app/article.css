@@ -1,0 +1,118 @@
+/* Pages to read: questions, privacy, and the one that is not there. */
+.article {
+  display: grid;
+  gap: clamp(36px, 5vw, 72px) clamp(40px, 7vw, 120px);
+  padding-block: clamp(28px, 5vw, 76px) clamp(72px, 9vw, 130px);
+}
+.article h1 {
+  font-size: clamp(2.6rem, 1.7rem + 3.4vw, 4.6rem);
+}
+.article-head {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 22px;
+}
+.article-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (min-width: 1000px) {
+  .article {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  }
+  .article-head {
+    position: sticky;
+    top: 40px;
+    align-self: start;
+  }
+}
+.questions {
+  border-top: 2px solid var(--ink);
+}
+.questions details {
+  border-bottom: 1.5px solid var(--line);
+}
+.questions summary {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 68px;
+  padding-block: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+.questions summary h2 {
+  flex: 1;
+  font-size: 1.32rem;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+.questions summary:hover h2 {
+  color: var(--red-ink);
+}
+/* A plus that loses its upright stroke. */
+.questions summary::after {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background:
+    linear-gradient(var(--red-ink) 0 0) center / 100% 3.5px no-repeat,
+    linear-gradient(var(--red-ink) 0 0) center / 3.5px 100% no-repeat;
+}
+.questions details[open] > summary::after {
+  background: linear-gradient(var(--red-ink) 0 0) center / 100% 3.5px no-repeat;
+}
+.questions details p {
+  max-width: 40em;
+  padding-bottom: 24px;
+}
+.policy {
+  display: grid;
+  gap: 44px;
+  max-width: 44em;
+}
+.policy h2 {
+  margin-bottom: 14px;
+  font-size: 1.9rem;
+}
+.policy p + p {
+  margin-top: 14px;
+}
+.lost {
+  align-items: center;
+}
+.lost-plate {
+  --check: 17px;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-width: 420px;
+  border-radius: 50%;
+}
+.lost-plate span {
+  width: 56%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow:
+    inset 0 0 0 clamp(16px, 2.4vw, 30px) var(--card),
+    inset 0 0 0 clamp(17px, 2.5vw, 32px) var(--line),
+    0 3px 4px rgb(var(--shade) / 0.3),
+    0 14px 26px -8px rgb(var(--shade) / 0.5);
+}
+.clear-work {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  margin-top: 22px;
+}
+.clear-work > p {
+  margin: 0;
+}

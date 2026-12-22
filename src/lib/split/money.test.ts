@@ -1,0 +1,65 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { setDictionary } from "../../i18n";
+import { validateEntry } from "./compute";
+import { decimalMark, formatMoney, parseAmount, parseRate, toFieldText, wasRounded } from "./money";
+import type { Entry } from "./types";
+
+afterEach(() => setDictionary("en", {}));
+
+describe("amounts in the language of the page", () => {
+  it("knows the sign before the cents", () => {
+    expect(["en", "de", "fr", "pt", "tr", "ru", "ja", "hi", "ar"].map((lang) => decimalMark(lang))).toEqual([".", ",", ",", ",", ",", ",", ".", ".", "."]);
+  });
+  it("reads three digits behind one sign as the language means them", () => {
+    expect(parseAmount("1.234", 2, ",")).toBe(123400);
+    expect(parseAmount("1.234", 2, ".")).toBe(123);
+    expect(parseAmount("1,234", 2, ".")).toBe(123400);
+    expect(parseAmount("1,234", 2, ",")).toBe(123);
+    expect(parseAmount("1.234,56", 2, ",")).toBe(123456);
+    expect(parseAmount("1.234.567", 2, ",")).toBe(123456700);
+  });
+  it("still reads a dot typed on a number pad as the decimal sign", () => {
+    expect(parseAmount("12.5", 2, ",")).toBe(1250);
+    expect(parseAmount("12.50", 2, ",")).toBe(1250);
+    expect(parseAmount("0.125", 3, ",")).toBe(125);
+  });
+  it("does not take a zero in front for thousands", () => {
+    expect(parseAmount("0,125", 2, ".")).toBe(13);
+    expect(parseAmount("0.999", 2, ",")).toBe(100);
+  });
+  it("follows the chosen language by itself", () => {
+    setDictionary("de", {});
+    expect(parseAmount("1.250", 2)).toBe(125000);
+    expect(toFieldText(125050, 2)).toBe("1250,50");
+    expect(parseAmount(toFieldText(125050, 2), 2)).toBe(125050);
+    expect(formatMoney(125050, "EUR")).toBe("1.250,50\u00a0€");
+  });
+  it("writes every amount into a field so that it reads the same again", () => {
+    for (const mark of [".", ","] as const)
+      for (const decimals of [0, 2, 3]) for (const minor of [1, 9, 10, 125, 999, 1000, 1234, 99999, 1234567]) expect(parseAmount(toFieldText(minor, decimals, mark), decimals, mark), `${minor} ${decimals} ${mark}`).toBe(minor);
+  });
+  it("tells when cents were rounded away", () => {
+    expect(wasRounded("1.234", 2, ".")).toBe(true);
+    expect(wasRounded("1.230", 2, ".")).toBe(false);
+    expect(wasRounded("1.234", 2, ",")).toBe(false);
+    expect(wasRounded("2.5", 0, ".")).toBe(true);
+    expect(wasRounded("abc", 2, ".")).toBe(false);
+  });
+});
+
+describe("exchange rates", () => {
+  it("reads both decimal signs and refuses what is no rate", () => {
+    expect(parseRate("1.17", ".")).toBe(1.17);
+    expect(parseRate("1,17", ".")).toBe(1.17);
+    expect(parseRate("0,0062", ",")).toBe(0.0062);
+    expect(parseRate("17,500", ".")).toBe(17500);
+    for (const wrong of ["", "0", "-1", "abc", "1/2"]) expect(parseRate(wrong, "."), wrong).toBeNull();
+  });
+  it("does not let an entry count for nothing without a word", () => {
+    const members = [{ id: "a", name: "Ana" }];
+    const entry: Entry = { id: "e", kind: "expense", description: "Tea", amount: 5, currency: "JPY", rate: 0.0006, date: "2026-12-01", category: "food", payers: [{ memberId: "a", amount: 5 }], split: { type: "equal", members: ["a"] }, createdAt: 0, updatedAt: 0 };
+    expect(validateEntry(entry, { currency: "EUR", members }).map((issue) => issue.code)).toEqual(["rate"]);
+    expect(validateEntry({ ...entry, rate: 0.0062 }, { currency: "EUR", members })).toEqual([]);
+    expect(validateEntry({ ...entry, amount: 1e12, payers: [{ memberId: "a", amount: 1e12 }], rate: 1e8 }, { currency: "EUR", members }).map((issue) => issue.code)).toEqual(["rate"]);
+  });
+});

@@ -1,6 +1,7 @@
 import { t } from "../../i18n";
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
-import type { Entry, Group, ItemLine, Member, Payer, Split } from "./types";
+import { isDay, repairDay } from "./dates";
+import type { Budget, Entry, Every, Group, ItemLine, Member, Payer, Repeat, Split } from "./types";
 
 export const FILE_APP = "tabsplit";
 export const FILE_VERSION = 1;
@@ -14,6 +15,7 @@ export const SHARE_PARAM = "g";
 const MAX_MEMBERS = 100;
 const MAX_ENTRIES = 5000;
 const MAX_ITEMS = 200;
+const MAX_REPEATS = 100;
 
 export class ImportError extends Error {}
 
@@ -84,39 +86,78 @@ function sanitizeSplit(v: unknown, known: Set<string>): Split {
   }
 }
 
-function sanitizeEntry(v: unknown, known: Set<string>, now: number): Entry {
-  if (!isObject(v)) fail("An entry in this file is not valid.");
+/** What an entry and the pattern of a repeating one have in common. */
+function sanitizeWhat(v: Record<string, unknown>, known: Set<string>): Repeat["entry"] {
   const kind = v.kind === "income" || v.kind === "transfer" ? v.kind : v.kind === "expense" ? "expense" : fail("An entry has an unknown type.");
   if (!Array.isArray(v.payers)) fail("An entry in this file is not valid.");
   const payers: Payer[] = (v.payers as unknown[]).map((raw) => {
     if (!isObject(raw) || typeof raw.memberId !== "string" || !known.has(raw.memberId)) fail("An entry mentions someone who is not in the group.");
     return { memberId: raw.memberId as string, amount: amount(raw.amount) };
   });
-  const date = typeof v.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v.date) ? v.date : fail("An entry has a date that is not valid.");
   const rate = typeof v.rate === "number" && Number.isFinite(v.rate) && v.rate > 0 ? v.rate : 1;
   const currency = typeof v.currency === "string" && /^[A-Z]{3}$/.test(v.currency) ? v.currency : fail("An entry has a currency that is not valid.");
-  const createdAt = time(v.createdAt, now);
-  const entry: Entry = {
-    id: id(v.id),
+  const note = text(v.note, 500);
+  return {
     kind,
     description: text(v.description, 200),
     amount: amount(v.amount),
     currency,
     rate,
-    date,
     category: text(v.category, 40, "other") || "other",
     payers,
     split: sanitizeSplit(v.split, known),
-    createdAt,
-    updatedAt: time(v.updatedAt, createdAt),
+    ...(note ? { note } : {}),
   };
-  const note = text(v.note, 500);
-  if (note) entry.note = note;
-  return entry;
 }
 
-/** Checks untrusted data (a file or a link) and returns a clean group, or throws an ImportError. */
-/** `ownData` is this device's own storage: the size caps guard imports, and must not hide a group the app itself let grow. */
+function sanitizeEntry(v: unknown, known: Set<string>, now: number): Entry {
+  if (!isObject(v)) fail("An entry in this file is not valid.");
+  // The 31st of February becomes the 28th: a slip in one date is no reason to refuse the whole group.
+  const date = (typeof v.date === "string" && repairDay(v.date)) || fail("An entry has a date that is not valid.");
+  const createdAt = time(v.createdAt, now);
+  return { id: id(v.id), date, ...sanitizeWhat(v, known), createdAt, updatedAt: time(v.updatedAt, createdAt) };
+}
+
+const day = (v: unknown): string | null => (typeof v === "string" && isDay(v) ? v : null);
+
+/** A pattern that cannot be read is left out: the entries it made are kept in any case. */
+function sanitizeRepeats(v: unknown, known: Set<string>, now: number): Repeat[] {
+  const out: Repeat[] = [];
+  for (const raw of Array.isArray(v) ? v.slice(0, MAX_REPEATS) : []) {
+    try {
+      if (!isObject(raw) || !isObject(raw.entry)) continue;
+      const [anchor, from, until] = [day(raw.anchor), day(raw.from), day(raw.until)];
+      const every = (["week", "fortnight", "month", "year"] as const).find((one): one is Every => one === raw.every);
+      const ruleId = id(raw.id);
+      if (!anchor || !from || !every || ruleId.length > 24 || out.some((one) => one.id === ruleId)) continue;
+      const createdAt = time(raw.createdAt, now);
+      out.push({ id: ruleId, every, anchor, from, ...(until ? { until } : {}), entry: sanitizeWhat(raw.entry, known), createdAt, updatedAt: time(raw.updatedAt, createdAt) });
+    } catch (error) {
+      if (!(error instanceof ImportError)) throw error;
+    }
+  }
+  return out;
+}
+
+function sanitizeBudgets(v: unknown): Record<string, Budget> {
+  const out: Record<string, Budget> = {};
+  if (!isObject(v)) return out;
+  for (const [category, raw] of Object.entries(v)) {
+    if (!/^[a-z]{1,20}$/.test(category) || !isObject(raw)) continue;
+    if (typeof raw.amount === "number" && Number.isSafeInteger(raw.amount) && raw.amount > 0 && raw.amount <= 1e13) out[category] = { amount: raw.amount, per: raw.per === "month" ? "month" : "group" };
+  }
+  return out;
+}
+
+/** Optional parts are only written when there is something in them, as in groups from before they existed. */
+function withExtras(group: Group, repeats: Repeat[], budgets: Record<string, Budget>): Group {
+  return { ...group, ...(repeats.length ? { repeats } : {}), ...(Object.keys(budgets).length ? { budgets } : {}) };
+}
+
+/**
+ * Checks untrusted data (a file or a link) and returns a clean group, or throws an ImportError.
+ * `ownData` is this device's own storage: the size caps guard imports, and must not hide a group the app itself let grow.
+ */
 export function sanitizeGroup(v: unknown, now: number = Date.now(), ownData = false): Group {
   if (!isObject(v)) fail("This does not look like a TabSplit group.");
   if (!Array.isArray(v.members) || !Array.isArray(v.entries)) fail("This does not look like a TabSplit group.");
@@ -145,7 +186,7 @@ export function sanitizeGroup(v: unknown, now: number = Date.now(), ownData = fa
     }
   }
   const createdAt = time(v.createdAt, now);
-  return {
+  const group: Group = {
     id: id(v.id),
     name: text(v.name, 80).trim() || t("Untitled group"),
     currency: typeof v.currency === "string" && /^[A-Z]{3}$/.test(v.currency) ? v.currency : fail("The group currency is not valid."),
@@ -157,6 +198,7 @@ export function sanitizeGroup(v: unknown, now: number = Date.now(), ownData = fa
     createdAt,
     updatedAt: time(v.updatedAt, createdAt),
   };
+  return withExtras(group, sanitizeRepeats(v.repeats, known, now), sanitizeBudgets(v.budgets));
 }
 
 /** Keep damaged saves recoverable, including records that are no longer valid JSON. */
@@ -235,6 +277,12 @@ export function buildShareLink(group: Group, base: string): ShareLink {
 }
 
 /**
+ * Two copies that keep their balances in different currencies cannot be combined: nobody knows the rate. It happens
+ * when both changed the currency while their copy was still empty.
+ */
+export const canMerge = (local: Group, incoming: Group): boolean => local.currency === incoming.currency || local.entries.length === 0 || incoming.entries.length === 0;
+
+/**
  * Combines two copies of the same group. Entries and members are matched by id; where both
  * sides have an entry the one edited last wins, and an entry deleted on either side after
  * its last edit stays deleted. Group details come from whichever copy changed last.
@@ -261,10 +309,18 @@ export function mergeGroups(local: Group, incoming: Group, now: number = Date.no
     entries.push(e);
   }
   entries.sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
-  return {
+  const rules = new Map<string, Repeat>((local.repeats ?? []).map((rule) => [rule.id, rule]));
+  for (const rule of incoming.repeats ?? []) if (rule.updatedAt > (rules.get(rule.id)?.updatedAt ?? -1)) rules.set(rule.id, rule);
+  const repeats = [...rules.values()].filter((rule) => {
+    if (deleted[rule.id] !== undefined && deleted[rule.id] >= rule.updatedAt) return false;
+    delete deleted[rule.id];
+    return true;
+  });
+  const merged: Group = {
     id: local.id,
     name: newer.name,
-    currency: local.currency,
+    // The entries of the other copy are worth what they are in its currency.
+    currency: local.entries.length === 0 && incoming.entries.length > 0 ? incoming.currency : local.currency,
     emoji: newer.emoji,
     color: newer.color,
     members,
@@ -273,6 +329,7 @@ export function mergeGroups(local: Group, incoming: Group, now: number = Date.no
     createdAt: Math.min(local.createdAt, incoming.createdAt),
     updatedAt: now,
   };
+  return withExtras(merged, repeats, newer.budgets ?? {});
 }
 
 export type MergePreview = { added: number; updated: number; removed: number; newMembers: number };
