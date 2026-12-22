@@ -244,6 +244,7 @@ test("a bill is entered dish by dish", async ({ page }) => {
   await dialog.getByRole("radio", { name: "By dish" }).check({ force: true });
   // The form follows the words: a bar is food and drink.
   await expect(dialog.getByRole("combobox", { name: "Category" })).toHaveValue("food");
+  await expect(dialog.getByText("Write down what is on the bill.")).toBeVisible();
   await dialog.getByRole("textbox", { name: "Name of dish 1" }).fill("Croquetas");
   await page.keyboard.press("Enter");
   await page.keyboard.type("12");
@@ -620,6 +621,15 @@ test("the rent repeats, and a budget shows what is left", async ({ page }) => {
   await dialog.getByRole("textbox", { name: "How much?" }).fill("980");
   await dialog.getByLabel("Date", { exact: true }).fill("2026-10-31");
   await dialog.getByRole("combobox", { name: "Repeats" }).selectOption("Every month");
+  // An end before the beginning would leave nothing at all.
+  await dialog.getByLabel("Until (optional)").fill("2026-01-31");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog.getByText("The last day lies before the first one. Choose a later one.")).toBeInViewport();
+  await dialog.getByLabel("Until (optional)").fill("");
+  await dialog.getByLabel("Date", { exact: true }).fill("");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog.getByText("Choose a date.")).toBeInViewport();
+  await dialog.getByLabel("Date", { exact: true }).fill("2026-10-31");
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   // The last day of each month: October and November are here, December is still to come.
   await expect(slip(page)).toContainText("€1,960.00 spent");
@@ -742,6 +752,25 @@ test.describe("on a phone", () => {
     await expect(slip(page)).toContainText("€1,224.48 spent");
     await expect(page.getByText("Changes saved")).toBeVisible();
     expect(problems).toEqual([]);
+  });
+
+  test("a new group begins with its plates, and says what is missing where it can be seen", async ({ page }) => {
+    await open(page, "/app/?new=1");
+    await picture(page, "tabsplit-phone-new", true);
+    const first = page.getByRole("textbox", { name: "Name of person 1" });
+    await expect(first).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: "Start the group" }).tap();
+    await expect(first).toBeFocused();
+    await expect(page.getByText("Write at least two names, one on each plate.")).toBeInViewport({ ratio: 1 });
+    await page.keyboard.type("Bea");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("Quentin");
+    await page.keyboard.press("Enter");
+    // Enter on an empty plate: that was everyone.
+    await expect(page.getByRole("textbox", { name: "Name of person 3" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Nothing on the table yet" })).toBeVisible();
+    expect((await kept(page))[0].members.map((member) => member.name)).toEqual(["Bea", "Quentin"]);
   });
 
   test("an entry is written, changed and found again", async ({ page }) => {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "../../i18n";
 import { validateEntry } from "./compute";
-import { decimalMark, formatMoney, parseAmount, parseRate, shortMoney, signedMoney, toFieldText, wasRounded } from "./money";
+import { decimalMark, formatMoney, parseAmount, parseRate, plainMoney, shortMoney, signedMoney, toFieldText, wasRounded } from "./money";
 import type { Entry } from "./types";
 
 afterEach(() => setDictionary("en", {}));
@@ -56,6 +56,14 @@ describe("money on a small plate", () => {
   });
   it("leaves no invisible marks behind", () => {
     expect(shortMoney(1234567, "KWD", "ar-u-nu-latn")).toBe("1,234.567");
+  });
+  it("leaves the currency out for a table that names it once", () => {
+    expect(plainMoney(129125, "EUR", { locale: "en" })).toBe("1,291.25");
+    expect(plainMoney(129125, "EUR", { locale: "de" })).toBe("1.291,25");
+    expect(plainMoney(38700, "EUR", { sign: true, locale: "de" })).toBe("+387,00");
+    expect(plainMoney(-9336, "EUR", { sign: true, locale: "en" })).toBe("−93.36");
+    expect(plainMoney(0, "EUR", { sign: true, locale: "en" })).toBe("0.00");
+    expect(plainMoney(1500, "JPY", { locale: "en" })).toBe("1,500");
   });
 });
 

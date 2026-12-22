@@ -4,8 +4,7 @@ import { ArrowLeftRight, ChevronDown, HandCoins } from "lucide-react";
 import { type FormEvent, useId, useRef, useState } from "react";
 import { t } from "@/i18n";
 import { toast } from "@/kit";
-import { validateEntry } from "@/lib/split/compute";
-import { type Draft, draftFromQuick, entryFromDraft } from "@/lib/split/draft";
+import { type Draft, draftFromQuick, draftIssues } from "@/lib/split/draft";
 import { today } from "@/lib/split/ids";
 import { readQuick } from "@/lib/split/quick-entry";
 import { quickWords } from "@/lib/split/quick-words";
@@ -45,7 +44,7 @@ export function QuickLine({ group, onAdd, onDetails, onNew }: Props) {
   const add = (event: FormEvent) => {
     event.preventDefault();
     if (!written) return onNew("expense");
-    const [issue] = validateEntry(entryFromDraft(draft, group), group);
+    const [issue] = draftIssues(draft, group);
     if (issue || quick.strangers.length) {
       toast(quick.strangers.length ? t("Who is meant? Nobody here has that name.") : t(issue.message), { id: "quick" });
       // A missing sum or a stranger is put right in the line, everything else in the form.

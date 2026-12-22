@@ -223,20 +223,22 @@ function partsOf(minor: number, currency: string, locale: string | undefined, si
   return parts.map((part) => (part.type === "minusSign" ? { ...part, value: part.value.replace("-", "−") } : part));
 }
 
-/** For a place with little room: a currency of more than one letter, such as KWD or CA$, is left out. */
-function withoutLongCurrency(parts: Intl.NumberFormatPart[]): Intl.NumberFormatPart[] {
-  if ((parts.find((part) => part.type === "currency")?.value.length ?? 0) < 2) return parts;
-  return parts.flatMap((part, i) => {
+const withoutCurrency = (parts: Intl.NumberFormatPart[]): Intl.NumberFormatPart[] =>
+  parts.flatMap((part, i) => {
     if (part.type === "currency") return [];
     if (part.type !== "literal") return [part];
     // The blanks go with it. A mark for the direction of writing holds the sign in its place.
     return isSign(parts[i + 1]) ? [{ ...part, value: part.value.replace(/\s/gu, "") }] : [];
   });
-}
+/** For a place with little room: a currency of more than one letter, such as KWD or CA$, is left out. */
+const withoutLongCurrency = (parts: Intl.NumberFormatPart[]) => ((parts.find((part) => part.type === "currency")?.value.length ?? 0) < 2 ? parts : withoutCurrency(parts));
 const written = (parts: Intl.NumberFormatPart[]) => parts.map(({ value }) => value).join("");
 
 export const formatMoney = (minor: number, currency: string, locale = selectedLocale()): string => written(partsOf(minor, currency, locale));
 export const shortMoney = (minor: number, currency: string, locale = selectedLocale()): string => written(withoutLongCurrency(partsOf(minor, currency, locale)));
+
+/** The figures alone, for a table that names its currency once. */
+export const plainMoney = (minor: number, currency: string, { sign = false, locale = selectedLocale() }: { sign?: boolean; locale?: string } = {}): string => written(withoutCurrency(partsOf(minor, currency, locale, sign)));
 
 /** With a plus or a minus, in the place where the language puts it. */
 export function signedMoney(minor: number, currency: string, { short = false, locale = selectedLocale() }: { short?: boolean; locale?: string } = {}): string {

@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { plural, t } from "@/i18n";
@@ -134,8 +135,8 @@ export function BillTable({ bill, onChange, ownPeople = false, editing, onEditin
         ))}
         {mayAdd && (
           <li className="plate plate-free" style={{ "--angle": `${angles[guests] ?? 0}deg` } as CSSProperties}>
-            <button type="button" className="plate-face" data-once="" onClick={() => onChange({ ...bill, people: [...bill.people, { id: newId(), name: t("Person {number}", { number: guests + 1 }) }] })}>
-              Add a person
+            <button type="button" className="plate-face" aria-label={t("Add a person")} title={t("Add a person")} data-once="" onClick={() => onChange({ ...bill, people: [...bill.people, { id: newId(), name: t("Person {number}", { number: guests + 1 }) }] })}>
+              <Plus size={26} strokeWidth={2.6} aria-hidden="true" />
             </button>
           </li>
         )}
@@ -166,7 +167,7 @@ export function BillTable({ bill, onChange, ownPeople = false, editing, onEditin
               ? t("Who had {dish}? Choose their plates.", { dish: nameOf(dish) })
               : person
                 ? t("What did {name} have? Choose the dishes.", { name: person.name })
-                : !bill.dishes.length
+                : !bill.dishes.some((one) => one.amount > 0 || one.name.trim())
                   ? t("Write down what is on the bill.")
                   : served.open.length === 1
                     ? t("{dish} is still on the bill: {amount} with tax and tip.", { dish: nameOf(first), amount: money(served.openAmount) })

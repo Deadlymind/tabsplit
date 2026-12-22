@@ -90,32 +90,21 @@
   grid-template-rows: repeat(2, auto);
   grid-auto-flow: column;
   justify-content: start;
+  justify-content: safe center;
 }
-.band[data-crowd] > .wrap,
+.band[data-crowd] > .wrap {
+  flex-direction: column;
+  gap: 14px;
+  max-width: none;
+  padding-block: 26px 32px;
+}
 .band[data-crowd] .band-plates {
+  width: 100cqw;
+  padding: 6px max(var(--side), (100cqw - var(--wide)) / 2) 20px;
+  overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--hem) transparent;
-}
-/* The bill stays where it is, and the plates move along under it. */
-@media (min-width: 1001px) {
-  .band[data-crowd] > .wrap {
-    --edge-room: max(var(--side), (100cqw - var(--wide)) / 2);
-    justify-content: flex-start;
-    justify-content: safe center;
-    max-width: none;
-    padding-inline: var(--edge-room);
-    overflow-x: auto;
-    scroll-padding-inline: var(--edge-room) 340px;
-  }
-  .band[data-crowd] .band-plates {
-    flex: none;
-  }
-  .band[data-crowd] .band-slip {
-    position: sticky;
-    z-index: 1;
-    inset-inline-end: var(--edge-room);
-  }
 }
 .balance-plate,
 .pick-plate {
@@ -193,15 +182,17 @@
   font-size: 1.16rem;
   font-weight: 800;
 }
+.band[data-crowd] .band-slip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 18px;
+  padding: 16px 20px 15px;
+}
 @media (max-width: 1000px) {
   .band > .wrap {
     flex-direction: column;
-  }
-  .band[data-crowd] .band-plates {
-    width: calc(100% + 2 * var(--side));
-    margin-block: -8px;
-    padding: 8px var(--side) 22px;
-    overflow-x: auto;
   }
   .band-slip {
     display: flex;
@@ -1186,7 +1177,7 @@
 
 .new-group {
   display: grid;
-  gap: 44px clamp(32px, 5vw, 80px);
+  column-gap: clamp(32px, 5vw, 80px);
   align-items: start;
   padding-block: 26px clamp(64px, 8vw, 110px);
 }
@@ -1195,25 +1186,24 @@
 .missing-group h1 {
   font-size: clamp(2.5rem, 1.8rem + 2.6vw, 4rem);
 }
-.new-fields {
+.new-head {
   display: grid;
-  gap: 22px;
+  gap: 18px;
 }
-.new-fields > .btn {
-  justify-self: start;
+.new-group > * + * {
+  margin-top: 26px;
 }
-.new-fields .problem:empty {
+.new-group > .problem:empty {
   display: none;
+}
+.new-start {
+  justify-self: start;
 }
 .new-plate .plate-name {
   font-size: max(16px, calc(var(--plate) * 0.13));
 }
 .new-plate:not([data-named]) {
   background: color-mix(in srgb, var(--card) 94%, var(--edge));
-}
-.plate-free .plate-face svg {
-  display: block;
-  margin: 0 auto 4px;
 }
 .new-sign {
   display: none;
@@ -1236,12 +1226,26 @@
 }
 @media (min-width: 1000px) {
   .new-group {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template: "head table" auto "look table" auto "problem table" auto "start table" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .new-head {
+    grid-area: head;
+  }
+  .new-group > .look {
+    grid-area: look;
+  }
+  .new-group > .problem {
+    grid-area: problem;
+  }
+  .new-start {
+    grid-area: start;
   }
   .new-table {
+    grid-area: table;
     position: sticky;
     top: 24px;
     width: min(100%, 100vh - 48px);
+    margin-top: 0;
     justify-self: center;
   }
 }

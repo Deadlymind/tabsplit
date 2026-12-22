@@ -68,31 +68,24 @@ export function NewGroup() {
   const round = places <= MOST_AROUND;
   const angles = round ? seats(places) : [];
   return (
-    <div className="wrap new-group">
-      <form
-        className="new-fields"
-        onSubmit={(event) => {
-          event.preventDefault();
-          lay();
-        }}
-      >
+    <form
+      className="wrap new-group"
+      onSubmit={(event) => {
+        event.preventDefault();
+        lay();
+      }}
+    >
+      <div className="new-head">
         <h1>Start a group</h1>
         <p className="lead">For a trip, a flat or one long evening. Names are all it takes: nobody has to sign up.</p>
-        <Look value={look} onChange={(patch) => setLook({ ...look, ...patch })} />
-        <p className="problem" role="alert">
-          {tried && problem}
-        </p>
-        <button type="submit" className="btn btn-main btn-big">
-          Start the group
-        </button>
-      </form>
-      <div className={`table ${round ? "table-round" : "table-long"} new-table`} data-seats={places} style={{ "--columns": 4 } as CSSProperties}>
+      </div>
+      <div className={`table ${round ? "table-round" : "table-long"} new-table`} data-seats={places} style={{ "--columns": 3, "--columns-wide": 5 } as CSSProperties}>
         <div className={`cloth cloth-${look.color} table-cloth`} aria-hidden="true" />
         <ul className="plates" ref={plates} aria-label={t("People")}>
           {people.map((one, i) => (
             <li key={one.id} className="plate lit new-plate" data-named={one.name.trim() ? "" : undefined} style={{ "--angle": `${angles[i] ?? 0}deg` } as CSSProperties}>
               <div className="plate-text">
-                <input className="plate-name" dir="auto" value={one.name} maxLength={60} autoComplete="off" spellCheck={false} enterKeyHint="next" placeholder={t("Name")} aria-label={t("Name of person {number}", { number: i + 1 })} onChange={(event) => rename(one.id, event.target.value)} onKeyDown={(event) => onKeyDown(event, i)} />
+                <input className="plate-name" dir="auto" value={one.name} maxLength={60} autoComplete="off" spellCheck={false} enterKeyHint="next" placeholder={t("Who?")} aria-label={t("Name of person {number}", { number: i + 1 })} onChange={(event) => rename(one.id, event.target.value)} onKeyDown={(event) => onKeyDown(event, i)} />
               </div>
               {people.length > 2 && (
                 <button type="button" className="plate-remove" aria-label={t("Remove {name}", { name: one.name.trim() || t("Person {number}", { number: i + 1 }) })} onClick={() => setPeople(people.filter((other) => other.id !== one.id))}>
@@ -102,9 +95,9 @@ export function NewGroup() {
             </li>
           ))}
           <li className="plate plate-free" style={{ "--angle": `${angles[people.length] ?? 0}deg` } as CSSProperties}>
-            <button type="button" className="plate-face" data-once="" onClick={add}>
-              <Plus size={22} strokeWidth={2.6} aria-hidden="true" />
-              <span>Add a person</span>
+            <button type="button" className="plate-face" aria-label={t("Add a person")} title={t("Add a person")} data-once="" onClick={add}>
+              <Plus size={26} strokeWidth={2.6} aria-hidden="true" />
+              <span aria-hidden="true">Add a person</span>
             </button>
           </li>
         </ul>
@@ -112,6 +105,13 @@ export function NewGroup() {
           <span>{look.emoji}</span>
         </div>
       </div>
-    </div>
+      <p className="problem" role="alert">
+        {tried && problem}
+      </p>
+      <Look value={look} onChange={(patch) => setLook({ ...look, ...patch })} />
+      <button type="submit" className="btn btn-main btn-big new-start">
+        Start the group
+      </button>
+    </form>
   );
 }

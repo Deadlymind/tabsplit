@@ -192,7 +192,9 @@ export type IssueCode =
   | "items-unassigned"
   | "items-sum"
   | "transfer-same"
-  | "unknown-member";
+  | "unknown-member"
+  | "date"
+  | "until";
 
 export type Issue = { code: IssueCode; message: string; /** Minor units (or hundredths of a percent) still to assign; negative when over. */ diff?: number };
 

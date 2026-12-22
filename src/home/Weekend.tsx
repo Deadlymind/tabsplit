@@ -7,7 +7,7 @@ import { Knot } from "@/knot/Knot";
 import { knotOf } from "@/knot/shape";
 import { APP_PATH } from "@/lib/site";
 import { computeBalances } from "@/lib/split/compute";
-import { formatMoney, signedMoney } from "@/lib/split/money";
+import { formatMoney, plainMoney } from "@/lib/split/money";
 import { displayEntry } from "@/lib/split/presentation";
 import { sampleGroup } from "@/lib/split/sample";
 import { applyTransfers } from "@/lib/split/settle";
@@ -27,6 +27,7 @@ export function Weekend() {
   useLocale();
   const [loose, setLoose] = useState(false);
   const money = (amount: number) => formatMoney(amount, WEEKEND.currency);
+  const figures = (amount: number, sign = false) => plainMoney(amount, WEEKEND.currency, { sign });
   const name = (id: string) => WEEKEND.members.find((member) => member.id === id)?.name ?? "";
   return (
     <section className="weekend" aria-labelledby="weekend-title">
@@ -67,13 +68,13 @@ export function Weekend() {
             <table className="proof">
               <thead>
                 <tr>
-                  <th scope="col">
-                    <span className="visually-hidden">Name</span>
+                  <th scope="col" translate="no">
+                    {WEEKEND.currency}
                   </th>
                   <th scope="col">Paid</th>
                   <th scope="col">Share</th>
                   <th scope="col">Balance</th>
-                  <th scope="col">After the payments</th>
+                  <th scope="col">After</th>
                 </tr>
               </thead>
               <tbody>
@@ -82,24 +83,24 @@ export function Weekend() {
                     <th scope="row" translate="no">
                       {name(memberId)}
                     </th>
-                    <td>{money(paid)}</td>
-                    <td>{money(share)}</td>
-                    <td>{signedMoney(balances[memberId], WEEKEND.currency)}</td>
-                    <td>{money(after[memberId])}</td>
+                    <td>{figures(paid)}</td>
+                    <td>{figures(share)}</td>
+                    <td>{figures(balances[memberId], true)}</td>
+                    <td>{figures(after[memberId], true)}</td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr>
                   <th scope="row">Total</th>
-                  <td>{money(stats.byMember.reduce((sum, one) => sum + one.paid, 0))}</td>
-                  <td>{money(stats.byMember.reduce((sum, one) => sum + one.share, 0))}</td>
-                  <td>{money(Object.values(balances).reduce((sum, one) => sum + one, 0))}</td>
-                  <td>{money(Object.values(after).reduce((sum, one) => sum + one, 0))}</td>
+                  <td>{figures(stats.byMember.reduce((sum, one) => sum + one.paid, 0))}</td>
+                  <td>{figures(stats.byMember.reduce((sum, one) => sum + one.share, 0))}</td>
+                  <td>{figures(Object.values(balances).reduce((sum, one) => sum + one, 0), true)}</td>
+                  <td>{figures(Object.values(after).reduce((sum, one) => sum + one, 0), true)}</td>
                 </tr>
               </tfoot>
             </table>
-            <p className="proof-note">Amounts are kept as whole cents, so what was paid and what was shared is always the same sum. An odd cent does not always land on the same person.</p>
+            <p className="proof-note">Amounts are kept as whole cents, so what was paid and what was shared is always the same sum, and after the payments nobody owes a thing. An odd cent does not always land on the same person.</p>
             <p>The sample group goes on from here, with snacks in pounds, a deposit that came back and a first repayment.</p>
             <Link href={`${APP_PATH}?sample=1`} className="btn">
               Explore the sample group

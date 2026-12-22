@@ -19,8 +19,8 @@ export default function PrivacyPage() {
       <div className="policy">
         <section>
           <h2>What is stored, and where</h2>
-          <p>Everything you enter is kept in the storage of this browser, so that it is still there next time you open the site. It stays until you delete it, clear the site&apos;s data in your browser settings, or the browser removes it. Private windows discard it when they are closed.</p>
-          <p>Next to your groups that is the table you laid on the home page, an entry you have not finished, and your choice of language and of light or dark. After your first visit the browser also keeps a copy of the app itself, so that it opens without a connection.</p>
+          <p>Your groups are kept in the storage of this browser, so that they are still there next time you open the site. They stay until you delete them, clear the site&apos;s data in your browser settings, or the browser removes them. Private windows discard them when they are closed.</p>
+          <p>Beside them are the table you laid on the home page, an entry you have not finished, and your choice of language and of light or dark. After your first visit the browser also keeps a copy of the app itself, so that it opens without a connection.</p>
           <p>Because the data lives only on your device, we cannot recover it for you. Export a group as a file if you want a backup.</p>
           <ClearSavedWork />
         </section>

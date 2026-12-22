@@ -20,7 +20,7 @@ Put every dish on the right plate and shared costs on the right people. TabSplit
 - Five ways to split: equally, by amounts, by percent, by shares or dish by dish. Several people can have paid. What is still missing is shown with a button that gives it to the right people.
 - Income, refunds and repayments between two people. Any expense can be in another currency with the rate you paid.
 - Repeating expenses, for example the rent on the last day of each month. What came due while the page was closed is added on the next visit.
-- What was typed survives a reload, and closing the form by mistake can be taken back. Undo and redo cover everything, a deleted group too.
+- What was typed survives a reload, and closing the form by mistake can be taken back. Undo and redo cover the last hundred changes, a deleted group too.
 
 **Settling up**
 

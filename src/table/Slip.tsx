@@ -118,7 +118,9 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
             <label htmlFor={`${id}-currency`}>Currency</label>
             <select id={`${id}-currency`} className="control" value={bill.currency} onChange={(event) => onChange(billInCurrency(bill, event.target.value))}>
               {CURRENCIES.map(({ code, name }) => (
-                <option key={code} value={code}>{`${code}, ${t(name)}`}</option>
+                <option key={code} value={code} title={t(name)}>
+                  {code}
+                </option>
               ))}
             </select>
           </div>

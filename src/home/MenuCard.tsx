@@ -20,7 +20,9 @@ export function MenuCard() {
                 {dishes.map(({ name, about }) => (
                   <div key={name}>
                     <dt>
-                      <span>{name}</span>
+                      <span>
+                        <b>{name}</b>
+                      </span>
                       <span aria-hidden="true">{toFieldText(0, 2)}</span>
                     </dt>
                     <dd>{about}</dd>

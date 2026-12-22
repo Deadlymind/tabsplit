@@ -1,6 +1,6 @@
 import { t } from "../../i18n";
 import { guessCategory } from "./categories";
-import { itemizedTotal } from "./compute";
+import { type Issue, itemizedTotal, validateEntry } from "./compute";
 import { addDays, isDay } from "./dates";
 import { newId, today } from "./ids";
 import { allocate, decimalMark, parseRate, sameFigures } from "./money";
@@ -254,6 +254,21 @@ export function entryFromDraft(d: Draft, group: Group, now: number = Date.now())
     createdAt: d.createdAt,
     updatedAt: now,
   };
+}
+
+/** The days the form accepts. A year that is only half typed, such as 0202, is none of them. */
+export const FIRST_DAY = "1900-01-01";
+export const LAST_DAY = "2999-12-31";
+const isMeant = (day: string) => isDay(day) && day >= FIRST_DAY && day <= LAST_DAY;
+
+/** What keeps a draft from being saved: sums that do not add up, and days that are missing or cannot be meant. */
+export function draftIssues(d: Draft, group: Group): Issue[] {
+  const issues = validateEntry(entryFromDraft(d, group), group);
+  const begins = d.every !== "" && d.kind !== "transfer" && !ruleOf(group, d.id);
+  if (!isMeant(d.date)) issues.push({ code: "date", message: "Choose a date." });
+  // The rule adds the entry itself: with an end before the first day there would be no entry at all.
+  else if (begins && d.until && !(isMeant(d.until) && d.until >= d.date)) issues.push({ code: "until", message: "The last day lies before the first one. Choose a later one." });
+  return issues;
 }
 
 /** The rule for an entry that comes back. Its first entry is the one that is on the page. */

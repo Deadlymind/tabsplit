@@ -63,7 +63,7 @@ export function Plate({ person, served, most, currency, angle, choosing, chosen,
       <Food served={served} most={most} />
       <div className="plate-text">
         {onRename ? (
-          <input className="plate-name" dir="auto" value={person.name} maxLength={60} autoComplete="off" spellCheck={false} placeholder={t("Name")} aria-label={t("Name of person {number}", { number: place })} onChange={(event) => onRename(event.target.value)} onFocus={(event) => event.target.select()} />
+          <input className="plate-name" dir="auto" value={person.name} maxLength={60} autoComplete="off" spellCheck={false} placeholder={t("Who?")} aria-label={t("Name of person {number}", { number: place })} onChange={(event) => onRename(event.target.value)} onFocus={(event) => event.target.select()} />
         ) : (
           <span className="plate-name" data-user-content="" dir="auto" title={person.name}>
             {person.name}

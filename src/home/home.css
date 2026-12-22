@@ -127,6 +127,7 @@
 }
 .weekend-slip {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 34px clamp(28px, 5vw, 72px);
   margin-top: -140px;
   padding: clamp(34px, 4vw, 54px) clamp(20px, 4vw, 56px);
@@ -196,15 +197,22 @@
   .weekend-slip {
     margin-inline: calc(6px - var(--side));
   }
+  .proof :is(td, thead th) {
+    padding-inline-start: 6px;
+  }
+  .proof thead th {
+    font-size: 0.88rem;
+  }
+}
+@media (max-width: 400px) {
+  .weekend-slip {
+    padding-inline: 14px;
+  }
   .proof {
     font-size: 0.88rem;
   }
   .proof thead th {
-    padding-inline-start: 6px;
-    font-size: 0.8rem;
-  }
-  .proof td {
-    padding-inline-start: 6px;
+    font-size: 0.82rem;
   }
 }
 
@@ -486,16 +494,16 @@
   font-weight: 800;
   line-height: 1.3;
 }
-/* Dots lead to the price, from the last word on, whichever line it is on. */
-.menu-courses dt span:first-child {
-  overflow: hidden;
+/* Dots lead to the price. The words lie on them, so they start after the last one, whichever line it is on. */
+.menu-courses dt > span:first-child {
+  background: radial-gradient(circle, var(--edge) 1.1px, #0000 1.5px) left bottom 0.26em / 6px 4px repeat-x;
 }
-.menu-courses dt span:first-child::after {
-  content: "";
-  display: inline-block;
-  width: 100%;
-  margin-inline: 8px calc(-100% - 8px);
-  border-bottom: 2.5px dotted var(--edge);
+.menu-courses dt b {
+  padding-inline-end: 8px;
+  background: var(--card);
+  font-weight: inherit;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 .menu-courses dd {
   margin: 3px 0 0;

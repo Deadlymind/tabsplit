@@ -5,8 +5,8 @@ import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "rea
 import { t } from "@/i18n";
 import { useCommands, useHistory } from "@/kit";
 import { CATEGORIES } from "@/lib/split/categories";
-import { computeEntry, type Issue, type IssueCode, validateEntry } from "@/lib/split/compute";
-import { type Draft, draftAmount, entryFromDraft, inCurrency, lastRate, likelyCategory, ruleOf } from "@/lib/split/draft";
+import { computeEntry, type Issue, type IssueCode } from "@/lib/split/compute";
+import { type Draft, draftAmount, draftIssues, entryFromDraft, FIRST_DAY, inCurrency, LAST_DAY, lastRate, likelyCategory, ruleOf } from "@/lib/split/draft";
 import { CURRENCIES, convertMinor, currencyDecimals, formatMoney, parseRate } from "@/lib/split/money";
 import { sampleField } from "@/lib/split/presentation";
 import { EVERY } from "@/lib/split/repeat";
@@ -58,9 +58,8 @@ export function EntryForm({ group, start, restored, onTyped, onSave, onDelete, o
   const [tried, setTried] = useState(false);
   const [forAll, setForAll] = useState(false);
   const body = useRef<HTMLFormElement>(null);
-  const entry = useMemo(() => entryFromDraft(d, group), [d, group]);
-  const issues = useMemo(() => validateEntry(entry, group), [entry, group]);
-  const result = useMemo(() => computeEntry(entry, group), [entry, group]);
+  const issues = useMemo(() => draftIssues(d, group), [d, group]);
+  const result = useMemo(() => computeEntry(entryFromDraft(d, group), group), [d, group]);
   const rule = ruleOf(group, d.id);
 
   const tell = useRef(onTyped);
@@ -138,6 +137,7 @@ export function EntryForm({ group, start, restored, onTyped, onSave, onDelete, o
         ref={body}
         className="entry-form"
         data-itemised={itemised || undefined}
+        noValidate
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           save(false);
@@ -225,7 +225,7 @@ export function EntryForm({ group, start, restored, onTyped, onSave, onDelete, o
           <div className="two-fields">
             <div className="field">
               <label htmlFor={`${id}-date`}>Date</label>
-              <input id={`${id}-date`} type="date" className="control" required min="1900-01-01" max="2999-12-31" value={d.date} onChange={(event) => set({ date: event.target.value }, "date")} />
+              <input id={`${id}-date`} type="date" className="control" required min={FIRST_DAY} max={LAST_DAY} value={d.date} aria-invalid={Boolean(issue("date")) || undefined} onChange={(event) => set({ date: event.target.value }, "date")} />
             </div>
             {d.kind !== "transfer" && (
               <div className="field">
@@ -240,6 +240,7 @@ export function EntryForm({ group, start, restored, onTyped, onSave, onDelete, o
               </div>
             )}
           </div>
+          <Problem of={issue("date")} />
           {d.kind !== "transfer" && (
             <div className="two-fields">
               <div className="field">
@@ -256,11 +257,12 @@ export function EntryForm({ group, start, restored, onTyped, onSave, onDelete, o
               {d.every && (
                 <div className="field">
                   <label htmlFor={`${id}-until`}>Until (optional)</label>
-                  <input id={`${id}-until`} type="date" className="control" min={d.date} max="2999-12-31" value={d.until} onChange={(event) => set({ until: event.target.value }, "until")} />
+                  <input id={`${id}-until`} type="date" className="control" min={d.date} max={LAST_DAY} value={d.until} aria-invalid={Boolean(issue("until")) || undefined} onChange={(event) => set({ until: event.target.value }, "until")} />
                 </div>
               )}
             </div>
           )}
+          <Problem of={issue("until")} />
           {rule && d.every && (
             <label className="switch">
               <input type="checkbox" role="switch" checked={forAll} onChange={(event) => setForAll(event.target.checked)} />

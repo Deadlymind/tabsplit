@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setDictionary } from "../../i18n";
 import { computeBalances, validateEntry } from "./compute";
-import { draftAmount, draftFromCopy, draftFromEntry, draftFromQuick, entryFromDraft, inCurrency, lastRate, likelyCategory, newDraft, repeatFrom, ruleOf, saveDraft } from "./draft";
+import { draftAmount, draftFromCopy, draftFromEntry, draftFromQuick, draftIssues, entryFromDraft, inCurrency, lastRate, likelyCategory, newDraft, repeatFrom, ruleOf, saveDraft } from "./draft";
 import { readQuick } from "./quick-entry";
 import { addDue } from "./repeat";
 import { sampleGroup } from "./sample";
@@ -103,6 +103,29 @@ describe("another currency", () => {
     const yen = inCurrency(dollars, "JPY");
     expect(yen).toMatchObject({ currency: "JPY", amount: 1500, tax: 13, exact: { "m-maya": 1, "m-theo": 1 } });
     expect(inCurrency(yen, "KWD").amount).toBe(1500000);
+  });
+});
+
+describe("days that cannot be meant", () => {
+  const codes = (patch: Parameters<typeof newDraft>[2]) => draftIssues(newDraft(group, "expense", { description: "Rent", amount: 1000, ...patch }), group).map((issue) => issue.code);
+  it("asks for a date instead of taking today's", () => {
+    expect(codes({ date: "2026-10-10" })).toEqual([]);
+    for (const date of ["", "0202-10-10", "2026-02-30", "3026-01-01"]) expect(codes({ date }), date).toEqual(["date"]);
+  });
+  it("does not let an expense vanish because it ends before it begins", () => {
+    expect(codes({ date: "2026-10-10", every: "month", until: "2026-10-10" })).toEqual([]);
+    expect(codes({ date: "2026-10-10", every: "month", until: "2026-10-09" })).toEqual(["until"]);
+    expect(codes({ date: "2026-10-10", every: "month", until: "0202-10-10" })).toEqual(["until"]);
+    // Without a rhythm the field is not there, and what it held does not count.
+    expect(codes({ date: "2026-10-10", every: "", until: "2026-01-01" })).toEqual([]);
+  });
+  it("lets a rule that is running end before one of its entries", () => {
+    const { group: flat } = saveDraft(group, newDraft(group, "expense", { description: "Rent", amount: 1000, date: "2026-10-31", every: "month" }), { day: "2026-12-22" });
+    const last = flat.entries.at(-1) as Entry;
+    expect(last.date).toBe("2026-11-30");
+    const ended = { ...draftFromEntry(last, flat), until: "2026-11-01" };
+    expect(draftIssues(ended, flat)).toEqual([]);
+    expect(saveDraft(flat, ended, { day: "2027-03-01" }).group.entries.map((entry) => entry.date).slice(-2)).toEqual(["2026-10-31", "2026-11-30"]);
   });
 });
 

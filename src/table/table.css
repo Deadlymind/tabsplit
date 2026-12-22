@@ -17,49 +17,53 @@
     inset 0 0 0 9px var(--cloth-ground),
     inset 0 0 0 11px var(--hem);
 }
-.table-round {
-  aspect-ratio: 1;
-}
-.table-round .table-cloth {
-  --check: 1.75cqw;
-  background-position: calc(50% + 1.75cqw) calc(50% + 1.75cqw);
-}
-.table-round:is([data-seats="5"], [data-seats="6"]) {
-  --plate: 17.2cqw;
-}
-.table-round:is([data-seats="7"], [data-seats="8"]) {
-  --plate: 15.2cqw;
-}
-/* While the bill is written it is wider, and the plates make room for it. */
-.table-round[data-editing] {
-  --plate: 15cqw;
-}
-.table-round[data-editing]:is([data-seats="7"], [data-seats="8"]) {
-  --plate: 12cqw;
-}
+/* A bill that gets longer than the cloth is wide makes the table higher, and the cloth stays round behind it. */
 @media (min-width: 760px) {
+  .table-round {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    aspect-ratio: 1;
+  }
+  .table-round .table-cloth {
+    --check: 1.75cqw;
+    inset-block: 50% auto;
+    aspect-ratio: 1;
+    background-position: calc(50% + 1.75cqw) calc(50% + 1.75cqw);
+    translate: 0 -50%;
+  }
+  .table-round:is([data-seats="5"], [data-seats="6"]) {
+    --plate: 17.2cqw;
+  }
+  .table-round:is([data-seats="7"], [data-seats="8"]) {
+    --plate: 15.2cqw;
+  }
+  /* While the bill is written it is wider, and the plates make room for it. */
+  .table-round[data-editing] {
+    --plate: 15cqw;
+  }
+  .table-round[data-editing]:is([data-seats="7"], [data-seats="8"]) {
+    --plate: 12cqw;
+  }
   .table-round .plates {
     background: none;
   }
-}
-.table-round .plate {
-  --reach: calc(50cqw - var(--plate) / 2 - var(--gap));
-  position: absolute;
-  left: calc(50% + cos(var(--angle)) * var(--reach) - var(--plate) / 2);
-  top: calc(50% + sin(var(--angle)) * var(--reach) - var(--plate) / 2);
-}
-.table-round .table-slip {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(232px, 31cqw);
-  transform: translate(-50%, -50%);
-}
-.table-round:is([data-seats="2"], [data-seats="3"], [data-seats="4"]) .table-slip {
-  width: max(232px, 31cqw, min(250px, 40cqw));
-}
-.table-round[data-editing] .table-slip {
-  width: max(290px, 39cqw);
+  .table-round .plate {
+    --reach: calc(50cqw - var(--plate) / 2 - var(--gap));
+    position: absolute;
+    left: calc(50% + cos(var(--angle)) * var(--reach) - var(--plate) / 2);
+    top: calc(50% + sin(var(--angle)) * var(--reach) - var(--plate) / 2);
+  }
+  .table-round .table-slip {
+    width: max(232px, 31cqw);
+    margin-block: 12px;
+  }
+  .table-round:is([data-seats="2"], [data-seats="3"], [data-seats="4"]) .table-slip {
+    width: max(232px, 31cqw, min(250px, 40cqw));
+  }
+  .table-round[data-editing] .table-slip {
+    width: max(290px, 39cqw);
+  }
 }
 
 /* Plates */
@@ -220,11 +224,24 @@ input.plate-name:focus-visible {
   display: none;
 }
 .plate-free .plate-face {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
   padding: 12%;
   border: 3px dashed var(--edge);
   font-size: max(14px, calc(var(--plate) * 0.11));
   font-weight: 800;
   line-height: 1.2;
+}
+/* The words only where they fit. */
+.plate-free .plate-face span {
+  display: none;
+}
+@container (min-width: 620px) {
+  .table-round:not([data-editing]) .plate-free .plate-face span {
+    display: block;
+  }
 }
 .plate-free .plate-face:hover {
   border-color: var(--ink);
@@ -345,8 +362,13 @@ input.plate-name:focus-visible {
 }
 .slip-fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.4em;
   gap: 10px;
+  align-items: end;
   margin-bottom: 14px;
+}
+.slip-fields .control {
+  padding-inline-start: 11px;
 }
 .slip-add {
   display: inline-flex;
@@ -507,15 +529,11 @@ input.plate-name:focus-visible {
   overflow-wrap: anywhere;
 }
 @media (max-width: 759px) {
-  .table-round {
-    aspect-ratio: auto;
-  }
   .table .cloth {
     --check: 13px;
   }
   .table-round .table-cloth {
     border-radius: 44px;
-    background-position: 0 0;
   }
   .table-round .plates {
     position: sticky;
@@ -532,8 +550,6 @@ input.plate-name:focus-visible {
   }
   .table-round .plate {
     --plate: min(132px, (100cqw - 38px - (var(--columns) - 1) * 10px) / var(--columns));
-    position: relative;
-    inset: auto;
   }
   /* Little room for the figures: the ring in the glaze goes, and the sum may use the whole well. */
   .plate::after {
@@ -564,12 +580,11 @@ input.plate-name:focus-visible {
     --room: calc(var(--plate) * 0.68);
     --full: max(14px, calc(var(--plate) * 0.15));
   }
-  .table-round .table-slip,
-  .table-round[data-editing] .table-slip {
-    position: relative;
-    inset: auto;
+  .table-round .table-slip {
     width: min(100% - 32px, 420px);
     margin: 8px auto 30px;
-    transform: none;
+  }
+  .table-long .table-slip {
+    width: min(100% - 28px, 420px);
   }
 }
