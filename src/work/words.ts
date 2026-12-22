@@ -17,12 +17,13 @@ export function done(text: string, description?: ReactNode) {
   toast.success(text, { id: "done", description, duration: 8000, action: { label: t("Undo"), onClick: () => void undo() } });
 }
 
-const SPLIT: Record<SplitType, () => string> = {
-  equal: () => t("split equally"),
-  exact: () => t("split by amounts"),
-  percent: () => t("split by percent"),
-  shares: () => t("split by shares"),
-  itemized: () => t("itemised"),
+/** Whole sentences, because every language puts the parts together in its own way. */
+const PAID: Record<SplitType, (names: { payers: string; who: string }) => string> = {
+  equal: (names) => t("{payers} paid for {who}", names),
+  exact: (names) => t("{payers} paid for {who}, split by amounts", names),
+  percent: (names) => t("{payers} paid for {who}, split by percent", names),
+  shares: (names) => t("{payers} paid for {who}, split by shares", names),
+  itemized: (names) => t("{payers} paid for {who}, dish by dish", names),
 };
 
 export const nameIn = (group: Pick<Group, "members">) => {
@@ -39,7 +40,7 @@ export function entryLine(entry: Entry, group: Group): string {
   if (entry.kind === "transfer") return t("{from} paid {to}", { from, to: listOf(takers.map(name)) });
   const who = takers.length === group.members.length && takers.length > 1 ? t("everyone") : takers.length > 3 ? peopleCount(takers.length) : listOf(takers.map(name));
   if (entry.kind === "income") return t("{payers} received it for {who}", { payers: from, who });
-  return entry.split.type === "equal" ? t("{payers} paid for {who}", { payers: from, who }) : t("{payers} paid for {who}, {split}", { payers: from, who, split: SPLIT[entry.split.type]() });
+  return PAID[entry.split.type]({ payers: from, who });
 }
 
 export const paymentsTitle = (count: number): string => (count === 1 ? t("One payment settles everything") : countPhrase(count, "{count} payment settles everything", "{count} payments settle everything"));

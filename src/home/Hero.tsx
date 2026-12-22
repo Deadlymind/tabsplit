@@ -3,7 +3,7 @@
 import { Redo2, RotateCcw, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { t } from "@/i18n";
 import { toast, useCommands, useHistory } from "@/kit";
 import { APP_PATH } from "@/lib/site";
@@ -13,16 +13,19 @@ import { MOST_MONEY } from "@/lib/split/money";
 import { addGroup } from "@/lib/store";
 import { useKept } from "@/lib/use-kept";
 import { BillTable } from "@/table/BillTable";
-import { SAMPLE_BILL } from "./sample-bill";
+import { useLocale } from "@/use-locale";
+import { billInLanguage, billToKeep, SAMPLE_BILL } from "./sample-bill";
 
 /** The table on the front page: a real one, that can go on as a group. */
 export function Hero() {
   const router = useRouter();
+  const lang = useLocale();
   const line = useHistory<Bill>(SAMPLE_BILL);
   const [editing, setEditing] = useState(false);
-  const bill = line.value;
-  const changed = bill !== SAMPLE_BILL;
-  const draft = useKept<Bill>("tabsplit.table", changed ? bill : null, line.reset);
+  const bill = useMemo(() => billInLanguage(line.value, lang), [line.value, lang]);
+  const change = (next: Bill, label?: string) => line.set(billToKeep(next, lang), label);
+  const changed = line.value !== SAMPLE_BILL;
+  const draft = useKept<Bill>("tabsplit.table", changed ? line.value : null, line.reset);
 
   const layAgain = () => {
     line.set(SAMPLE_BILL);
@@ -35,7 +38,7 @@ export function Hero() {
       const everyone = bill.people.map((person) => person.id);
       toast(t("Nobody has claimed {dish} yet.", { dish: open.name.trim() || t("this dish") }), {
         id: "table",
-        action: { label: t("Share it between everyone"), onClick: () => line.set(serve(bill).open.reduce((next, dish) => shareAmong(next, dish.id, everyone), bill)) },
+        action: { label: t("Share it between everyone"), onClick: () => change(serve(bill).open.reduce((next, dish) => shareAmong(next, dish.id, everyone), bill)) },
       });
       return;
     }
@@ -72,7 +75,7 @@ export function Hero() {
         <p className="lead">Drag it onto a plate, or choose it and then everyone who had some. Shared dishes split themselves, and tax and tip follow what each of you ate.</p>
       </div>
       <div className="hero-table">
-        <BillTable bill={bill} onChange={line.set} ownPeople editing={editing} onEditing={setEditing} mostPeople={12} />
+        <BillTable bill={bill} onChange={change} ownPeople editing={editing} onEditing={setEditing} mostPeople={12} />
       </div>
       <div className="hero-tools">
         <button type="button" className="btn" data-once="" onClick={keep}>

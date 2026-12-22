@@ -13,7 +13,7 @@ export function ShareMenu({ group, onChat, onLink }: { group: Group; onChat: () 
       button={
         <>
           <Share2 size={19} strokeWidth={2.2} aria-hidden="true" />
-          <span>Share</span>
+          <span>Share or save</span>
         </>
       }
     >

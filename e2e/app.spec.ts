@@ -17,7 +17,7 @@ const balance = (page: Page, sentence: string) => page.locator(".band-plates").g
 const tab = (page: Page, name: string) => page.getByRole("navigation", { name: "Group sections" }).getByRole("link", { name, exact: true }).click();
 const form = (page: Page) => page.locator("dialog.entry-dialog");
 const share = async (page: Page, item: string) => {
-  await page.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Share or save" }).click();
   await page.getByRole("menuitem", { name: item }).click();
 };
 
@@ -378,7 +378,7 @@ test("a double click does what one click does", async ({ page }) => {
   expect((await kept(page))[0].entries.length).toBe(13);
   await page.getByRole("button", { name: "Untie it" }).dblclick();
   await expect(page.getByRole("button", { name: "Tangle it again" })).toBeVisible();
-  await page.getByRole("button", { name: "Share", exact: true }).dblclick();
+  await page.getByRole("button", { name: "Share or save" }).dblclick();
   await expect(page.getByRole("menuitem", { name: "Share link" })).toBeVisible();
   await page.keyboard.press("Escape");
 
@@ -534,7 +534,8 @@ test("nothing is called saved while the browser refuses to store it", async ({ p
   await expect(slip(page)).toContainText("€1,233.48 spent");
   const warning = page.locator(".not-stored");
   await expect(warning).toContainText("Could not save to this device.");
-  await expect(page.getByText("Expense added")).toHaveCount(0);
+  // Counted at once: a message goes away by itself, and then its absence proves nothing.
+  expect(await page.getByText("Expense added").count()).toBe(0);
   expect(await kept(page)).toEqual([]);
   await picture(page, "tabsplit-not-stored");
   // As soon as there is room again, everything is stored and the warning goes.
@@ -819,21 +820,28 @@ test.describe("on a phone", () => {
 
   test("a bill inside a group is handed out by tapping", async ({ page }) => {
     const problems = watch(page);
+    // A small phone, with the bars of its browser.
+    await page.setViewportSize({ width: 375, height: 600 });
     await open(page, "/app/?sample=1");
     await page.getByRole("button", { name: /^Seafood dinner/ }).tap();
     const dialog = form(page);
-    const dish = dialog.locator(".dish").last();
-    await dish.scrollIntoViewIfNeeded();
-    await dish.getByRole("button").tap();
-    await dialog.getByRole("button", { name: "Nobody" }).or(dialog.getByRole("button", { name: "Everyone" })).first().tap();
+    const wine = dialog.locator(".dish", { hasText: "Vinho verde" });
+    // The plates stay in sight while the bill moves on below them.
+    await wine.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(dialog.locator(".plate").first()).toBeInViewport({ ratio: 1 });
+    await expect(wine).toBeInViewport({ ratio: 1 });
+    await wine.getByRole("button").tap();
+    await dialog.getByRole("button", { name: "Everyone", exact: true }).tap();
+    await dialog.getByRole("button", { name: "Theo had some of Vinho verde" }).tap();
     await picture(page, "tabsplit-phone-bill");
-    await dialog.getByRole("button", { name: /^Theo had some of/ }).tap();
-    await dialog.getByRole("button", { name: "Done" }).tap();
+    await dialog.getByRole("button", { name: "Done", exact: true }).tap();
+    await expect(wine).toContainText("Maya, Jonas, and Priya");
     await dialog.getByRole("button", { name: "Save changes" }).tap();
     await expect(dialog).toBeHidden();
     await expect(slip(page)).toContainText("€1,224.48 spent");
     await expect(page.getByText("Changes saved")).toBeVisible();
+    const dinner = (await kept(page))[0].entries.find((entry) => entry.description === "Seafood dinner") as unknown as { split: { items: { name: string; members: string[] }[] } };
+    expect(dinner.split.items.find((item) => item.name === "Vinho verde")?.members).toEqual(["m-maya", "m-jonas", "m-priya"]);
     expect(problems).toEqual([]);
   });
 
@@ -912,7 +920,7 @@ test("every window is accessible", async ({ page }) => {
       await expect(page.locator(within)).toHaveCount(0);
     };
     await open(page, "/app/?sample=1");
-    await page.getByRole("button", { name: "Share", exact: true }).click();
+    await page.getByRole("button", { name: "Share or save" }).click();
     await check("the share menu", ":popover-open");
     await page.getByRole("button", { name: "Add something else" }).click();
     await check("the menu for other entries", ":popover-open");

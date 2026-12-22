@@ -363,7 +363,7 @@
     padding-bottom: calc(98px + env(safe-area-inset-bottom));
   }
 }
-@media (max-width: 400px) {
+@media (max-width: 520px) {
   .share-button {
     width: 46px;
     padding: 0;
