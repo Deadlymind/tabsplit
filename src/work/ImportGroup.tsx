@@ -75,7 +75,7 @@ function Arrived({ group: incoming, fromLink, onClose, onDone }: Props & { group
 
   const take = () => {
     const to = importGroup(incoming, mode);
-    done(mode === "merge" ? t("Groups merged") : mode === "replace" ? t("Group replaced") : t("{name} added", { name: groupName(incoming) }));
+    done(mode === "merge" ? t("Groups merged") : mode === "replace" ? t("Group replaced") : t("Group added"));
     onDone(to);
   };
 

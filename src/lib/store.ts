@@ -5,7 +5,7 @@ import { t } from "@/i18n";
 import { edited } from "@/kit/edits";
 import { withCurrency } from "@/lib/split/budget";
 import { newId, today } from "@/lib/split/ids";
-import { displayGroup, groupName } from "@/lib/split/presentation";
+import { displayGroup } from "@/lib/split/presentation";
 import { addDue } from "@/lib/split/repeat";
 import { SAMPLE_GROUP_ID, sampleGroup } from "@/lib/split/sample";
 import { mergeGroups, sanitizeGroup } from "@/lib/split/share";
@@ -457,7 +457,6 @@ export type ImportMode = "add" | "merge" | "replace" | "copy";
  */
 export function importGroup(incoming: Group, mode: ImportMode): string {
   const existing = getGroups().find((g) => g.id === incoming.id);
-  const name = groupName(incoming);
   if (existing && (mode === "merge" || mode === "replace")) {
     const next = (now: Group) => (mode === "merge" ? mergeGroups(now, incoming) : { ...incoming, updatedAt: Date.now() });
     commit((groups) => groups.map((g) => (g.id === existing.id ? next(g) : g)), () => t(mode === "merge" ? "Groups merged" : "Group replaced"));
@@ -465,6 +464,6 @@ export function importGroup(incoming: Group, mode: ImportMode): string {
   }
   const source = existing ? displayGroup(incoming) : incoming;
   const added: Group = existing ? { ...source, id: newId(), name: `${source.name} ${t("(copy)")}` } : incoming;
-  commit((groups) => [added, ...groups], () => t("{name} added", { name }));
+  commit((groups) => [added, ...groups], () => t("Group added"));
   return added.id;
 }
