@@ -99,7 +99,6 @@ test("what is only typed in the classic design is still there after a look at th
   // The calculator of its home page stores nothing.
   await open(page, "/", "classic");
   const total = page.getByRole("textbox", { name: "Bill total" });
-  await page.evaluate(() => Object.defineProperty(window, "loadoutOpenWork", { get: () => undefined, set: () => undefined }));
   await total.fill("91.30");
   const beside = await pressBeside(page);
   await expect(beside).toHaveURL((address) => address.pathname === "/" && !address.searchParams.has("look"));

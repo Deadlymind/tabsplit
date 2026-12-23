@@ -504,8 +504,6 @@ export function removeEntry(groupId: string, entryId: string, what: Words = () =
 
 /** Adds many entries at once, with the people they mention: from a list of another app. */
 export function addEntries(groupId: string, entries: Entry[], members: Member[], what: Words) {
-  const there = textAt(CLASSIC_KEY);
-  if (there !== null) putBack({ [CLASSIC_KEY]: `${there} ` });
   patchGroup(groupId, (g) => ({ ...g, members: [...g.members, ...members.filter((m) => !g.members.some((old) => old.id === m.id))], entries: [...g.entries, ...entries] }), what);
 }
 
