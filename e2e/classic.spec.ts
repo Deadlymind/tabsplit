@@ -240,3 +240,20 @@ test("links open in the design that made them, and old links in both", async ({ 
   }
   expect(faults).toEqual([]);
 });
+
+test("the classic design reads thousands the way the language writes them", async ({ page }) => {
+  const faults = listen(page);
+  await groupThere(page, "Cabin week", ["Ana", "Tom"]);
+  await page.goto("/app/?lang=de");
+  await shows(page, "classic");
+  await expect(title(page)).toHaveText("Cabin week");
+  await page.getByRole("button", { name: /^Ausgabe hinzufügen/ }).filter({ visible: true }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox", { name: "Beschreibung" }).fill("Neues Dach");
+  // This used to be one euro and 23 cents.
+  await dialog.getByRole("textbox", { name: "Betrag" }).fill("1.234");
+  await dialog.getByRole("button", { name: "Speichern", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Neues Dach/ })).toContainText(/1\.234,00\s€/);
+  expect(faults).toEqual([]);
+});
