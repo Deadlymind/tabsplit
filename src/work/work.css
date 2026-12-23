@@ -1679,3 +1679,13 @@
     grid-column: 1 / span 2;
   }
 }
+/* Beside the list of people a slip is narrow, too. */
+@media (min-width: 521px) {
+  html:not([lang="en"]) .entry-main {
+    gap: 9px;
+    padding-inline-end: 2px;
+  }
+  html:not([lang="en"]) .entry-what b {
+    letter-spacing: -0.01em;
+  }
+}
