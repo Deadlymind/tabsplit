@@ -94,6 +94,19 @@ test("a group goes on in the new design, and stays as it was in the classic one"
   expect([...faults, ...more]).toEqual([]);
 });
 
+test("what is only typed in the classic design is still there after a look at the new one", async ({ page }) => {
+  const faults = listen(page);
+  // The calculator of its home page stores nothing.
+  await open(page, "/", "classic");
+  const total = page.getByRole("textbox", { name: "Bill total" });
+  await total.fill("91.30");
+  const beside = await pressBeside(page);
+  await expect(beside).toHaveURL((address) => address.pathname === "/" && !address.searchParams.has("look"));
+  await beside.close();
+  await expect(total).toHaveValue("91.30");
+  expect(faults).toEqual([]);
+});
+
 test("an expense that both designs have changed is named, and one step back brings what was here", async ({ page }) => {
   const faults = listen(page);
   await groupThere(page, "Cabin week", ["Ana", "Tom"]);
