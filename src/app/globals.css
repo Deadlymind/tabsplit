@@ -236,3 +236,16 @@
     display: none !important;
   }
 }
+
+/* On the smallest phones the buttons of a row stay inside the page and inside their dialog. */
+@media (max-width: 345px) {
+  html:not([lang="en"]) form > .flex.justify-end.gap-2 {
+    flex-wrap: wrap;
+  }
+  html:not([lang="en"]) form > .flex.justify-end.gap-2 > button {
+    padding-inline: 9px;
+  }
+  html:not([lang="en"]) .flex-wrap.justify-between > .flex.gap-2 > [data-slot="button"] {
+    padding-inline: 10px;
+  }
+}
