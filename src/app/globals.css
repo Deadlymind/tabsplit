@@ -547,6 +547,19 @@ svg {
     height: 44px;
   }
 }
+/* A small tablet held upright: in French, Portuguese and Dutch the pages need every pixel to stay on one line. */
+@media (min-width: 721px) and (max-width: 767px) {
+  .site-head > .wrap {
+    column-gap: 18px;
+  }
+  .site-nav {
+    column-gap: 16px;
+  }
+  .site-head .brand {
+    gap: 8px;
+    font-size: 1.38rem;
+  }
+}
 @media (max-width: 720px) {
   .site-head > .wrap {
     min-height: 60px;
