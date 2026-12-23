@@ -1,0 +1,3 @@
+# Things that the check "Words" may find, because they are right as they are.
+# The name of a guest can be written on the plate itself. The plate is pressed on the sum below it.
+^new / .*“.*” lies under (Name of person|Name von Person|Имя участника|اسم الشخص)
