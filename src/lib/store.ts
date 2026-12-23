@@ -130,7 +130,6 @@ function write(next: State): boolean {
   const text = JSON.stringify(next);
   try {
     window.localStorage.setItem(STORAGE_KEY, text);
-    if (textAt(CLASSIC_KEY) !== null) window.localStorage.setItem(CLASSIC_KEY, text);
     known = text;
     return true;
   } catch {
