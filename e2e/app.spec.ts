@@ -564,6 +564,13 @@ test("a copy somebody else went on with says what it changes, and takes no budge
   await page.keyboard.press("Enter");
   await expect(slip(page)).toContainText("€1,233.48 spent");
   const first = await takeLink(page);
+  // A budget is set here. The friend never hears of it, and has the later copy in the end.
+  await tab(page, "Spending");
+  await page.getByRole("button", { name: "Set a budget for Accommodation" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("700");
+  await page.getByRole("button", { name: "Save the budget" }).click();
+  const budgets = (await kept(page))[0].budgets;
+  expect(budgets).toMatchObject({ lodging: { amount: 70000 } });
 
   // A friend goes on with the copy: one entry is changed, one is deleted, one is new.
   const other = await context.browser()?.newContext({ locale: "en-US" });
@@ -582,13 +589,6 @@ test("a copy somebody else went on with says what it changes, and takes no budge
   const second = await takeLink(friend);
   await other.close();
 
-  // Meanwhile a budget is set here, which the friend has never heard of.
-  await tab(page, "Spending");
-  await page.getByRole("button", { name: "Set a budget for Accommodation" }).click();
-  await page.getByRole("dialog").getByRole("textbox").fill("700");
-  await page.getByRole("button", { name: "Save the budget" }).click();
-  const budgets = (await kept(page))[0].budgets;
-  expect(budgets).toMatchObject({ lodging: { amount: 70000 } });
   await page.goto("/privacy/");
   await open(page, second);
   const dialog = page.getByRole("dialog");

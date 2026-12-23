@@ -12,6 +12,7 @@ Put every dish on the right plate and shared costs on the right people. TabSplit
 
 - The bill lies in the middle and everyone has a plate. Drag a dish onto a plate, or tap the dish and then everyone who had some, or do it all with the keyboard. Each plate shows its sum at once.
 - Shared dishes split themselves, and tax and tip follow what each person ate.
+- Paste the text of a whole receipt into the name of a dish. Dishes, tax, tip and a discount find their places, and the sums on the receipt tell whether every line was read correctly.
 - The same table opens for an itemised bill inside a group, and a table laid on the front page becomes a group with one press.
 
 **Writing down expenses**
@@ -36,7 +37,7 @@ Put every dish on the right plate and shared costs on the right people. TabSplit
 
 **Together, without a server**
 
-- A link carries the whole group inside itself. Whoever opens it can add the group or merge it with their copy.
+- A link carries the whole group inside itself. Whoever opens it can add the group or merge it with their copy, and sees beforehand which entries that adds, changes or deletes.
 - Lists from other apps come in as CSV. The columns of Splitwise are recognised, for others you choose what each column holds, and every line that cannot be used is named with the reason.
 
 TabSplit only does the sums. It never moves money and has no connection to banks or payment apps.
