@@ -1197,6 +1197,11 @@
   display: grid;
   gap: 18px;
 }
+.new-head .lead {
+  max-width: 33em;
+  font-size: 1.2rem;
+  line-height: 1.5;
+}
 .new-group > * + * {
   margin-top: 26px;
 }

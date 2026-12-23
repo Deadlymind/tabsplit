@@ -1,11 +1,5 @@
 /* Front page: the table, the knot, a sentence, one bill, the menu. */
 
-.lead {
-  max-width: 33em;
-  font-size: 1.2rem;
-  line-height: 1.5;
-}
-
 /* The table */
 .hero {
   display: grid;
@@ -43,6 +37,9 @@
 }
 .hero .lead {
   order: 5;
+  max-width: 33em;
+  font-size: 1.2rem;
+  line-height: 1.5;
   text-align: center;
   text-wrap: balance;
 }
