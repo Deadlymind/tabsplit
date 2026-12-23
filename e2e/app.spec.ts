@@ -1282,7 +1282,16 @@ const movedOnTheWay = (page: Page, width: number, height: number) =>
 test("the front page stands still, however much of it has arrived", async ({ page }) => {
   test.slow();
   await open(page, "/privacy/");
-  for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) expect.soft(await movedOnTheWay(page, width, height), `at ${width} px`).toEqual([]);
+  const windows = [[390, 844], [1024, 768], [1440, 900]];
+  for (const [width, height] of windows) expect.soft(await movedOnTheWay(page, width, height), `at ${width} px`).toEqual([]);
+  // What is there in the end is the whole table: its cloth, its sentence and its bill.
+  await open(page, "/");
+  for (const [width, height] of windows) {
+    await page.setViewportSize({ width, height });
+    await expect.soft(page.locator(".hero .table-cloth"), `the cloth at ${width} px`).toHaveCSS("background-image", /^conic-gradient\(.*rgb/);
+    await expect.soft(page.locator(".hero .lead"), `the sentence at ${width} px`).toBeVisible();
+    await expect.soft(page.locator(".hero .table-slip"), `the bill at ${width} px`).toBeVisible();
+  }
 });
 
 test("the front page and a new group hold in every width and language", async ({ page }) => {
