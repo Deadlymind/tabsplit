@@ -37,7 +37,8 @@ export const metadata: Metadata = {
     images: ["/og.png"],
   },
   robots: { index: true, follow: true },
-  icons: { apple: "/apple-touch-icon.png" },
+  // Named here, because an entry for Apple alone takes the picture in the browser's tab away.
+  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: siteConfig.name, statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
