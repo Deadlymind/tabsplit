@@ -179,7 +179,7 @@ function lookThere(): boolean {
 /** Names what both designs have changed as soon as somebody listens, on the next visit if it has to be. */
 function sayTwice() {
   const seen = seenOf(textAt(SEEN_KEY));
-  if (!changedTwice || seen.both.length >= 0) return;
+  if (!changedTwice || !seen.both.length) return;
   putBack({ [SEEN_KEY]: JSON.stringify({ ...seen, both: [] }) });
   changedTwice({ names: seen.both, back: takeBack !== null && past.at(-1) === takeBack });
 }
@@ -456,7 +456,7 @@ export function clearGroups() {
   past = [...past, { before, what: () => t("Cleared all groups"), at: Date.now(), stored: texts }].slice(-MAX_STEPS);
   future = [];
   state = EMPTY;
-  stored = putBack({ [STORAGE_KEY]: null, [SEEN_KEY]: null });
+  stored = putBack({ [STORAGE_KEY]: null, [CLASSIC_KEY]: null, [SEEN_KEY]: null });
   known = rawText();
   tell();
   edited();
@@ -485,8 +485,6 @@ const without = (deleted: Record<string, number>, id: string) => Object.fromEntr
 
 /** Adds a new entry or replaces the one with the same id. */
 export function saveEntry(groupId: string, entry: Entry, what: Words = () => t("Changes saved")) {
-  const there = textAt(CLASSIC_KEY);
-  if (there !== null) putBack({ [CLASSIC_KEY]: `${there} ` });
   patchGroup(
     groupId,
     (g) => {

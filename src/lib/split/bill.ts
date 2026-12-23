@@ -95,7 +95,7 @@ export const addDish = <T extends Pick<Bill, "dishes">>(bill: T, dish: Pick<Item
 /** Puts what stands on a receipt to what is on the table already. */
 export const addReceipt = <T extends Pick<Bill, "dishes" | "tax" | "tip">>(bill: T, { dishes, tax, tip }: Pick<Receipt, "dishes" | "tax" | "tip">): T => ({
   ...dishes.reduce((next, dish) => addDish(next, dish), bill),
-  tax: bill.tax,
+  tax: bill.tax + tax,
   tip: bill.tip + tip,
 });
 

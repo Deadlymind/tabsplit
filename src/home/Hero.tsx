@@ -55,7 +55,7 @@ export function Hero() {
     const group = addGroup(groupFromBill({ ...bill, title, people }, { name: title, emoji: "🍕", color: "coral" }, today()));
     void draft.forget();
     const payer = people.find(({ id }) => id === bill.payerId) ?? people[0];
-    toast.success(t("{name} created", { name: title }), { id: "table", duration: 9000, description: t("{name} is noted as the one who paid. If it was someone else, change that in the entry.", { name: "" }) });
+    toast.success(t("{name} created", { name: title }), { id: "table", duration: 9000, description: t("{name} is noted as the one who paid. If it was someone else, change that in the entry.", { name: payer.name }) });
     router.push(`${APP_PATH}?g=${encodeURIComponent(group.id)}`);
   };
 

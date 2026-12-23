@@ -52,7 +52,7 @@ function toWhatItHas(event: MouseEvent) {
 export function Header() {
   const menu = useRef<HTMLElement>(null);
   return (
-    <header className="site-head">
+    <header className="site-head" onClickCapture={toWhatItHas}>
       <a className="skip" href="#content">
         Skip to content
       </a>

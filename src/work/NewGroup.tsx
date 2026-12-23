@@ -35,7 +35,7 @@ export function NewGroup() {
   const named = people.filter((one) => one.name.trim());
   const begun = named.length > 0 || look.name.trim() !== "";
   // Names that are typed are still there after a look at another page.
-  const draft = useKept<Laid>(newGroupDraft, null, setLaid);
+  const draft = useKept<Laid>(newGroupDraft, useMemo(() => (begun ? laid : null), [begun, laid]), setLaid);
   const plain = (name: string) => name.trim().toLocaleLowerCase();
   const twice = named.find((one, i) => named.some((other, j) => j < i && plain(other.name) === plain(one.name)));
   const problem = twice ? t("There are two people called {name}. Give one of them a longer name.", { name: twice.name.trim() }) : named.length < 2 ? t("Write at least two names, one on each plate.") : null;
