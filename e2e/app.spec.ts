@@ -1236,6 +1236,55 @@ test("a window leaves room for what is in it on a phone that is turned", async (
   await expect(slip(page)).toContainText("€1,228.48 spent");
 });
 
+/**
+ * Writes the front page into a frame piece by piece, as it comes over a slow line, and names what was in sight and has
+ * moved. Every place where the page can be torn is tried, so it does not depend on how fast the machine is.
+ */
+const movedOnTheWay = (page: Page, width: number, height: number) =>
+  page.evaluate(
+    async ([wide, high]) => {
+      const html = (await (await fetch("/")).text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, "");
+      const [start, end] = [html.indexOf("<main"), html.lastIndexOf("</main>")];
+      const frame = document.createElement("iframe");
+      frame.style.cssText = `position: fixed; inset: 0 auto auto 0; width: ${wide}px; height: ${high}px; border: 0`;
+      document.body.append(frame);
+      const inside = frame.contentDocument as Document;
+      inside.open();
+      inside.write(html.slice(0, start));
+      while (![...inside.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].every((one) => one.sheet)) await new Promise((done) => setTimeout(done, 30));
+      await inside.fonts.ready;
+      const places = () => {
+        const all = [...inside.body.querySelectorAll(".hero, .hero *")].filter((one) => one.checkVisibility({ visibilityProperty: true } as CheckVisibilityOptions));
+        return new Map(all.map((one) => [one, one.getBoundingClientRect()] as const).filter(([, box]) => box.width > 1 && box.height > 1 && box.top < high));
+      };
+      const moved = new Map<string, number>();
+      let before = places();
+      let at = start;
+      for (const cut of [...[...html.slice(start, end).matchAll(/<[a-z]/g)].map((one) => start + one.index), end]) {
+        inside.write(html.slice(at, cut));
+        at = cut;
+        for (const [one, box] of before) {
+          const now = one.getBoundingClientRect();
+          const far = Math.round(Math.max(Math.abs(now.left - box.left), Math.abs(now.top - box.top)));
+          const name = `${one.tagName.toLowerCase()}.${one.classList[0] ?? ""}`;
+          // A line that grows by a second row may shift its own dot by half of that.
+          if (far > 24) moved.set(name, Math.max(moved.get(name) ?? 0, far));
+        }
+        before = places();
+      }
+      inside.close();
+      frame.remove();
+      return [...moved].map(([name, far]) => `${name} by ${far} px`);
+    },
+    [width, height] as const,
+  );
+
+test("the front page stands still, however much of it has arrived", async ({ page }) => {
+  test.slow();
+  await open(page, "/privacy/");
+  for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) expect.soft(await movedOnTheWay(page, width, height), `at ${width} px`).toEqual([]);
+});
+
 test("the front page and a new group hold in every width and language", async ({ page }) => {
   test.slow();
   const widths = { 1024: ["en", "de"], 768: ["en", "uk"], 360: ["en", "de", "uk", "ar"], 320: ["de", "uk", "ar"] };
