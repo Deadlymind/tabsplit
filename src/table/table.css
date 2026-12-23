@@ -58,6 +58,10 @@
     width: max(232px, 31cqw);
     margin-block: 12px;
   }
+  /* It lies in the middle and would grow upwards with every dish that arrives, so it is laid down when it is complete. */
+  .table-round .table-slip:not(:has(> .slip-say)) {
+    visibility: hidden;
+  }
   .table-round:is([data-seats="2"], [data-seats="3"], [data-seats="4"]) .table-slip {
     width: max(232px, 31cqw, min(250px, 40cqw));
   }
@@ -548,11 +552,13 @@ input.plate-name:focus-visible {
     border-radius: 44px;
   }
   .table-round .plates {
+    /* Each column is as wide as a plate from the start, so that the first plates do not make way for the next. */
+    --plate: min(132px, (100cqw - 38px - (var(--columns) - 1) * 10px) / var(--columns));
     position: sticky;
     z-index: 2;
     top: 0;
     display: grid;
-    grid-template-columns: repeat(var(--columns), auto);
+    grid-template-columns: repeat(var(--columns), var(--plate));
     justify-content: center;
     gap: 10px;
     margin: 11px 11px 0;
@@ -560,8 +566,9 @@ input.plate-name:focus-visible {
     border-radius: 33px 33px 0 0;
     background-position: -11px -11px;
   }
-  .table-round .plate {
-    --plate: min(132px, (100cqw - 38px - (var(--columns) - 1) * 10px) / var(--columns));
+  /* Somebody who sits there alone has the middle. */
+  .table-round[data-seats="1"] .plates {
+    grid-template-columns: auto;
   }
   /* Little room for the figures: the ring in the glaze goes, and the sum may use the whole well. */
   .plate::after {

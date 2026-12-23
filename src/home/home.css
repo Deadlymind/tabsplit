@@ -51,12 +51,21 @@
     width: calc(100% + 2 * var(--side) - 12px);
   }
 }
+@media (max-width: 1159px) {
+  /* Here the sentence stands below the table, but in the file it comes first. It waits until the table has arrived, which
+     would push it down line by line. */
+  .hero:not(:has(> .hero-tools)) .lead {
+    display: none;
+  }
+}
 @media (min-width: 1160px) {
   .hero {
-    /* The buttons come last in the file. Their row is as high before, so that the headline stays where it is. */
-    grid-template: ". table" 1fr "text table" auto "tools table" minmax(82px, auto) ". table" 1.2fr / minmax(0, 1fr) auto;
+    /* The table and the buttons come last in the file. Their room is kept before, so that the headline stays where it is. */
+    --cloth: clamp(540px, min(57vw, 100svh - 96px), 840px);
+    grid-template: ". table" 1fr "text table" auto "tools table" minmax(82px, auto) ". table" 1.2fr / minmax(0, 1fr) var(--cloth);
     justify-items: start;
     gap: 0 clamp(28px, 3vw, 56px);
+    min-height: calc(var(--cloth) + clamp(56px, 7vw, 104px));
     padding-top: 0;
   }
   .hero-text {
@@ -66,13 +75,16 @@
     align-content: end;
     gap: 26px;
   }
+  .hero-text:not(:has(> .lead)) {
+    visibility: hidden;
+  }
   .hero h1 {
     font-size: clamp(3.9rem, 6.3vw, 6.4rem);
     text-align: start;
   }
   .hero-table {
     grid-area: table;
-    width: clamp(540px, min(57vw, 100svh - 96px), 840px);
+    width: var(--cloth);
   }
   .hero-text .btn {
     order: 3;
