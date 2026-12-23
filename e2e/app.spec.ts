@@ -854,6 +854,7 @@ test("a new group is laid out plate by plate, and comes back after it was delete
   await expect(balance(page, "Quentin owes ¥750")).toBeVisible();
   await tab(page, "Group");
   await picture(page, "tabsplit-group-tab");
+  await expect(page.getByText("The group goes from this browser.")).toBeVisible();
   await page.getByRole("button", { name: "Delete the group" }).click();
   await expect(page.getByText("Deleted “Allotment 7”")).toBeVisible();
   expect(await kept(page)).toEqual([]);

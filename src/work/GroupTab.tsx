@@ -11,7 +11,7 @@ import { nextDay } from "@/lib/split/repeat";
 import { mentions } from "@/lib/split/stats";
 import type { Group, Member } from "@/lib/split/types";
 import { memberInUse } from "@/lib/split/stats";
-import { addMember, removeGroup, removeMember, removeRepeat, renameMember, updateGroup } from "@/lib/store";
+import { addMember, groupInClassic, removeGroup, removeMember, removeRepeat, renameMember, updateGroup } from "@/lib/store";
 import { goTo } from "@/lib/use-url";
 import { EntrySign, shortDay } from "@/parts/labels";
 import { useLocale } from "@/use-locale";
@@ -185,7 +185,11 @@ export function GroupTab({ group, onOpenFile }: { group: Group; onOpenFile: () =
       </section>
       <section>
         <h2>Clear the table</h2>
-        <p>The group goes from this browser. Copies that others have stay with them.</p>
+        <p>
+          {groupInClassic(group.id)
+            ? "The group goes from this design and stays in the classic one. Copies that others have stay with them."
+            : "The group goes from this browser. Copies that others have stay with them."}
+        </p>
         <button type="button" className="btn btn-danger" onClick={remove}>
           <Trash2 size={19} strokeWidth={2.2} aria-hidden="true" />
           <span>Delete the group</span>

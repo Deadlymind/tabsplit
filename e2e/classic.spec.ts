@@ -135,6 +135,7 @@ test("a group deleted here is still there, and deleting everything empties both"
   await page.getByRole("link", { name: /Cabin week/ }).click();
   const address = page.url();
   await page.getByRole("navigation", { name: "Group sections" }).getByRole("link", { name: "Group", exact: true }).click();
+  await expect(page.getByText("The group goes from this design and stays in the classic one.")).toBeVisible();
   await page.getByRole("button", { name: "Delete the group" }).click();
   await expect(page.getByText("Deleted “Cabin week”")).toBeVisible();
   await page.reload();

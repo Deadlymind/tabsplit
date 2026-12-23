@@ -66,7 +66,7 @@ export const FAQ: { q: string; a: string }[] = [
   },
   {
     q: "I deleted something by mistake. Can I get it back?",
-    a: "Yes. Undo takes back the last hundred changes one by one, a deleted group or a whole import too, until you close or reload the page. After that the deletion is permanent on that device, unless you have a backup or someone else has a copy of the group.",
+    a: "Yes. Undo takes back the last hundred changes one by one, a deleted group or a whole import too, until you close or reload the page. After that only a backup brings it back, or a copy that is left with somebody else or in the classic design.",
   },
   {
     q: "Can I bring my expenses from another app?",
