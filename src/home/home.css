@@ -61,11 +61,11 @@
 @media (min-width: 1160px) {
   .hero {
     /* The table and the buttons come last in the file. Their room is kept before, so that the headline stays where it is. */
-    --cloth: clamp(540px, min(57vw, 100svh - 96px), 840px);
-    grid-template: ". table" 1fr "text table" auto "tools table" minmax(82px, auto) ". table" 1.2fr / minmax(0, 1fr) var(--cloth);
+    --across: clamp(540px, min(57vw, 100svh - 96px), 840px);
+    grid-template: ". table" 1fr "text table" auto "tools table" minmax(82px, auto) ". table" 1.2fr / minmax(0, 1fr) var(--across);
     justify-items: start;
     gap: 0 clamp(28px, 3vw, 56px);
-    min-height: calc(var(--cloth) + clamp(56px, 7vw, 104px));
+    min-height: calc(var(--across) + clamp(56px, 7vw, 104px));
     padding-top: 0;
   }
   .hero-text {
@@ -84,7 +84,7 @@
   }
   .hero-table {
     grid-area: table;
-    width: var(--cloth);
+    width: var(--across);
   }
   .hero-text .btn {
     order: 3;
