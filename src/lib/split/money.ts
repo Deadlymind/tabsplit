@@ -85,12 +85,24 @@ export function normalizeNumberInput(input: string): string {
     .replace(/[\u066c\uff0c]/g, ",");
 }
 
+const marks = new Map<string, "." | ",">();
+/** The sign that stands before the cents in the chosen language. */
+export function decimalMark(lang = selectedLocale()): "." | "," {
+  let mark = marks.get(lang);
+  if (!mark) {
+    const sign = new Intl.NumberFormat(lang).formatToParts(1.5).find((part) => part.type === "decimal")?.value;
+    mark = sign === "," ? "," : ".";
+    marks.set(lang, mark);
+  }
+  return mark;
+}
+
 /**
  * Reads what a person typed ("12.50", "12,5", "1,234.56", "1.234,56", "€ 40")
  * into minor units. Returns null when it is not a non-negative number.
- * Extra decimal places are rounded half up.
+ * Extra decimal places are rounded half up. "1.234" is more than a thousand where the comma stands before the cents.
  */
-export function parseAmount(input: string, decimals: number): number | null {
+export function parseAmount(input: string, decimals: number, mark = decimalMark()): number | null {
   let s = normalizeNumberInput(input);
   // "20+15" or "1e3" is not one number: refuse it rather than glue the digits together.
   if (/\d[^\d.,\s'\u2019]+\d/.test(s)) return null;
@@ -108,13 +120,14 @@ export function parseAmount(input: string, decimals: number): number | null {
   } else if (lastDot >= 0) {
     // A single dot is a decimal point; several dots are thousands separators.
     // In a currency without decimals, "150.000" can only be one hundred and fifty thousand.
-    const after = s.length - lastDot - 1;
-    if (s.indexOf(".") === lastDot && !(after === 3 && decimals === 0 && lastDot > 0)) decimalAt = lastDot;
+    // The fields themselves write as many decimals as the currency has: "1.234" of a currency with three is not grouped.
+    const grouped = /^[1-9]\d{0,2}\.\d{3}$/.test(s) && (decimals === 0 || (decimals !== 3 && mark === ","));
+    if (s.indexOf(".") === lastDot && !grouped) decimalAt = lastDot;
   } else if (lastComma >= 0) {
     // "1,234" is read as one thousand two hundred and thirty-four, "12,5" as twelve and a half.
     const after = s.length - lastComma - 1;
     const single = s.indexOf(",") === lastComma;
-    if (single && !(after === 3 && decimals !== 3 && lastComma > 0)) decimalAt = lastComma;
+    if (single && !(after === 3 && (decimals !== 3 || mark === ".") && lastComma > 0 && s[0] !== "0")) decimalAt = lastComma;
   }
   let whole = decimalAt >= 0 ? s.slice(0, decimalAt) : s;
   let frac = decimalAt >= 0 ? s.slice(decimalAt + 1) : "";

@@ -50,6 +50,14 @@ describe("parseAmount and formatting", () => {
     expect(parseAmount(".5", 2)).toBe(50);
     expect(parseAmount("1500", 0)).toBe(1500);
     expect(parseAmount("0,125", 3)).toBe(125);
+    // The language of the page decides what a single sign with three digits behind it means.
+    expect(parseAmount("1.234", 2, ",")).toBe(123400);
+    expect(parseAmount("1.234", 2, ".")).toBe(123);
+    expect(parseAmount("1,234", 3, ".")).toBe(1234000);
+    expect(parseAmount("1,234", 3, ",")).toBe(1234);
+    // What a field writes itself is read the same way in every language.
+    expect(parseAmount(toDecimalString(1234, 3), 3, ",")).toBe(1234);
+    expect(parseAmount(toDecimalString(123456, 2), 2, ",")).toBe(123456);
   });
   it("rounds extra decimals half up", () => {
     expect(parseAmount("1.005", 2)).toBe(101);
