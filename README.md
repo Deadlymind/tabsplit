@@ -6,6 +6,10 @@ A free group expense splitter for trips, flatmates and shared bills that runs en
 
 TabSplit only does the arithmetic. It never moves money and does not connect to banks or payment apps.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and the new one. The button in the header changes between them, and a cookie remembers the choice. This branch holds the classic design; the new one is in the branch [`new-design`](https://github.com/Deadlymind/tabsplit/tree/new-design). `.github/workflows/publish.yml` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Features
 
 - **Groups**: a name, a currency, an emoji and a colour, and members added by name. Keep as many groups as you like. Nobody signs up.
