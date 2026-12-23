@@ -29,7 +29,7 @@ export default function NotFound() {
           <Link href={APP_PATH}>Open my groups</Link>
         </Button>
       </div>
-      <div className="ld-missing">
+      <div className="ld-missing gap-2 [&_.ld-lang]:px-3!">
         <LanguageMenu />
       </div>
     </main>
