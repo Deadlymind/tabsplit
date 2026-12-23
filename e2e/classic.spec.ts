@@ -244,7 +244,8 @@ test("links open in the design that made them, and old links in both", async ({ 
 test("the classic design reads thousands the way the language writes them", async ({ page }) => {
   const faults = listen(page);
   await groupThere(page, "Cabin week", ["Ana", "Tom"]);
-  await page.goto("/app/?lang=de");
+  // The address says which group is open.
+  await page.goto(`/app/?${new URLSearchParams({ ...Object.fromEntries(new URL(page.url()).searchParams), lang: "de" })}`);
   await shows(page, "classic");
   await expect(title(page)).toHaveText("Cabin week");
   await page.getByRole("button", { name: /^Ausgabe hinzufügen/ }).filter({ visible: true }).first().click();
