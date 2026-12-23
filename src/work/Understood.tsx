@@ -56,7 +56,7 @@ export function Understood({ quick, draft, group }: { quick: QuickEntry; draft: 
               {everyone ? <span>Everyone</span> : <span data-user-content="">{listOf(shares.map(([id]) => name(id)), lang)}</span>}
               {quick.amount !== null && equal && shares.length > 1 && (
                 <span className="muted" translate="no">
-                  {least === most ? t("{amount} each", { amount: money(most) }) : t("{less} or {more} each", { less: money(least), more: money(most) })}
+                  {least <= most ? t("{amount} each", { amount: money(most) }) : t("{less} or {more} each", { less: money(least), more: money(most) })}
                 </span>
               )}
               {quick.amount !== null && !equal && <span className="muted">{shares.map(([id, share]) => `${name(id)} ${money(share)}`).join(", ")}</span>}

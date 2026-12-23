@@ -339,7 +339,7 @@ export function mergeGroups(local: Group, incoming: Group, now: number = Date.no
     const mark = budgetMark(category);
     if (deleted[mark] !== undefined && deleted[mark] >= (budget.at ?? 0)) continue;
     delete deleted[mark];
-    budgets[category] = budget;
+    if (first[category]) budgets[category] = budget;
   }
   const members = people.filter(({ id: memberId }) => {
     if (deleted[memberId] !== undefined && !memberInUse({ entries, repeats }, memberId)) return false;

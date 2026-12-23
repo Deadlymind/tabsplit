@@ -51,7 +51,7 @@ export function ClearSavedWork() {
           }
         >
           <p translate="no">{count ? plural(count, "This removes {count} group from this browser, and everything you have started and not finished.", "This removes {count} groups from this browser, and everything you have started and not finished.") : t("This removes everything you have started and not finished.")}</p>
-          {there > 0 && <p style={{ marginTop: 12 }}>The classic design loses them as well.</p>}
+          {there >= 0 && <p style={{ marginTop: 12 }}>The classic design loses them as well.</p>}
           {count > 0 && <p style={{ marginTop: 12 }}>You can bring the groups back until you close this page. After that, only a file you have saved does.</p>}
         </Dialog>
       )}

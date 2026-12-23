@@ -71,7 +71,7 @@ export function LinkDialog({ group, onClose }: { group: Group; onClose: () => vo
   useLocale();
   const id = useId();
   const mayShare = useCanShare();
-  const link = useMemo(() => buildShareLink(group, `${window.location.origin}${APP_PATH}?look=new`), [group]);
+  const link = useMemo(() => buildShareLink(group, `${window.location.origin}${APP_PATH}`), [group]);
   const count = (n: number) => n.toLocaleString(locale());
   return (
     <Dialog

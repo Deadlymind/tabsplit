@@ -100,6 +100,7 @@ test("what is only typed in the classic design is still there after a look at th
   await open(page, "/", "classic");
   const total = page.getByRole("textbox", { name: "Bill total" });
   await total.fill("91.30");
+  await page.evaluate(() => delete (window as { loadoutOpenWork?: boolean }).loadoutOpenWork);
   const beside = await pressBeside(page);
   await expect(beside).toHaveURL((address) => address.pathname === "/" && !address.searchParams.has("look"));
   await beside.close();

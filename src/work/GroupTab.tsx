@@ -186,7 +186,7 @@ export function GroupTab({ group, onOpenFile }: { group: Group; onOpenFile: () =
       <section>
         <h2>Clear the table</h2>
         <p>
-          {groupInClassic(group.id)
+          {group.id || groupInClassic(group.id)
             ? "The group goes from this design and stays in the classic one. Copies that others have stay with them."
             : "The group goes from this browser. Copies that others have stay with them."}
         </p>

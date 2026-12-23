@@ -714,8 +714,6 @@ select.control {
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
-  overflow-wrap: normal;
-  hyphens: manual;
   transition: background-color var(--quick);
 }
 .segments input:hover + span {
@@ -989,7 +987,7 @@ html:has(.dialog[open] .dialog-foot) {
   }
 }
 /* On a phone that is turned the title and the buttons would leave no room for what is between them. */
-@media (max-height: 480px) {
+@media (max-height: 4px) {
   .dialog-inner {
     display: block;
     overflow: auto;
