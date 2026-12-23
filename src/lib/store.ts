@@ -444,6 +444,9 @@ function countAll(): number {
   return new Set([...groups, ...there.groups].map((group) => group.id)).size + new Set([...unreadable, ...there.damaged]).size;
 }
 export const useCountOfAll = (): number => useSyncExternalStore(subscribe, countAll, () => 0);
+const countThere = (): number => classicNow().groups.length + classicNow().damaged.length;
+/** How many of them the classic design has. */
+export const useCountInClassic = (): number => useSyncExternalStore(subscribe, countThere, () => 0);
 
 /** Everything goes, in both designs, also what could not be read. It can be taken back until the page is closed. */
 export function clearGroups() {

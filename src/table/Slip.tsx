@@ -150,7 +150,7 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
         <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
         <span>Add a dish</span>
       </button>
-      <p className="hint">You can paste the text of a whole receipt into a name.</p>
+      <p className="hint">Paste the text of a receipt into a name field, and each line becomes a dish.</p>
     </>
   );
 }

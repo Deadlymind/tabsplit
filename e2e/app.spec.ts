@@ -688,6 +688,13 @@ test("nothing is called saved while the browser refuses to store it", async ({ p
 });
 
 test("everything that is stored goes with one button, and comes back with another", async ({ page }) => {
+  // The window names only what there is to lose.
+  await open(page, "/privacy/");
+  await page.getByRole("button", { name: "Clear saved work" }).click();
+  const dialog = page.getByRole("dialog", { name: "Clear saved work" });
+  await expect(dialog).toContainText("This removes everything you have started and not finished.");
+  await expect(dialog).not.toContainText(/classic design|bring the groups back/);
+  await dialog.getByRole("button", { name: "Keep it" }).click();
   await open(page, "/app/?sample=1");
   await line(page).fill("ice cream 9 Priya");
   await page.keyboard.press("Enter");
@@ -696,7 +703,8 @@ test("everything that is stored goes with one button, and comes back with anothe
   await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
   await expect(page.getByText("There is 1 group in this browser.")).toBeVisible();
   await page.getByRole("button", { name: "Clear saved work" }).click();
-  const dialog = page.getByRole("dialog", { name: "Clear saved work" });
+  await expect(dialog).toContainText("You can bring the groups back until you close this page.");
+  await expect(dialog).not.toContainText("classic design");
   await picture(page, "tabsplit-clear");
   await dialog.getByRole("button", { name: "Keep it" }).click();
   expect(await kept(page)).toHaveLength(1);

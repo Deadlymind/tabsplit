@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { removeKey, toast } from "@/kit";
 import { SAMPLE_GROUP_ID } from "@/lib/split/sample";
-import { clearGroups, getGroups, undo, useCountOfAll, useHydrated } from "@/lib/store";
+import { clearGroups, getGroups, undo, useCountInClassic, useCountOfAll, useHydrated } from "@/lib/store";
 import { Dialog } from "@/parts/Dialog";
 import { useLocale } from "@/use-locale";
 import { draftsOf, newGroupDraft } from "./files";
@@ -15,6 +15,7 @@ export function ClearSavedWork() {
   useLocale();
   const ready = useHydrated();
   const count = useCountOfAll();
+  const there = useCountInClassic();
   const [asking, setAsking] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const clear = () => {
@@ -50,8 +51,8 @@ export function ClearSavedWork() {
           }
         >
           <p translate="no">{count ? plural(count, "This removes {count} group from this browser, and everything you have started and not finished.", "This removes {count} groups from this browser, and everything you have started and not finished.") : t("This removes everything you have started and not finished.")}</p>
-          <p style={{ marginTop: 12 }}>The classic design loses them as well.</p>
-          <p style={{ marginTop: 12 }}>You can bring the groups back until you close this page. After that, only a file you have saved does.</p>
+          {there > 0 && <p style={{ marginTop: 12 }}>The classic design loses them as well.</p>}
+          {count > 0 && <p style={{ marginTop: 12 }}>You can bring the groups back until you close this page. After that, only a file you have saved does.</p>}
         </Dialog>
       )}
     </div>

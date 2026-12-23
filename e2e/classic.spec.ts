@@ -85,7 +85,7 @@ test("a group goes on in the new design, and stays as it was in the classic one"
 
   // Over there everything is as it was left, without what was only written here.
   await beside.close();
-  await page.reload();
+  await open(page, `/app/${new URL(page.url()).search}`, "classic");
   await expect(page.getByRole("main")).toContainText("Candles");
   await expect(page.getByRole("main")).not.toContainText(/soap/i);
   await open(page, "/app/", "new");
