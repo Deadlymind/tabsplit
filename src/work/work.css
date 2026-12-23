@@ -1639,3 +1639,43 @@
   font-size: 0.94rem;
   overflow-wrap: anywhere;
 }
+
+/* On phones the name of a slip has the whole line outside English, and its sum stands below: "Wohnungskaution" stays one word. */
+@media (max-width: 520px) {
+  html:not([lang="en"]) .entry-main {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 1px;
+  }
+  html:not([lang="en"]) .entry-main > :first-child {
+    grid-row: 1 / span 2;
+  }
+  html:not([lang="en"]) .entry-main .entry-what {
+    display: contents;
+  }
+  html:not([lang="en"]) .entry-main .entry-what b {
+    grid-area: 1 / 2 / auto / -1;
+    align-self: end;
+  }
+  html:not([lang="en"]) .entry-main .entry-what span {
+    grid-area: 2 / 2;
+    align-self: start;
+  }
+  html:not([lang="en"]) .entry-main > :is(.entry-sum, .sum) {
+    grid-area: 2 / 3;
+    align-self: start;
+  }
+}
+/* The smallest phones have no room for the signs beside the names. */
+@media (max-width: 360px) {
+  .entry-main > :first-child {
+    display: none;
+  }
+  html:not([lang="en"]) .entry-main .entry-what b {
+    grid-column-start: 1;
+  }
+  html:not([lang="en"]) .entry-main .entry-what span {
+    grid-column: 1 / span 2;
+  }
+}
