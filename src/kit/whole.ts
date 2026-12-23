@@ -1,7 +1,8 @@
 "use client";
 // Words in one piece. In other languages a headline can have a word that is longer than its line: "Confidentiality"
 // has 15 letters, in Russian it has 18. Browsers then break it anywhere, most of them without a hyphen, or put its
-// question mark on a line of its own. Here such a headline becomes smaller instead, just so that its longest word fits.
+// question mark on a line of its own. Here such a headline gets the few pixels it lacks where the page has them, and
+// otherwise it becomes smaller, just so that its longest word fits.
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { useLocale } from "../use-locale";
@@ -39,9 +40,11 @@ function torn(head: HTMLElement): boolean {
 
 function fit(language: string): void {
   const page = document.documentElement;
-  for (const head of document.querySelectorAll<HTMLElement>("[data-fit]")) {
-    head.style.removeProperty("--fit");
-    delete head.dataset.fit;
+  for (const head of document.querySelectorAll<HTMLElement>("[data-whole-size], [data-whole-room]")) {
+    head.style.removeProperty("--whole-size");
+    head.style.removeProperty("--whole-room");
+    delete head.dataset.wholeSize;
+    delete head.dataset.wholeRoom;
   }
   if (language === "en") return;
   const wide = window.innerWidth > phone;
@@ -50,19 +53,29 @@ function fit(language: string): void {
   const first = new Map(heads.map((head) => [head, Number.parseFloat(getComputedStyle(head).fontSize)]));
   // More than one look: a headline's own width can depend on its size, browsers tell widths in whole pixels, and
   // letters do not shrink evenly. What is still torn becomes a little smaller again.
-  for (let look = 0, open = heads; look < 6 && open.length; look++) {
+  for (let look = 0, open = heads; look < 7 && open.length; look++) {
     const rooms = open.map((head) => head.clientWidth);
     const broken = open.map(torn);
     // While this mark is there, words do not break, and stick out where they are too long: see kit.css.
     page.dataset.whole = "";
-    const found = open.map((head) => ({ head, size: Number.parseFloat(getComputedStyle(head).fontSize), width: Math.max(head.scrollWidth, head.clientWidth) }));
+    const found = open.map((head) => {
+      const { fontSize, maxWidth } = getComputedStyle(head);
+      return { head, size: Number.parseFloat(fontSize), width: Math.max(head.scrollWidth, head.clientWidth), measured: maxWidth !== "none" && maxWidth !== "100%" };
+    });
     delete page.dataset.whole;
-    open = found.flatMap(({ head, size, width }, i) => {
-      const start = first.get(head) ?? size;
-      const next = sizeFor(size, rooms[i], broken[i] ? Math.max(width, rooms[i] * 1.012) : width, start);
+    open = found.flatMap(({ head, size, width, measured }, i) => {
+      const wanted = broken[i] ? Math.max(width, rooms[i] * 1.012) : width;
+      const next = sizeFor(size, rooms[i], wanted, first.get(head) ?? size);
       if (next >= size) return [];
-      head.style.setProperty("--fit", `${next}px`);
-      head.dataset.fit = "";
+      // "Never wider than 12 letters" shrinks together with the letters, so the word would never fit. Such a headline
+      // first becomes as wide as its longest word, as far as its place allows.
+      if (measured && head.dataset.wholeRoom === undefined) {
+        head.style.setProperty("--whole-room", `min(100%, ${Math.ceil(wanted) + 1}px)`);
+        head.dataset.wholeRoom = "";
+      } else {
+        head.style.setProperty("--whole-size", `${next}px`);
+        head.dataset.wholeSize = "";
+      }
       return [head];
     });
   }

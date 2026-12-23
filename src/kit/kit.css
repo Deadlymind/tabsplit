@@ -42,8 +42,11 @@
   flex-shrink: 0;
 }
 /* A headline outside English, as large as its longest word allows: see whole.ts. */
-[data-fit] {
-  font-size: var(--fit) !important;
+[data-whole-size] {
+  font-size: var(--whole-size) !important;
+}
+[data-whole-room] {
+  max-width: var(--whole-room) !important;
 }
 html[data-whole] :is(h1, h2, h3, h4, h1 *, h2 *, h3 *, h4 *) {
   overflow-wrap: normal !important;
