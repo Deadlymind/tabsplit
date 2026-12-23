@@ -5,21 +5,21 @@ import { useRef, useState } from "react";
 import { plural, t } from "@/i18n";
 import { removeKey, toast } from "@/kit";
 import { SAMPLE_GROUP_ID } from "@/lib/split/sample";
-import { clearGroups, getGroups, undo, useGroups, useHydrated, useUnreadable } from "@/lib/store";
+import { clearGroups, getGroups, undo, useCountOfAll, useHydrated } from "@/lib/store";
 import { Dialog } from "@/parts/Dialog";
 import { useLocale } from "@/use-locale";
-import { draftsOf } from "./files";
+import { draftsOf, newGroupDraft } from "./files";
 
-/** Deletes everything TabSplit has stored in this browser, after asking. */
+/** Deletes everything TabSplit has stored in this browser, after asking. That of the classic design as well, and it says so. */
 export function ClearSavedWork() {
   useLocale();
   const ready = useHydrated();
-  const count = useGroups().length + useUnreadable().length;
+  const count = useCountOfAll();
   const [asking, setAsking] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const clear = () => {
     // Besides the groups: the table of the front page, and what was begun and not finished.
-    const drafts = ["tabsplit.table", ...[SAMPLE_GROUP_ID, ...getGroups().map((group) => group.id)].flatMap(draftsOf)];
+    const drafts = ["tabsplit.table", newGroupDraft, ...[SAMPLE_GROUP_ID, ...getGroups().map((group) => group.id)].flatMap(draftsOf)];
     clearGroups();
     setAsking(false);
     void Promise.allSettled(drafts.map((name) => removeKey(name))).then(() => {
@@ -50,6 +50,7 @@ export function ClearSavedWork() {
           }
         >
           <p translate="no">{count ? plural(count, "This removes {count} group from this browser, and everything you have started and not finished.", "This removes {count} groups from this browser, and everything you have started and not finished.") : t("This removes everything you have started and not finished.")}</p>
+          <p style={{ marginTop: 12 }}>The classic design loses them as well.</p>
           <p style={{ marginTop: 12 }}>You can bring the groups back until you close this page. After that, only a file you have saved does.</p>
         </Dialog>
       )}

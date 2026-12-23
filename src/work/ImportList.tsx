@@ -68,6 +68,11 @@ export default function ImportList(props: Props) {
         </button>
       }
     >
+      <p translate="no">
+        <b>
+          <bdi>{props.name}</bdi>
+        </b>
+      </p>
       <p>Save the list as CSV in the other app or in your spreadsheet: one line for each expense, with a heading for each column. Then open that file here.</p>
     </Dialog>
   );

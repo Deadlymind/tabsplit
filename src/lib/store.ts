@@ -3,20 +3,24 @@
 import { useSyncExternalStore } from "react";
 import { t } from "@/i18n";
 import { edited } from "@/kit/edits";
+import { CLASSIC_KEY } from "@/lib/site";
 import { withCurrency } from "@/lib/split/budget";
+import { readClassic, seenOf, takeClassic } from "@/lib/split/classic";
 import { newId, today } from "@/lib/split/ids";
 import { displayGroup } from "@/lib/split/presentation";
 import { addDue } from "@/lib/split/repeat";
 import { SAMPLE_GROUP_ID, sampleGroup } from "@/lib/split/sample";
-import { mergeGroups, sanitizeGroup } from "@/lib/split/share";
-import { mentions } from "@/lib/split/stats";
+import { budgetMark, mergeGroups, sanitizeGroup } from "@/lib/split/share";
+import { memberInUse } from "@/lib/split/stats";
 import type { Budget, Entry, Group, Member } from "@/lib/split/types";
 
 /**
  * Everything the app knows lives here and in localStorage, nowhere else.
  * The store is a plain module so that it can be read with useSyncExternalStore.
  */
-const STORAGE_KEY = "tabsplit:v1";
+const STORAGE_KEY = "tabsplit.groups";
+/** What the classic design had saved when this one last looked there. */
+const SEEN_KEY = "tabsplit.classic";
 
 /**
  * `unreadable` holds, as text, every group that was found in storage but could not be read. They are written
@@ -25,7 +29,14 @@ const STORAGE_KEY = "tabsplit:v1";
 type State = { groups: Group[]; unreadable: string[] };
 type Words = () => string;
 /** One step of the undo line: how it was before, and what was done. */
-type Step = { before: State; what: Words; at: number; joins?: string };
+type Step = {
+  before: State;
+  what: Words;
+  at: number;
+  joins?: string;
+  /** Only where everything was cleared, in both designs: what else was stored before. */
+  stored?: Record<string, string | null>;
+};
 
 const EMPTY: State = { groups: [], unreadable: [] };
 const MAX_UNREADABLE = 20;
@@ -42,18 +53,35 @@ let past: Step[] = [];
 let future: Step[] = [];
 let saveFailed: ((message: string) => void) | null = null;
 let loadProblem: ((count: number) => void) | null = null;
+let changedTwice: ((found: { names: string[]; back: boolean }) => void) | null = null;
 /** Unreadable groups found before the UI was ready to say so. */
 let unreported = 0;
+/** The step that takes back what the classic design has changed in entries that were changed here as well. */
+let takeBack: Step | null = null;
 const listeners = new Set<() => void>();
 const tell = () => {
   for (const listener of listeners) listener();
 };
 
-function rawText(): string | null {
+function textAt(key: string): string | null {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    return window.localStorage.getItem(key);
   } catch {
     return null;
+  }
+}
+const rawText = () => textAt(STORAGE_KEY);
+
+/** Puts texts back as they were, or removes what was not there. False when the browser refuses. */
+function putBack(texts: Record<string, string | null>): boolean {
+  try {
+    for (const [key, text] of Object.entries(texts)) {
+      if (text === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, text);
+    }
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -122,6 +150,40 @@ function setAside(found: State, fresh: string[]): State {
   return next;
 }
 
+/**
+ * Takes over what is new in the classic design. True when something has changed here.
+ * Older steps know nothing of it and would take it away again, so there is no way back behind it.
+ */
+function lookThere(): boolean {
+  const text = textAt(CLASSIC_KEY);
+  const taken = text === null ? null : takeClassic(state.groups, seenOf(textAt(SEEN_KEY)), text);
+  if (!taken) return false;
+  const { groups, mine, both, damaged, seen } = taken;
+  const same = groups.length === state.groups.length && groups.every((group, i) => group === state.groups[i]);
+  // Where the version that was here is the later one, there is nothing to go back to.
+  takeBack = both.length > 0 && JSON.stringify(mine) !== JSON.stringify(groups) ? { before: { groups: mine, unreadable: state.unreadable }, what: () => t("Changes from the classic design"), at: Date.now() } : null;
+  if (!same) {
+    future = [];
+    past = takeBack ? [takeBack] : [];
+    state = { groups, unreadable: state.unreadable };
+    stored = write(state);
+    edited();
+  }
+  if (damaged.length) state = setAside(state, damaged);
+  // Only what is stored here is known here.
+  if (stored) putBack({ [SEEN_KEY]: JSON.stringify(seen) });
+  sayTwice();
+  return !same || damaged.length > 0;
+}
+
+/** Names what both designs have changed as soon as somebody listens, on the next visit if it has to be. */
+function sayTwice() {
+  const seen = seenOf(textAt(SEEN_KEY));
+  if (!changedTwice || !seen.both.length) return;
+  putBack({ [SEEN_KEY]: JSON.stringify({ ...seen, both: [] }) });
+  changedTwice({ names: seen.both, back: takeBack !== null && past.at(-1) === takeBack });
+}
+
 /** Another page of the app has changed the groups. What could be undone here belongs to an older state. */
 function adopt() {
   state = read();
@@ -139,7 +201,13 @@ function ensureLoaded() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   state = read();
+  lookThere();
   window.addEventListener("storage", (event) => {
+    if (event.key === CLASSIC_KEY) {
+      takeOver();
+      lookThere();
+      tell();
+    }
     // The key is null when everything of the site was cleared at once.
     if (event.key !== STORAGE_KEY && event.key !== null) return;
     adopt();
@@ -147,8 +215,9 @@ function ensureLoaded() {
   });
   // A page the browser had put to sleep missed what happened in the meantime.
   window.addEventListener("pageshow", (event) => {
-    if (!event.persisted || rawText() === known) return;
-    adopt();
+    if (!event.persisted) return;
+    takeOver();
+    lookThere();
     tell();
   });
 }
@@ -176,6 +245,17 @@ function commit(change: Change, what: Words, joins?: string) {
   edited();
 }
 
+/** Goes to the state of a step, and gives what is there now for the way in the other direction. */
+function goTo(step: Step): Step {
+  const { before, stored: texts } = step;
+  const now = texts && Object.fromEntries(Object.keys(texts).map((key) => [key, textAt(key)]));
+  const other: Step = { ...step, before: state, joins: undefined, stored: now };
+  keep(before);
+  // What the classic design has saved in the meantime is not written over.
+  if (texts) putBack(Object.fromEntries(Object.entries(texts).filter(([key, text]) => text === null || now?.[key] === null)));
+  return other;
+}
+
 /** Goes one step back and says which one it was, or gives null when there is none. */
 export function undo(): Words | null {
   takeOver();
@@ -185,8 +265,8 @@ export function undo(): Words | null {
     return null;
   }
   past = past.slice(0, -1);
-  future = [{ ...step, before: state, joins: undefined }, ...future];
-  keep(step.before);
+  future = [goTo(step), ...future];
+  tell();
   edited();
   return step.what;
 }
@@ -199,8 +279,8 @@ export function redo(): Words | null {
     return null;
   }
   future = rest;
-  past = [...past, { ...step, before: state, joins: undefined }];
-  keep(step.before);
+  past = [...past, goTo(step)];
+  tell();
   edited();
   return step.what;
 }
@@ -243,6 +323,12 @@ export function onLoadProblem(handler: (count: number) => void) {
     unreported = 0;
     handler(count);
   }
+}
+
+/** Lets the UI name the entries that were changed in both designs. "back": one step back brings the versions that were here. */
+export function onChangedTwice(handler: (found: { names: string[]; back: boolean }) => void) {
+  changedTwice = handler;
+  sayTwice();
 }
 
 /** The groups that could not be read, as the text that was found in storage. */
@@ -340,20 +426,35 @@ export function removeGroup(id: string) {
   commit((groups) => (groups.some((g) => g.id === id) ? groups.filter((g) => g.id !== id) : groups), () => t("Deleted “{name}”", { name }));
 }
 
-/** Everything goes, also what could not be read. It can be taken back until the page is closed. */
+let inClassic: { text: string | null } & ReturnType<typeof readClassic> = { text: null, groups: [], damaged: [] };
+/** What the classic design has saved, read once for as long as it stays the same. */
+function classicNow(): ReturnType<typeof readClassic> {
+  const text = textAt(CLASSIC_KEY);
+  if (text !== inClassic.text) inClassic = { text, ...(text === null ? { groups: [], damaged: [] } : readClassic(text)) };
+  return inClassic;
+}
+
+/** A group as the classic design has it. One that was deleted here is still there. */
+export const groupInClassic = (id: string): Group | undefined => classicNow().groups.find((group) => group.id === id);
+
+/** How many groups lie in this browser. One that is in both designs counts once. */
+function countAll(): number {
+  const { groups, unreadable } = getSnapshot();
+  const there = classicNow();
+  return new Set([...groups, ...there.groups].map((group) => group.id)).size + new Set([...unreadable, ...there.damaged]).size;
+}
+export const useCountOfAll = (): number => useSyncExternalStore(subscribe, countAll, () => 0);
+
+/** Everything goes, in both designs, also what could not be read. It can be taken back until the page is closed. */
 export function clearGroups() {
   const before = getSnapshot();
-  if (!before.groups.length && !before.unreadable.length) return;
-  past = [...past, { before, what: () => t("Cleared all groups"), at: Date.now() }].slice(-MAX_STEPS);
+  if (!countAll()) return;
+  const texts = Object.fromEntries([CLASSIC_KEY, SEEN_KEY].map((key) => [key, textAt(key)]));
+  past = [...past, { before, what: () => t("Cleared all groups"), at: Date.now(), stored: texts }].slice(-MAX_STEPS);
   future = [];
   state = EMPTY;
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-    known = null;
-    stored = true;
-  } catch {
-    stored = false;
-  }
+  stored = putBack({ [STORAGE_KEY]: null, [CLASSIC_KEY]: null, [SEEN_KEY]: null });
+  known = rawText();
   tell();
   edited();
 }
@@ -368,19 +469,12 @@ export function renameMember(groupId: string, memberId: string, name: string) {
   patchGroup(groupId, (g) => ({ ...g, members: g.members.map((m) => (m.id === memberId ? { ...m, name: name.trim() } : m)) }), () => t("Renamed to {name}", { name: name.trim() }));
 }
 
-/**
- * A member can only leave while no entry mentions them; otherwise past balances would change. A mention with
- * an amount of zero counts too: an entry that names someone outside the group cannot be read back.
- */
-export function memberInUse(group: Group, memberId: string): boolean {
-  return group.entries.some((e) => mentions(e, memberId)) || (group.repeats ?? []).some((rule) => mentions(rule.entry, memberId));
-}
-
 export function removeMember(groupId: string, memberId: string): Member | null {
   const group = getGroup(groupId);
   const member = group?.members.find((m) => m.id === memberId);
   if (!group || !member || memberInUse(group, memberId)) return null;
-  patchGroup(groupId, (g) => ({ ...g, members: g.members.filter((m) => m.id !== memberId) }), () => t("{name} removed", { name: member.name }));
+  // The mark keeps them from coming back with the next copy of the group.
+  patchGroup(groupId, (g) => ({ ...g, members: g.members.filter((m) => m.id !== memberId), deleted: { ...g.deleted, [memberId]: Date.now() } }), () => t("{name} removed", { name: member.name }));
   return member;
 }
 
@@ -438,7 +532,8 @@ export function setBudget(groupId: string, category: string, budget: Budget | nu
     groupId,
     (g) => {
       const budgets = Object.fromEntries(Object.entries(g.budgets ?? {}).filter(([key]) => key !== category));
-      return { ...g, budgets: budget ? { ...budgets, [category]: budget } : budgets };
+      const [mark, at] = [budgetMark(category), Date.now()];
+      return budget ? { ...g, budgets: { ...budgets, [category]: { ...budget, at } }, deleted: without(g.deleted, mark) } : { ...g, budgets, deleted: { ...g.deleted, [mark]: at } };
     },
     () => t(budget ? "Budget changed" : "Budget removed"),
     joins,

@@ -48,16 +48,18 @@ function Arrived({ group: incoming, fromLink, onClose, onDone }: Props & { group
   const shown = useMemo(() => displayGroup(incoming, lang), [incoming, lang]);
   const spent = useMemo(() => computeStats(incoming).total, [incoming]);
   const mergeable = mine ? canMerge(mine, incoming) : false;
-  const preview = useMemo(() => (mine && mergeable ? previewMerge(mine, incoming) : null), [mine, mergeable, incoming]);
+  const preview = useMemo(() => (mine && mergeable ? previewMerge(displayGroup(mine, lang), shown) : null), [mine, mergeable, shown, lang]);
   const [chosen, setChosen] = useState<ImportMode | null>(null);
   const mode: ImportMode = mine ? (chosen ?? (mergeable ? "merge" : "copy")) : "add";
 
   const count = (n: number) => n.toLocaleString(locale());
+  /** What happens to which entries. With their names, because the version of one side goes. */
+  const change = (key: "New entries: {count}" | "Updated: {count}" | "Deleted: {count}", names: string[]) => names.length > 0 && `${t(key, { count: count(names.length) })} (${names.slice(0, 4).join(", ")}${names.length > 4 ? ", …" : ""})`;
   const changes = preview
     ? [
-        preview.added > 0 && t("New entries: {count}", { count: count(preview.added) }),
-        preview.updated > 0 && t("Updated: {count}", { count: count(preview.updated) }),
-        preview.removed > 0 && t("Deleted: {count}", { count: count(preview.removed) }),
+        change("New entries: {count}", preview.added),
+        change("Updated: {count}", preview.updated),
+        change("Deleted: {count}", preview.removed),
         preview.newMembers > 0 && t("New people: {count}", { count: count(preview.newMembers) }),
       ].filter((text) => text !== false)
     : [];
@@ -114,7 +116,13 @@ function Arrived({ group: incoming, fromLink, onClose, onDone }: Props & { group
               <span>
                 <b>{way.label}</b>
                 <span>{way.text}</span>
-                {way.mode === "merge" && changes.length > 0 && <span className="changes">{changes.map((change) => <span key={change}>{change}</span>)}</span>}
+                {way.mode === "merge" && changes.length > 0 && (
+                  <span className="changes" translate="no">
+                    {changes.map((text) => (
+                      <span key={text}>{text}</span>
+                    ))}
+                  </span>
+                )}
               </span>
             </label>
           ))}

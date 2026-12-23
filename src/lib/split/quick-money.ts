@@ -61,6 +61,8 @@ const NUMBER = String.raw`\d+(?:[.,'’\u00a0\u202f]\d+)*`;
 /** One number, or a small sum with it: "4 x 12.50", "12 + 8.50", "2 x €4". */
 const PRICE = new RegExp(`${NUMBER}(?:(?: ?[${SIGNS}])? *[x×*+] *(?:[${SIGNS}] ?)?${NUMBER})*`, "giu");
 const SIGN = new RegExp(`[${SIGNS}]`, "u");
+/** A minus belongs to the number behind it. One with a blank on both sides is a dash: "pizza - 24". */
+const MINUS = new RegExp(`(^|[\\s${SIGNS}])[-−–]$`, "u");
 /** In front of a number stand signs, codes and short forms. "Euro 2028" is a tournament. */
 const BEFORE = new RegExp(String.raw`(?<![\p{L}\p{N}])((?:\p{L}{1,2})?\$|[${SIGNS}]|[A-Z]{3}|rs|rp|tl|rm|kr|fr)\.? ?$|([${SIGNS}]) ?$`, "iu");
 const AFTER = new RegExp(String.raw`^ ?([${SIGNS}]|[\p{L}\p{M}]+)(?![\p{L}\p{N}])`, "u");
@@ -77,7 +79,15 @@ function worth(text: string, currency: string): number | null {
 }
 
 /** With a currency, with cents or at the end of its words a number scores: it is not only one that counts something. */
-export type Money = { from: number; to: number; amount: number; currency: string; score: number };
+export type Money = {
+  from: number;
+  to: number;
+  amount: number;
+  currency: string;
+  score: number;
+  /** "deposit -30": money that came back. */
+  minus: boolean;
+};
 type Around = {
   /** Whether something else was already read there. */
   taken: (from: number, to: number) => boolean;
@@ -95,6 +105,8 @@ export function findMoney(line: string, home: string, { taken, nameAt, known }: 
     let from = match.index;
     let to = from + match[0].length;
     if (taken(from, to)) continue;
+    const inFront = MINUS.test(text.slice(0, from));
+    if (inFront) from -= 1;
     const before = text.slice(0, from);
     const after = text.slice(to);
     const ahead = BEFORE.exec(before);
@@ -115,7 +127,10 @@ export function findMoney(line: string, home: string, { taken, nameAt, known }: 
     const next = /^[\s,;.]*([\p{L}\p{M}&'’]+)?/u.exec(text.slice(to));
     const free = !next?.[1] || nameAt(to + next[0].length - next[1].length) || known(next[1]);
     const score = (currency ? (loose ? 0.5 : 4) : 0) + (/[.,]\d{1,2}$/.test(match[0]) ? 2 : 0) + (free && !loose ? 1 : 0);
-    if (!best || score >= best.score) best = { from, to, amount, currency: currency ?? home, score };
+    // The minus can also stand before the sign: "−€30".
+    const minus = inFront || MINUS.test(text.slice(0, from));
+    if (minus && !inFront) from -= 1;
+    if (!best || score >= best.score) best = { from, to, amount, currency: currency ?? home, score, minus };
   }
   return best;
 }

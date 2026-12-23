@@ -14,6 +14,8 @@ const MOST_BYTES = 20 * 1024 * 1024;
 export const entryDraft = (groupId: string): string => `tabsplit.entry.${groupId}`;
 /** The same for the one line above the slips. */
 export const lineDraft = (groupId: string): string => `tabsplit.line.${groupId}`;
+/** And for the names of a group that is not made yet. */
+export const newGroupDraft = "tabsplit.new";
 /** Everything that was begun in a group. */
 export const draftsOf = (groupId: string): string[] => [entryDraft(groupId), lineDraft(groupId)];
 

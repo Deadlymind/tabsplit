@@ -18,6 +18,15 @@ describe("amounts in the language of the page", () => {
     expect(parseAmount("1.234,56", 2, ",")).toBe(123456);
     expect(parseAmount("1.234.567", 2, ",")).toBe(123456700);
   });
+  it("does the same where a currency has three places", () => {
+    expect(parseAmount("1,200", 3, ".")).toBe(1200000);
+    expect(parseAmount("1.200", 3, ".")).toBe(1200);
+    expect(parseAmount("1,200", 3, ",")).toBe(1200);
+    expect(parseAmount("1.200", 3, ",")).toBe(1200000);
+    // A zero in front, or more digits, is no thousand in any language.
+    expect(parseAmount("0,125", 3, ".")).toBe(125);
+    expect(parseAmount("1,2345", 3, ".")).toBe(1235);
+  });
   it("still reads a dot typed on a number pad as the decimal sign", () => {
     expect(parseAmount("12.5", 2, ",")).toBe(1250);
     expect(parseAmount("12.50", 2, ",")).toBe(1250);

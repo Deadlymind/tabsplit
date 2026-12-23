@@ -9,3 +9,9 @@ export const SITE = {
 
 /** The tool itself. Share links are this path plus `#g=…`. */
 export const APP_PATH = "/app/";
+
+/**
+ * This app has two designs at one address, and people go back and forth. The classic one keeps its groups in the same
+ * storage under this name. They belong to it: they are read here, and never written.
+ */
+export const CLASSIC_KEY = "tabsplit:v1";

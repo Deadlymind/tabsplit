@@ -103,7 +103,7 @@ describe("merge", () => {
     const merged = mergeGroups(g, structuredClone(g), NOW + 1);
     expect(merged.entries).toHaveLength(g.entries.length);
     expect(computeBalances(merged)).toEqual(computeBalances(g));
-    expect(previewMerge(g, structuredClone(g))).toEqual({ added: 0, updated: 0, removed: 0, newMembers: 0 });
+    expect(previewMerge(g, structuredClone(g))).toEqual({ added: [], updated: [], removed: [], newMembers: 0 });
   });
   it("keeps additions from both sides and the latest edit of each entry", () => {
     const base = sample();
@@ -112,7 +112,9 @@ describe("merge", () => {
     const remoteNew: Entry = { ...base.entries[2], id: "new-remote", description: "Museum", createdAt: NOW + 6, updatedAt: NOW + 6 };
     let remote = edit(structuredClone(base), "s-3", { description: "Taxi (edited)" }, NOW + 10);
     remote = { ...remote, entries: [...remote.entries, remoteNew], members: [...remote.members, { id: "m-new", name: "Iris" }] };
-    expect(previewMerge(local, remote)).toEqual({ added: 1, updated: 1, removed: 0, newMembers: 1 });
+    // What changes is named as it is called here, so that everybody finds it in the list.
+    expect(previewMerge(local, remote)).toEqual({ added: ["Museum"], updated: ["Taxi from the airport"], removed: [], newMembers: 1 });
+    expect(previewMerge(remote, { ...local, deleted: { "s-3": NOW + 11 }, entries: local.entries.filter((e) => e.id !== "s-3") }).removed).toEqual(["Taxi (edited)"]);
     const merged = mergeGroups(local, remote, NOW + 20);
     expect(merged.entries.map((e) => e.id)).toContain("new-local");
     expect(merged.entries.map((e) => e.id)).toContain("new-remote");
@@ -130,6 +132,47 @@ describe("merge", () => {
     const again = mergeGroups(local, remote, NOW + 80);
     expect(again.entries.find((e) => e.id === "s-3")!.description).toBe("Taxi, corrected");
     expect(again.deleted["s-3"]).toBeUndefined();
+  });
+});
+
+describe("people and budgets of two copies", () => {
+  const withBudgets = (budgets: Group["budgets"], patch: Partial<Group> = {}): Group => ({ ...sample(), budgets, ...patch });
+  it("keep budgets that the later copy has never heard of", () => {
+    // A copy from the classic design, or from an old file, has no budgets at all. That is no reason to delete them.
+    const mine = withBudgets({ food: { amount: 20000, per: "month", at: NOW + 1 } });
+    const later: Group = { ...sample(), updatedAt: NOW + 99 };
+    expect(mergeGroups(mine, later, NOW + 100).budgets).toEqual(mine.budgets);
+    expect(mergeGroups(later, mine, NOW + 100).budgets).toEqual(mine.budgets);
+  });
+  it("take the later budget of each category, whichever copy is the later one", () => {
+    const a = withBudgets({ food: { amount: 100, per: "month", at: 10 }, fun: { amount: 300, per: "group", at: 40 } }, { updatedAt: NOW + 1 });
+    const b = withBudgets({ food: { amount: 200, per: "month", at: 20 }, fun: { amount: 400, per: "group", at: 30 }, rent: { amount: 500, per: "month" } }, { updatedAt: NOW + 2 });
+    const wanted = { food: { amount: 200, per: "month", at: 20 }, fun: { amount: 300, per: "group", at: 40 }, rent: { amount: 500, per: "month" } };
+    expect(mergeGroups(a, b).budgets).toEqual(wanted);
+    expect(mergeGroups(b, a).budgets).toEqual(wanted);
+  });
+  it("leave out a budget that was removed, until it is set again", () => {
+    const removed: Group = { ...sample(), deleted: { "budget-food": 50 } };
+    expect(mergeGroups(removed, withBudgets({ food: { amount: 100, per: "month", at: 10 } })).budgets).toBeUndefined();
+    const again = mergeGroups(removed, withBudgets({ food: { amount: 100, per: "month", at: 60 } }));
+    expect([again.budgets?.food.amount, again.deleted]).toEqual([100, {}]);
+  });
+  it("leave out somebody who was removed, unless an entry over there needs them", () => {
+    const guest = { id: "m-guest", name: "Iris" };
+    const theirs: Group = { ...sample(), members: [...sample().members, guest] };
+    const mine: Group = { ...sample(), deleted: { "m-guest": NOW + 5 }, updatedAt: NOW + 5 };
+    expect(mergeGroups(mine, theirs).members.map((m) => m.name)).toEqual(["Maya", "Jonas", "Priya", "Theo"]);
+    expect(mergeGroups(mine, theirs).deleted).toEqual({ "m-guest": NOW + 5 });
+    // They have paid for something in the meantime.
+    const tea: Entry = { ...sample().entries[2], id: "tea", payers: [{ memberId: "m-guest", amount: 3850 }] };
+    const merged = mergeGroups(mine, { ...theirs, entries: [...theirs.entries, tea] });
+    expect([merged.members.at(-1)?.name, merged.deleted]).toEqual(["Iris", {}]);
+    expect(sanitizeGroup(JSON.parse(JSON.stringify(merged))).entries).toHaveLength(13);
+    expect(Object.values(computeBalances(merged)).reduce((a, b) => a + b, 0)).toBe(0);
+  });
+  it("travel with the time they were set", () => {
+    const group = withBudgets({ food: { amount: 20000, per: "month", at: NOW } });
+    expect(decodeShare(encodeShare(group))).toEqual(group);
   });
 });
 

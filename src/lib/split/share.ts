@@ -1,7 +1,9 @@
 import { t } from "../../i18n";
 import { deflateSync, inflateSync, strFromU8, strToU8 } from "fflate";
+import { withCurrency } from "./budget";
 import { isDay, repairDay } from "./dates";
 import { MOST_MONEY } from "./money";
+import { memberInUse } from "./stats";
 import type { Budget, Entry, Every, Group, ItemLine, Member, Payer, Repeat, Split } from "./types";
 
 export const FILE_APP = "tabsplit";
@@ -146,7 +148,10 @@ function sanitizeBudgets(v: unknown): Record<string, Budget> {
   if (!isObject(v)) return out;
   for (const [category, raw] of Object.entries(v)) {
     if (!/^[a-z]{1,20}$/.test(category) || !isObject(raw)) continue;
-    if (typeof raw.amount === "number" && Number.isSafeInteger(raw.amount) && raw.amount > 0 && raw.amount <= MOST_MONEY) out[category] = { amount: raw.amount, per: raw.per === "month" ? "month" : "group" };
+    if (typeof raw.amount === "number" && Number.isSafeInteger(raw.amount) && raw.amount > 0 && raw.amount <= MOST_MONEY) {
+      const at = time(raw.at, 0);
+      out[category] = { amount: raw.amount, per: raw.per === "month" ? "month" : "group", ...(at ? { at } : {}) };
+    }
   }
   return out;
 }
@@ -285,16 +290,21 @@ export function buildShareLink(group: Group, base: string): ShareLink {
  */
 export const canMerge = (local: Group, incoming: Group): boolean => local.currency === incoming.currency || local.entries.length === 0 || incoming.entries.length === 0;
 
+/** Under this name the group remembers that a budget was removed. No id looks like it. */
+export const budgetMark = (category: string): string => `budget-${category}`;
+
 /**
  * Combines two copies of the same group. Entries and members are matched by id; where both
  * sides have an entry the one edited last wins, and an entry deleted on either side after
- * its last edit stays deleted. Group details come from whichever copy changed last.
+ * its last edit stays deleted. So does a member, unless an entry of the other copy needs them.
+ * Group details come from whichever copy changed last. Not every copy knows repeats and budgets:
+ * that one is missing does not mean that it was removed.
  */
 export function mergeGroups(local: Group, incoming: Group, now: number = Date.now()): Group {
   const newer = incoming.updatedAt > local.updatedAt ? incoming : local;
   const older = newer === local ? incoming : local;
-  const members: Member[] = newer.members.map((m) => ({ ...m }));
-  for (const m of older.members) if (!members.some((x) => x.id === m.id)) members.push({ ...m });
+  const people: Member[] = newer.members.map((m) => ({ ...m }));
+  for (const m of older.members) if (!people.some((x) => x.id === m.id)) people.push({ ...m });
 
   const deleted: Record<string, number> = { ...local.deleted };
   for (const [k, t] of Object.entries(incoming.deleted)) deleted[k] = Math.max(deleted[k] ?? 0, t);
@@ -319,11 +329,27 @@ export function mergeGroups(local: Group, incoming: Group, now: number = Date.no
     delete deleted[rule.id];
     return true;
   });
+  // The entries of the other copy are worth what they are in its currency.
+  const currency = local.entries.length === 0 && incoming.entries.length > 0 ? incoming.currency : local.currency;
+  const [first, second] = [newer, older].map((copy) => withCurrency(copy, currency).budgets ?? {});
+  const budgets: Record<string, Budget> = {};
+  for (const category of new Set([...Object.keys(first), ...Object.keys(second)])) {
+    const [a, b] = [first[category], second[category]];
+    const budget = !a || (b && (b.at ?? 0) > (a.at ?? 0)) ? b : a;
+    const mark = budgetMark(category);
+    if (deleted[mark] !== undefined && deleted[mark] >= (budget.at ?? 0)) continue;
+    delete deleted[mark];
+    budgets[category] = budget;
+  }
+  const members = people.filter(({ id: memberId }) => {
+    if (deleted[memberId] !== undefined && !memberInUse({ entries, repeats }, memberId)) return false;
+    delete deleted[memberId];
+    return true;
+  });
   const merged: Group = {
     id: local.id,
     name: newer.name,
-    // The entries of the other copy are worth what they are in its currency.
-    currency: local.entries.length === 0 && incoming.entries.length > 0 ? incoming.currency : local.currency,
+    currency,
     emoji: newer.emoji,
     color: newer.color,
     members,
@@ -332,24 +358,22 @@ export function mergeGroups(local: Group, incoming: Group, now: number = Date.no
     createdAt: Math.min(local.createdAt, incoming.createdAt),
     updatedAt: now,
   };
-  return withExtras(merged, repeats, newer.budgets ?? {});
+  return withExtras(merged, repeats, budgets);
 }
 
-export type MergePreview = { added: number; updated: number; removed: number; newMembers: number };
+/** Entries that come, change and go, as they are called here, and how many people come. */
+export type MergePreview = { added: string[]; updated: string[]; removed: string[]; newMembers: number };
 
 /** What a merge would change in the local copy, for the import dialog. */
 export function previewMerge(local: Group, incoming: Group): MergePreview {
   const merged = mergeGroups(local, incoming, 0);
   const before = new Map(local.entries.map((e) => [e.id, e]));
-  let added = 0;
-  let updated = 0;
-  for (const e of merged.entries) {
-    const old = before.get(e.id);
-    if (!old) added += 1;
-    else if (old.updatedAt !== e.updatedAt) updated += 1;
-  }
   const kept = new Set(merged.entries.map((e) => e.id));
-  const removed = local.entries.filter((e) => !kept.has(e.id)).length;
-  const newMembers = merged.members.length - local.members.length;
-  return { added, updated, removed, newMembers };
+  const names = (entries: Entry[]) => entries.map((e) => (before.get(e.id) ?? e).description);
+  return {
+    added: names(merged.entries.filter((e) => !before.has(e.id))),
+    updated: names(merged.entries.filter((e) => before.has(e.id) && before.get(e.id)?.updatedAt !== e.updatedAt)),
+    removed: names(local.entries.filter((e) => !kept.has(e.id))),
+    newMembers: merged.members.filter((m) => !local.members.some((mine) => mine.id === m.id)).length,
+  };
 }

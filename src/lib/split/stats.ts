@@ -1,6 +1,13 @@
 import { computeEntry } from "./compute";
 import type { Entry, Group } from "./types";
 
+/**
+ * A member can only leave while no entry mentions them; otherwise past balances would change. A mention with
+ * an amount of zero counts too: an entry that names someone outside the group cannot be read back.
+ */
+export const memberInUse = (group: Pick<Group, "entries" | "repeats">, memberId: string): boolean =>
+  group.entries.some((entry) => mentions(entry, memberId)) || (group.repeats ?? []).some((rule) => mentions(rule.entry, memberId));
+
 export type CategoryTotal = { category: string; total: number; count: number };
 export type MemberTotal = { memberId: string; paid: number; share: number };
 export type MonthTotal = { month: string; total: number; count: number; byCategory: Record<string, number> };

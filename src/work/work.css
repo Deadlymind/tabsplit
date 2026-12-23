@@ -311,24 +311,27 @@
   }
   .tabs ul {
     display: grid;
-    grid-template-columns: 1fr 1fr 64px 1fr 1fr;
+    /* A long word gets room from the short ones, and none is torn apart. */
+    grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr) 60px minmax(min-content, 1fr) minmax(min-content, 1fr);
     gap: 0;
-    padding-inline: 4px;
+    padding-inline: 2px;
   }
   .tabs li[data-tab="insights"],
   .tabs li[data-tab="group"] {
     order: 2;
   }
-  .tabs a {
+  .tabs li a {
     display: grid;
     align-content: center;
     justify-items: center;
     gap: 3px;
     min-height: 62px;
-    padding: 6px 2px 4px;
+    padding: 6px 1px 4px;
     border: 0;
-    font: 700 0.8rem/1.15 var(--text);
+    font: 700 clamp(0.72rem, 3.55vw, 0.8rem) / 1.15 var(--text);
     text-align: center;
+    overflow-wrap: normal;
+    hyphens: manual;
   }
   .tabs a svg {
     display: block;
@@ -513,7 +516,8 @@
   width: 100%;
   min-width: 0;
   min-height: 62px;
-  padding: 8px 6px 8px 8px;
+  padding-block: 8px;
+  padding-inline: 8px 6px;
   margin-inline-start: -8px;
   border: 0;
   border-radius: 10px;
@@ -1161,6 +1165,9 @@
   display: flex;
   gap: 10px;
 }
+.people-add .btn {
+  flex: none;
+}
 .rules li {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1197,7 +1204,9 @@
   display: none;
 }
 .new-start {
-  justify-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .new-plate .plate-name {
   font-size: max(16px, calc(var(--plate) * 0.13));

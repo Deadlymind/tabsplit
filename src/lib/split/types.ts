@@ -57,7 +57,12 @@ export type Repeat = {
 };
 
 /** What a group wants to spend on a category at most, in minor units of the group currency. */
-export type Budget = { amount: number; per: "month" | "group" };
+export type Budget = {
+  amount: number;
+  per: "month" | "group";
+  /** When it was set, so that two copies of a group can tell which one is the later. Older ones do not say. */
+  at?: number;
+};
 
 export type Group = {
   id: string;
@@ -67,7 +72,7 @@ export type Group = {
   color: string;
   members: Member[];
   entries: Entry[];
-  /** Ids of deleted entries and repeats with the time they were deleted, so a merge does not bring them back. */
+  /** Ids of deleted entries, repeats, people and budgets with the time they were deleted, so a merge does not bring them back. */
   deleted: Record<string, number>;
   repeats?: Repeat[];
   /** By category. */

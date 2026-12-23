@@ -177,6 +177,8 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
   let handed: "gave" | "owes" | null = null;
   /** "Ana and Tom paid": all of them, not only the first. */
   let together = false;
+  /** "Ana, Tom and Jo split": the same names say who paid and who it is for. */
+  let among = false;
   let mode: "free" | "for" | "but" | "by" = "free";
   let lastName = "";
   const personFollows = (at: number) => nameAt(at) !== null || says(at, words.all) > 0;
@@ -271,6 +273,7 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     }
     const split = says(at, words.split);
     if (split && free.length > 1 && !listed.length) {
+      among = true;
       listed.push(...free);
       take(at, split, "word");
       at += split;
@@ -308,15 +311,19 @@ export function readQuick(input: string, group: Pick<Group, "members" | "currenc
     // Who owes 20 has got something worth 20 from the other one.
     [payers[0], to] = handed === "gave" ? [free[0], free[1]] : [free[1], free[0]];
   } else if (free.length) {
-    if (together) payers.push(...free);
+    const told = !among && (listed.length > 0 || everyone || left.length > 0);
+    // "24 by Ana, Tom for Mira": he is no payer, so he takes part. Nobody who is named may be left out without a word.
+    if (payers.length && !together) listed.push(...(told && !listed.length ? [] : free));
+    // "24 Ana and Tom for Mira and Jo": who it is for has been said, so these paid.
+    else if (together || told) payers.push(...free);
     else {
       // "24 Ana Tom Mira": the first one paid, and these three took part.
-      const [one, ...others] = free;
-      if (!payers.length) payers.push(one);
-      else if (!listed.length && !everyone && !left.length) listed.push(one);
-      if (others.length && !listed.length && !everyone && !left.length) listed.push(one, ...others);
+      payers.push(free[0]);
+      if (free.length > 1) listed.push(...free);
     }
   }
+  // A minus in front of the amount is how this app writes money that came back.
+  if (money?.minus && kind === "expense") kind = "income";
   if (shared) listed.unshift(...payers);
   if (without) left.push(...payers);
   const order = group.members.map((member) => member.id);

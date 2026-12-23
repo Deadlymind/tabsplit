@@ -56,6 +56,11 @@ describe("one line becomes an entry", () => {
     ["for Ana, Tom and Jo museum 45 mira", "expense | Museum | 4500 | mira | ana tom jo"],
     ["nothing but chips 6 tom", "expense | Nothing but chips | 600 | tom | all"],
     ["split between Ana and Jo: petrol 50, Ana paid", "expense | Petrol | 5000 | ana | ana jo"],
+    // Everybody who is named is heard: those before "for" paid.
+    ["lunch 20.05 Ana and Tom for Mira and Jo", "expense | Lunch | 2005 | ana tom | mira jo"],
+    ["lunch 20 Ana, Tom for all but Mira", "expense | Lunch | 2000 | ana tom | ana tom jo"],
+    ["lunch 20 Ana and Tom for all", "expense | Lunch | 2000 | ana tom | ana tom mira jo"],
+    ["Tom lunch 20 by Ana for Mira", "expense | Lunch | 2000 | ana | tom mira"],
   ])("%s", (line, wanted) => expect(short(line)).toBe(wanted));
 
   it("takes the price and not a number that counts something", () => {
@@ -154,6 +159,14 @@ describe("one line becomes an entry", () => {
     expect(read("Ana got 40 back for the tickets")).toMatchObject({ kind: "income", payers: ["ana"], description: "Tickets", amount: 4000 });
     expect(read("Tom gave Ana 20 back")).toMatchObject({ kind: "transfer", payers: ["tom"], to: "ana", description: "" });
     expect(read("Tom paid Ana back 20 for the taxi")).toMatchObject({ kind: "transfer", description: "Taxi" });
+  });
+  it("takes a minus for money that came back, as the app writes it itself", () => {
+    expect(short("deposit -30 Ana")).toBe("income | Deposit | 3000 | ana | all");
+    for (const line of ["deposit −30 Ana", "deposit −€30.00 Ana", "deposit €-30 Ana", "-30 deposit Ana", "deposit –30.00 € Ana"]) expect(read(line), line).toMatchObject({ kind: "income", amount: 3000, currency: "EUR", description: "Deposit", payers: ["ana"] });
+    // A dash is no minus.
+    expect(short("pizza - 24 Ana")).toBe("expense | Pizza | 2400 | ana | all");
+    expect(short("3-4 beers 12 Ana")).toBe("expense | 3-4 beers | 1200 | ana | all");
+    expect(short("T-shirt 12 Ana")).toBe("expense | T-shirt | 1200 | ana | all");
   });
   it("hears that something comes back", () => {
     expect(read("rent 900 Tom every month")).toMatchObject({ every: "month", description: "Rent", payers: ["tom"], people: null });

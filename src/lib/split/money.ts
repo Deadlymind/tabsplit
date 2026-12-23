@@ -105,7 +105,8 @@ type Written = { whole: string; frac: string };
 /**
  * Takes a written number apart into the digits before and after the decimal sign, or gives null when it is not one
  * number. A single sign with three digits behind it can mean two things: "1.234" is a little more than one in English
- * and more than a thousand in German. The language of the page decides.
+ * and more than a thousand in German. The language of the page decides, also where a currency has three places: "1,200"
+ * dinars are a rent in English, and this app writes them like that too.
  */
 function readNumber(input: string, decimals: number, mark: "." | ","): Written | null {
   let s = normalizeNumberInput(input);
@@ -129,7 +130,7 @@ function readNumber(input: string, decimals: number, mark: "." | ","): Written |
     // "0.125" and ".125" start with nothing: no thousands there.
     const three = s.length - last - 1 === 3 && /^[1-9]\d{0,2}[.,]/.test(s);
     // In a currency without decimals, "150.000" can only be one hundred and fifty thousand.
-    const grouped = three && (decimals === 0 || (sign !== mark && !(sign === "," && decimals === 3)));
+    const grouped = three && (decimals === 0 || sign !== mark);
     if (single && !grouped) decimalAt = last;
   }
   const whole = (decimalAt >= 0 ? s.slice(0, decimalAt) : s).replace(/[.,]/g, "");

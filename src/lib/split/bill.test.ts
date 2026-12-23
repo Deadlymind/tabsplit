@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDish, type Bill, billInCurrency, billTotal, changeDish, giveTo, groupFromBill, readLines, removeDish, removePerson, serve, shareAmong, splitOf, toggleShare } from "./bill";
+import { addDish, type Bill, billInCurrency, billTotal, changeDish, giveTo, groupFromBill, removeDish, removePerson, serve, shareAmong, splitOf, toggleShare } from "./bill";
 import { computeBalances, computeEntry, validateEntry } from "./compute";
 import { parseGroupFile, sanitizeGroup, serializeGroup } from "./share";
 
@@ -106,22 +106,5 @@ describe("a bill on the table", () => {
     const group = groupFromBill(bill({ dishes }), { name: "Banquet", emoji: "🍕", color: "coral" }, "2026-12-22", 5);
     expect(sanitizeGroup(JSON.parse(JSON.stringify(group)), 0, true)).toEqual(group);
     expect(parseGroupFile(serializeGroup(group))).toEqual(group);
-  });
-});
-
-describe("the text of a receipt", () => {
-  it("becomes one dish a line", () => {
-    expect(readLines("Margherita  11.50\n2x Beer ..... 9.00 €\n\nThank you!\nWater €3\nSubtotal 23.50\nTotal: 23.50", 2)).toEqual([
-      { name: "Margherita", amount: 1150 },
-      { name: "2x Beer", amount: 900 },
-      { name: "Water", amount: 300 },
-    ]);
-  });
-  it("keeps numbers that belong to the name", () => {
-    expect(readLines("7up 2.50\nPizza no. 4 12.00", 2)).toEqual([
-      { name: "7up", amount: 250 },
-      { name: "Pizza no. 4", amount: 1200 },
-    ]);
-    expect(readLines("Ramen 1,250", 0)).toEqual([{ name: "Ramen", amount: 1250 }]);
   });
 });

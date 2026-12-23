@@ -532,6 +532,13 @@ svg {
 .site-pages {
   display: none;
 }
+.menu.page-menu {
+  top: 58px;
+  inset-inline-end: 8px;
+}
+.page-menu > a[aria-current="page"] {
+  background: var(--wash);
+}
 @media (pointer: coarse), (max-width: 860px) {
   .site-head .site-tools :is(.ld-lang, .icon-button, .k-loadout) {
     justify-content: center;
@@ -544,7 +551,9 @@ svg {
   .site-head > .wrap {
     min-height: 60px;
   }
-  .site-nav {
+  /* On a phone the pages and the button for the other design are in a menu. */
+  .site-nav,
+  .site-head .site-tools > .ld-design {
     display: none;
   }
   .site-pages {
@@ -705,6 +714,8 @@ select.control {
   font-weight: 700;
   line-height: 1.2;
   text-align: center;
+  overflow-wrap: normal;
+  hyphens: manual;
   transition: background-color var(--quick);
 }
 .segments input:hover + span {
@@ -975,6 +986,17 @@ html:has(.dialog[open] .dialog-foot) {
   }
   .dialog-foot {
     padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+  }
+}
+/* On a phone that is turned the title and the buttons would leave no room for what is between them. */
+@media (max-height: 480px) {
+  .dialog-inner {
+    display: block;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .dialog-body {
+    overflow: visible;
   }
 }
 .menu {

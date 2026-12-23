@@ -4,9 +4,13 @@ import { Plus, X } from "lucide-react";
 import { type ClipboardEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent, useId, useRef } from "react";
 import { flushSync } from "react-dom";
 import { t } from "@/i18n";
-import { addDish, type Bill, billInCurrency, changeDish, readLines, removeDish, type Served } from "@/lib/split/bill";
+import { toast } from "@/kit";
+import { addDish, addReceipt, type Bill, billInCurrency, changeDish, removeDish, type Served } from "@/lib/split/bill";
 import { CURRENCIES, currencyDecimals, formatMoney, toFieldText } from "@/lib/split/money";
+import { countPhrase } from "@/lib/split/presentation";
+import { readReceipt, type Receipt } from "@/lib/split/receipt";
 import { MoneyInput } from "@/parts/amounts";
+import { listOf } from "@/parts/labels";
 import { useLocale } from "@/use-locale";
 import { dishColour } from "./Plate";
 
@@ -69,12 +73,22 @@ type EditProps = {
   withHead: boolean;
 };
 
+/** How a pasted receipt was read. As long as its own sums agree there is nothing to look over. */
+function receiptNote({ discount, fits, total, others }: Receipt, currency: string): string {
+  const said = [
+    discount > 0 && t("The discount of {amount} is taken off every dish in proportion.", { amount: formatMoney(discount, currency) }),
+    fits && t("The sums on the receipt agree."),
+    fits === false && t("The receipt says {amount}, so look for a line that was read wrongly.", { amount: formatMoney(total, currency) }),
+    !fits && others.length > 0 && t("Left out: {names}.", { names: listOf(others.slice(0, 6)) }),
+  ];
+  return said.filter(Boolean).join(" ");
+}
+
 /** The same bill as fields: write dishes down, or paste the text of a receipt. */
 export function DishFields({ bill, onChange, withHead }: EditProps) {
   useLocale();
   const id = useId();
   const list = useRef<HTMLUListElement>(null);
-  const decimals = currencyDecimals(bill.currency);
 
   /** The last line is there and has the focus before the next key is pressed, however quickly that is. */
   const goOn = (next: Bill) => {
@@ -91,13 +105,14 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
     else add();
   };
   const paste = (event: ClipboardEvent<HTMLInputElement>, dishId: string) => {
-    const lines = readLines(event.clipboardData.getData("text"), decimals);
-    if (lines.length < 2) return;
+    const text = event.clipboardData.getData("text").trim();
+    const receipt = readReceipt(text, bill.currency);
+    if (!receipt.dishes.length || !text.includes("\n")) return;
     event.preventDefault();
     // An empty line gives way to what was pasted.
     const here = bill.dishes.find((dish) => dish.id === dishId);
-    const from = here && !here.name.trim() && !here.amount ? removeDish(bill, dishId) : bill;
-    goOn(lines.reduce((next, line) => addDish(next, line), from));
+    goOn(addReceipt(here && !here.name.trim() && !here.amount ? removeDish(bill, dishId) : bill, receipt));
+    toast(countPhrase(receipt.dishes.length, "{count} dish was read", "{count} dishes were read"), { id: "receipt", description: receiptNote(receipt, bill.currency), duration: 9000 });
   };
 
   return (
@@ -135,6 +150,7 @@ export function DishFields({ bill, onChange, withHead }: EditProps) {
         <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
         <span>Add a dish</span>
       </button>
+      <p className="hint">You can paste the text of a whole receipt into a name.</p>
     </>
   );
 }

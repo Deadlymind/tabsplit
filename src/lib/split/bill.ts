@@ -1,5 +1,6 @@
 import { newId } from "./ids";
-import { allocate, parseAmount, sameFigures, seedFromId } from "./money";
+import { allocate, sameFigures, seedFromId } from "./money";
+import type { Receipt } from "./receipt";
 import type { Entry, Group, ItemLine, Member, Split } from "./types";
 
 /**
@@ -91,18 +92,12 @@ export const changeDish = <T extends Pick<Bill, "dishes">>(bill: T, dishId: stri
 
 export const addDish = <T extends Pick<Bill, "dishes">>(bill: T, dish: Pick<ItemLine, "name" | "amount">, id = newId()): T => ({ ...bill, dishes: [...bill.dishes, { ...dish, id, members: [] }] });
 
-/**
- * Takes the text of a receipt apart, one dish a line: "2x Margherita  23,00". The last number of a line is its price.
- * Lines without one are left out, and so are totals, because they would count everything twice.
- */
-export function readLines(text: string, decimals: number): Pick<ItemLine, "name" | "amount">[] {
-  return text.split(/\r?\n|\t(?=\D*$)/).flatMap((line) => {
-    const match = /^(.*?)[\s.…:]*((?:\p{Sc}|[A-Z]{3})?\s?\d[\d.,'’\u00a0\u202f]*)\s?(?:\p{Sc}|[A-Z]{3}|[A-Za-zčł]{2})?\s*$/u.exec(line.trim());
-    if (!match || /^(sub ?-?total|total|sum|summe|gesamt|zwischensumme|totale|importe|razem|suma|итого|всього|toplam|jumlah)\b/iu.test(match[1])) return [];
-    const amount = parseAmount(match[2], decimals);
-    return amount ? [{ name: match[1].trim().slice(0, 80), amount }] : [];
-  });
-}
+/** Puts what stands on a receipt to what is on the table already. */
+export const addReceipt = <T extends Pick<Bill, "dishes" | "tax" | "tip">>(bill: T, { dishes, tax, tip }: Pick<Receipt, "dishes" | "tax" | "tip">): T => ({
+  ...dishes.reduce((next, dish) => addDish(next, dish), bill),
+  tax: bill.tax + tax,
+  tip: bill.tip + tip,
+});
 
 /** The same bill in another currency: what was typed stays, whether that one has cents or not. */
 export function billInCurrency(bill: Bill, currency: string): Bill {

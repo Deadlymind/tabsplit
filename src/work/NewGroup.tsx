@@ -1,15 +1,18 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { type CSSProperties, type KeyboardEvent, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { t } from "@/i18n";
+import { toast } from "@/kit";
 import { newId } from "@/lib/split/ids";
 import type { Member } from "@/lib/split/types";
 import { createGroup } from "@/lib/store";
+import { useKept } from "@/lib/use-kept";
 import { goTo } from "@/lib/use-url";
 import { MOST_AROUND, seats } from "@/table/seats";
 import { useLocale } from "@/use-locale";
+import { newGroupDraft } from "./files";
 import { Look, likelyCurrency, type LookOf } from "./Look";
 import { done } from "./words";
 import "@/table/table.css";
@@ -17,16 +20,22 @@ import "@/table/table.css";
 /** A place is one more than there are names, so there is always an empty plate to write on. */
 const MOST_PEOPLE = 60;
 const empty = (): Member => ({ id: newId(), name: "" });
+type Laid = { look: LookOf; people: Member[] };
+const bare = (): Laid => ({ look: { name: "", emoji: "🧾", color: "coral", currency: likelyCurrency(navigator.language) }, people: [empty(), empty(), empty()] });
 
 /** Laying the table: a name on each plate, a cloth, and the group is there. */
 export function NewGroup() {
   useLocale();
-  const [look, setLook] = useState<LookOf>(() => ({ name: "", emoji: "🧾", color: "coral", currency: likelyCurrency(navigator.language) }));
-  const [people, setPeople] = useState<Member[]>(() => [empty(), empty(), empty()]);
+  const [laid, setLaid] = useState<Laid>(bare);
+  const { look, people } = laid;
+  const setPeople = (next: Member[]) => setLaid((now) => ({ ...now, people: next }));
   const [tried, setTried] = useState(false);
   const plates = useRef<HTMLUListElement>(null);
 
   const named = people.filter((one) => one.name.trim());
+  const begun = named.length > 0 || look.name.trim() !== "";
+  // Names that are typed are still there after a look at another page.
+  const draft = useKept<Laid>(newGroupDraft, useMemo(() => (begun ? laid : null), [begun, laid]), setLaid);
   const plain = (name: string) => name.trim().toLocaleLowerCase();
   const twice = named.find((one, i) => named.some((other, j) => j < i && plain(other.name) === plain(one.name)));
   const problem = twice ? t("There are two people called {name}. Give one of them a longer name.", { name: twice.name.trim() }) : named.length < 2 ? t("Write at least two names, one on each plate.") : null;
@@ -54,9 +63,17 @@ export function NewGroup() {
       return;
     }
     const group = createGroup({ ...look, members: named.map((one) => one.name.trim()) });
+    void draft.forget();
     goTo({ g: group.id }, { replace: true });
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
     done(t("{name} created", { name: group.name }));
+  };
+
+  const clear = () => {
+    setLaid(bare());
+    setTried(false);
+    toast(t("The plates are empty again."), { id: "done", action: { label: t("Undo"), onClick: () => setLaid(laid) } });
+    plates.current?.querySelector("input")?.focus();
   };
 
   const places = people.length + 1;
@@ -103,10 +120,17 @@ export function NewGroup() {
       <p className="problem" role="alert">
         {tried && problem}
       </p>
-      <Look value={look} onChange={(patch) => setLook({ ...look, ...patch })} />
-      <button type="submit" className="btn btn-main btn-big new-start">
-        Start the group
-      </button>
+      <Look value={look} onChange={(patch) => setLaid({ ...laid, look: { ...look, ...patch } })} />
+      <div className="new-start">
+        <button type="submit" className="btn btn-main btn-big">
+          Start the group
+        </button>
+        {begun && (
+          <button type="button" className="btn btn-big" onClick={clear}>
+            Clear the plates
+          </button>
+        )}
+      </div>
     </form>
   );
 }

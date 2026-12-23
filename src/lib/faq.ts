@@ -13,6 +13,10 @@ export const FAQ: { q: string; a: string }[] = [
     a: "In your own browser's local storage, on the device you are using. TabSplit has no server and no database, so nothing you enter is uploaded. Clearing your browser's site data, or using a private window, removes the groups, so export a group as a file if you want a backup.",
   },
   {
+    q: "Why is a group missing in the classic design?",
+    a: "The two designs keep their groups apart. Groups from the classic design are taken over here, together with everything you add to them there. It does not work the other way round: the classic design shows only what was saved in it. Change the design again with the button at the top of the page, and all your groups are back.",
+  },
+  {
     q: "How do I share a group with the others if there is no server?",
     a: "Two ways. A share link packs a compressed snapshot of the group into the link itself, after the # sign, which browsers do not send to any server. Or export the group as a JSON file and send that. Whoever opens either one gets their own copy and can merge it with a copy they already have, or replace it.",
   },

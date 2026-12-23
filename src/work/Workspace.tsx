@@ -7,7 +7,7 @@ import { unreadableCount } from "@/lib/split/presentation";
 import { SAMPLE_GROUP_ID } from "@/lib/split/sample";
 import { decodeShare, ImportError, shareFromHash } from "@/lib/split/share";
 import type { Group } from "@/lib/split/types";
-import { catchUp, onLoadProblem, onSaveFailed, useGroup, useGroups, useStored, useUnreadable } from "@/lib/store";
+import { addGroup, catchUp, groupInClassic, onChangedTwice, onLoadProblem, onSaveFailed, undo, useGroup, useGroups, useStored, useUnreadable } from "@/lib/store";
 import { dropHash, goTo, holdHash, useHash, useQuery } from "@/lib/use-url";
 import { Go } from "@/parts/Go";
 import { listOf } from "@/parts/labels";
@@ -19,6 +19,7 @@ import { Keys } from "./Keys";
 import { NewGroup } from "./NewGroup";
 import { Overview } from "./Overview";
 import { tabOf } from "./Tabs";
+import { done } from "./words";
 import "./work.css";
 
 const ImportList = lazy(() => import("./ImportList"));
@@ -73,6 +74,8 @@ export function Workspace() {
   const changed = plain && laid && groups.some((one) => one.id === SAMPLE_GROUP_ID);
   const group = found ?? (changed || (empty && (plain || gone)) ? sample : undefined);
   const tab = tabOf(query.get("tab"));
+  const missing = asked !== null && !wantsNew && !group && !gone;
+  const overThere = missing ? groupInClassic(asked) : undefined;
   const stored = useStored();
 
   const intake = useIntake({
@@ -95,6 +98,14 @@ export function Workspace() {
       }),
     );
     onLoadProblem((count) => toast.error(unreadableCount(count), { id: "unreadable", description: t("The data is still kept in this browser and nothing was deleted. Download it to keep a copy.") }));
+    onChangedTwice(({ names, back }) =>
+      toast(t("Changed in both designs: {names}", { names: listOf([...names.slice(0, 5), ...(names.length > 5 ? ["…"] : [])]) }), {
+        id: "twice",
+        duration: 30_000,
+        description: back ? t("The later change counts. Undo brings back what was here before.") : t("The later change counts."),
+        action: back ? { label: t("Undo"), onClick: () => void undo() } : undefined,
+      }),
+    );
   }, []);
   useEffect(() => {
     if (stored) toast.dismiss("storage");
@@ -130,7 +141,20 @@ export function Workspace() {
         <NewGroup />
       ) : group ? (
         <GroupView key={group.id} group={group} tab={tab} others={!empty} onlySample={groups.every((one) => one.id === SAMPLE_GROUP_ID)} onOpenFile={intake.pick} />
-      ) : asked && !gone ? (
+      ) : overThere ? (
+        <div className="wrap missing-group">
+          <h1>This group is only in the classic design</h1>
+          <p>You may have deleted it here. You can add it again as it is over there.</p>
+          <div>
+            <button type="button" className="btn btn-main" onClick={() => done(t("{name} added", { name: addGroup(overThere).name }))}>
+              Add it again
+            </button>
+            <Go to={{}} className="btn">
+              All groups
+            </Go>
+          </div>
+        </div>
+      ) : missing ? (
         <div className="wrap missing-group">
           <h1>This group is not on this device</h1>
           <p>Groups are only stored in the browser they were made in. Ask for a share link or a backup file, and open it here.</p>

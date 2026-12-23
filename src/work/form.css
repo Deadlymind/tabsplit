@@ -91,7 +91,7 @@ textarea.form-note {
     flex-wrap: nowrap;
   }
   .form-kind .segments label > span {
-    padding-inline: 10px;
+    padding-inline: 7px;
   }
   .entry-dialog .dialog-foot .btn {
     flex: 1 1 auto;
@@ -103,6 +103,17 @@ textarea.form-note {
   .form-amount,
   .form-total {
     font-size: 2.2rem;
+  }
+}
+@media (max-width: 380px) {
+  .form-kind .segments label > span {
+    padding-inline: 5px;
+    font-size: 0.92rem;
+  }
+}
+@media (max-width: 350px) {
+  .form-kind .segments {
+    flex-wrap: wrap;
   }
 }
 

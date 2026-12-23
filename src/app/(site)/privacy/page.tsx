@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DesignNote } from "@/design/DesignSwitch";
 import { ClearSavedWork } from "@/work/ClearSavedWork";
 import "../../article.css";
 
@@ -20,7 +21,9 @@ export default function PrivacyPage() {
         <section>
           <h2>What is stored, and where</h2>
           <p>Your groups are kept in the storage of this browser, so that they are still there next time you open the site. They stay until you delete them, clear the site&apos;s data in your browser settings, or the browser removes them. Private windows discard them when they are closed.</p>
-          <p>Beside them are the table you laid on the home page, an entry you have not finished, and your choice of language and of light or dark. After your first visit the browser also keeps a copy of the app itself, so that it opens without a connection.</p>
+          <p>Beside them are the table you laid on the home page, what you have begun and not finished, and your choice of language and of light or dark. After your first visit the browser also keeps a copy of the app itself, so that it opens without a connection.</p>
+          <p>Groups you made in the classic design are here as well, and so is what you add to them over there. What you change here stays here: the classic design keeps its own copy as it is.</p>
+          <DesignNote />
           <p>Because the data lives only on your device, we cannot recover it for you. Export a group as a file if you want a backup.</p>
           <ClearSavedWork />
         </section>

@@ -43,7 +43,7 @@ TabSplit only does the sums. It never moves money and has no connection to banks
 
 ## Privacy
 
-There is no account, no server that receives your data and no tracking. Groups are in the `localStorage` of your browser. A share link holds its group in the part after the `#`, which browsers do not send to any server. After the first visit the app also opens without a connection. Clearing the data of the site deletes your groups, so keep a backup.
+There is no account, no server that receives your data and no tracking. Groups are in the `localStorage` of your browser. A share link holds its group in the part after the `#`, which browsers do not send to any server. After the first visit the app also opens without a connection. Clearing the data of the site deletes your groups, so keep a backup. The button that changes between the two designs sets one cookie, which holds nothing but that choice.
 
 ## How it is built
 
@@ -56,7 +56,7 @@ Parts that may be interesting:
 - **The knot.** `knot/shape.ts` lays one strand of twine for each small debt. Which payment a strand turns into is decided beforehand, so untying it is one continuous movement and not a change of pictures.
 - **Reading a sentence.** `quick-entry.ts` takes known pieces out of the line one after the other (names, money, dates, rhythm, "for all but"), guesses the rest from the last entries, and says where each piece came from. Names of a group win over words.
 - **A group in a link.** `share.ts` packs a group into as few characters as possible, compresses it and checks every field when it is read again. Merging goes entry by entry: the newer version wins, and deletions are remembered.
-- **Groups of version 1 still open.** The storage format is unchanged, and new fields are only written once they are used.
+- **Two designs, one address.** The button at the top of the page changes between this design and the classic one. Groups of the classic design are read and never written. What is new over there is merged in entry by entry, against what it looked like the last time, and an entry that was changed on both sides is named.
 - **One undo for all groups.** A hundred steps back and forth, a whole import or a deleted group is one of them. When another tab has saved something, this one takes it over first, so no step back wipes the work of the other.
 - **Translated without a rebuild.** The English text is the key of a dictionary for each language, loaded when it is needed. 20 languages, Arabic and Urdu from right to left.
 

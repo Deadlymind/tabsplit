@@ -20,8 +20,9 @@ export function Understood({ quick, draft, group }: { quick: QuickEntry; draft: 
   const said = (part: QuickEntry["read"][number]["part"]) => quick.read.some((one) => one.part === part);
   const result = computeEntry(entry, group);
   const shares = Object.entries(result.shares).filter(([, share]) => share > 0);
-  const equal = shares.length > 0 && Math.max(...shares.map(([, share]) => share)) - Math.min(...shares.map(([, share]) => share)) <= 1;
-  const each = equal ? Math.max(...shares.map(([, share]) => share)) : 0;
+  const [least, most] = [Math.min(...shares.map(([, share]) => share)), Math.max(...shares.map(([, share]) => share))];
+  const equal = most - least <= 1;
+  const money = (amount: number) => formatMoney(amount, entry.currency);
   const everyone = shares.length === group.members.length && shares.length > 1;
   const converted = entry.currency !== group.currency && entry.rate > 0 ? result.totalGroup : null;
   const guess = <small>Guessed</small>;
@@ -53,8 +54,12 @@ export function Understood({ quick, draft, group }: { quick: QuickEntry; draft: 
             <dt>Shared by</dt>
             <dd>
               {everyone ? <span>Everyone</span> : <span data-user-content="">{listOf(shares.map(([id]) => name(id)), lang)}</span>}
-              {quick.amount !== null && each > 0 && shares.length > 1 && <span className="muted">{t("{amount} each", { amount: formatMoney(each, entry.currency) })}</span>}
-              {quick.amount !== null && !equal && <span className="muted">{shares.map(([id, share]) => `${name(id)} ${formatMoney(share, entry.currency)}`).join(", ")}</span>}
+              {quick.amount !== null && equal && shares.length > 1 && (
+                <span className="muted" translate="no">
+                  {least === most ? t("{amount} each", { amount: money(most) }) : t("{less} or {more} each", { less: money(least), more: money(most) })}
+                </span>
+              )}
+              {quick.amount !== null && !equal && <span className="muted">{shares.map(([id, share]) => `${name(id)} ${money(share)}`).join(", ")}</span>}
             </dd>
           </>
         )}

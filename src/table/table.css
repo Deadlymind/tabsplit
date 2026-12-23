@@ -402,7 +402,8 @@ input.plate-name:focus-visible {
 .extra {
   width: 6.2em;
   min-height: 32px;
-  padding: 2px 0 1px 8px;
+  padding-block: 2px 1px;
+  padding-inline: 8px 0;
   border: 0;
   border-bottom: 1.5px dashed var(--edge);
   border-radius: 0;
@@ -461,7 +462,8 @@ input.plate-name:focus-visible {
   align-items: center;
   gap: 9px;
   max-width: 240px;
-  padding: 9px 16px 9px 13px;
+  padding-block: 9px;
+  padding-inline: 13px 16px;
   border-radius: 6px;
   background: #fff;
   color: #2c1512;

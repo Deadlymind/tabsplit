@@ -10,7 +10,8 @@ import { entryCount, groupName } from "@/lib/split/presentation";
 import { nextDay } from "@/lib/split/repeat";
 import { mentions } from "@/lib/split/stats";
 import type { Group, Member } from "@/lib/split/types";
-import { addMember, memberInUse, removeGroup, removeMember, removeRepeat, renameMember, updateGroup } from "@/lib/store";
+import { memberInUse } from "@/lib/split/stats";
+import { addMember, removeGroup, removeMember, removeRepeat, renameMember, updateGroup } from "@/lib/store";
 import { goTo } from "@/lib/use-url";
 import { EntrySign, shortDay } from "@/parts/labels";
 import { useLocale } from "@/use-locale";
@@ -163,7 +164,7 @@ export function GroupTab({ group, onOpenFile }: { group: Group; onOpenFile: () =
     removeGroup(group.id);
     void Promise.allSettled(draftsOf(group.id).map((name) => removeKey(name)));
     goTo({});
-    window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
     done(t("Deleted “{name}”", { name: title }));
   };
   return (
