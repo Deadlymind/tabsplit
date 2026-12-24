@@ -612,3 +612,15 @@ input.plate-name:focus-visible {
     width: min(100% - 28px, 420px);
   }
 }
+
+/* Outside English the words for tax and tip stay whole beside their figures. */
+html:not([lang="en"]) .extras {
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  column-gap: 6px;
+}
+html:not([lang="en"]) .extras label {
+  overflow-wrap: normal;
+}
+html:not([lang="en"]) .extras .extra {
+  width: 5.7em;
+}
